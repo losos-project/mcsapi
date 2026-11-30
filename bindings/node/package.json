@@ -36,8 +36,8 @@
     "example": "node examples/engine.mts"
   },
   "devDependencies": {
-    "@napi-rs/cli": "^3.10.8",
-    "@types/node": "^26.6.5",
+    "@napi-rs/cli": "^3.11.1",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
   }
 }
