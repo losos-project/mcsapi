@@ -536,6 +536,9 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         launch,
         runtime,
         jobs,
+        #[cfg(feature = "kms")]
+        renderer,
+        ..
     } = config;
     let merger = a11y::Merger::new(title.clone());
     let mut event_loop: EventLoop<Host<S>> = EventLoop::try_new()?;
@@ -551,7 +554,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let (backend, winit_loop) = if kms {
         #[cfg(feature = "kms")]
         {
-            let (kms, sources) = crate::kms::Kms::open()?;
+            let (kms, sources) = crate::kms::Kms::open(renderer)?;
             kms_sources = Some(sources);
             (Backend::Kms(Box::new(kms)), None)
         }

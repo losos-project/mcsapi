@@ -54,6 +54,7 @@
 
 use std::{collections::VecDeque, io, path::PathBuf};
 
+use crate::Renderer as Rendering;
 use crate::host::{cursor::Drawn, draw_cursor};
 use smithay::{
     backend::{
@@ -96,38 +97,6 @@ use tracing::{error, info, warn};
 const QUEUED_FRAMES: usize = 2;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
-
-/// What draws the frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Rendering {
-    /// Mesa's llvmpipe, on the processor. The GPU only scans the frame out,
-    /// and clients draw into shared memory: no dma-buf buffers are offered,
-    /// since the GPU would draw them for the processor to read back.
-    Software,
-    /// The GPU's own driver, and clients' dma-bufs.
-    Gpu,
-}
-
-impl Rendering {
-    /// `MCSAPI_RENDERER`: `gpu` (or `hardware`), or `software` (or `cpu`,
-    /// `llvmpipe`), which is also what it is without it.
-    pub(crate) fn from_env() -> Self {
-        let value = std::env::var("MCSAPI_RENDERER").ok();
-        let rendering = Self::parse(value.as_deref());
-        if let (None, Some(value)) = (rendering, &value) {
-            warn!(%value, "MCSAPI_RENDERER is neither `software` nor `gpu`; drawing in software");
-        }
-        rendering.unwrap_or(Self::Software)
-    }
-
-    fn parse(value: Option<&str>) -> Option<Self> {
-        match value.map(str::trim) {
-            None | Some("" | "software" | "cpu" | "llvmpipe") => Some(Self::Software),
-            Some("gpu" | "hardware" | "hw") => Some(Self::Gpu),
-            Some(_) => None,
-        }
-    }
-}
 
 /// Mesa's own switches for drawing on the processor: GBM's allocates the
 /// scanout buffers as dumb buffers, and EGL then runs on llvmpipe.
@@ -279,8 +248,15 @@ impl Kms {
     /// [`Rendering`] says. Where software cannot be had, in a Mesa without
     /// llvmpipe or on a card whose scanout will not take what it draws, the
     /// GPU draws instead.
-    pub(crate) fn open() -> Result<(Self, Sources)> {
-        let wanted = Rendering::from_env();
+    pub(crate) fn open(requested: Option<Rendering>) -> Result<(Self, Sources)> {
+        let from_env = Rendering::from_env();
+        if requested.is_none()
+            && from_env.is_none()
+            && let Some(value) = std::env::var_os("MCSAPI_RENDERER").filter(|v| !v.is_empty())
+        {
+            warn!(?value, "MCSAPI_RENDERER is neither `software` nor `gpu`");
+        }
+        let wanted = requested.or(from_env).unwrap_or_default();
         match Self::open_with(wanted) {
             Err(e) if wanted == Rendering::Software => {
                 warn!(error = %e, "cannot draw in software, drawing on the GPU");
@@ -960,20 +936,6 @@ pub(crate) fn wanted() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn software_is_the_default_and_the_gpu_is_asked_for() {
-        assert_eq!(Rendering::parse(None), Some(Rendering::Software));
-        assert_eq!(Rendering::parse(Some("")), Some(Rendering::Software));
-        assert_eq!(Rendering::parse(Some("cpu")), Some(Rendering::Software));
-        assert_eq!(
-            Rendering::parse(Some("llvmpipe")),
-            Some(Rendering::Software)
-        );
-        assert_eq!(Rendering::parse(Some("gpu")), Some(Rendering::Gpu));
-        assert_eq!(Rendering::parse(Some(" hardware\n")), Some(Rendering::Gpu));
-        assert_eq!(Rendering::parse(Some("vulkan")), None);
-    }
 
     #[test]
     fn refresh_from_the_mode_timings() {
