@@ -281,3 +281,15 @@ fn names_cannot_inject_lines_into_exports() {
             .all(|(_, v)| !v.contains('\n'))
     );
 }
+
+#[test]
+fn builtin_themes_name_phinger_for_the_cursor() {
+    // The light cursors read on the dark page, the dark ones on the light.
+    assert_eq!(Theme::dark().icons.cursor, "phinger-cursors-light");
+    assert_eq!(Theme::high_contrast().icons.cursor, "phinger-cursors-light");
+    assert_eq!(Theme::light().icons.cursor, "phinger-cursors-dark");
+    assert!(
+        mcsapi_theme::export::environment(&Theme::light())
+            .contains(&("XCURSOR_THEME", "phinger-cursors-dark".to_owned()))
+    );
+}
