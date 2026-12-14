@@ -89,6 +89,7 @@ mod host;
 mod hot;
 #[cfg(feature = "kms")]
 mod kms;
+mod rasterizer;
 mod runtime;
 mod text_input;
 
