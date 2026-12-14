@@ -1,9 +1,9 @@
 //! Painting a [`TextInput`]: its lines, selection and cursor.
 
 use gpui::{
-    App, Bounds, Context, CursorStyle, ElementId, ElementInputHandler, Entity, GlobalElementId,
-    LayoutId, PaintQuad, Pixels, Point, ShapedLine, Style, TextAlign, TextRun, UnderlineStyle,
-    Window, fill, point, prelude::*, px, relative, size,
+    App, Bounds, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId, PaintQuad,
+    Pixels, ShapedLine, SharedString, Style, TextAlign, TextRun, UnderlineStyle, Window, fill,
+    point, prelude::*, px, relative, size,
 };
 
 use super::TextInput;
@@ -11,10 +11,10 @@ use crate::Tokens;
 
 /// Paints the lines, selection, and cursor of a [`TextInput`].
 pub(super) struct TextElement {
-    input: Entity<TextInput>,
+    pub(super) input: Entity<TextInput>,
 }
 
-struct PrepaintState {
+pub(super) struct PrepaintState {
     lines: Vec<(usize, ShapedLine)>,
     quads: Vec<PaintQuad>,
     cursor: Option<PaintQuad>,
