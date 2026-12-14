@@ -332,6 +332,12 @@ impl TextInput {
         cx.notify()
     }
 
+    /// The cursor's byte offset into [`TextInput::text`]: the moving end of
+    /// the selection, which is the whole selection's edge when none is made.
+    pub fn cursor(&self) -> usize {
+        self.cursor_offset()
+    }
+
     fn cursor_offset(&self) -> usize {
         if self.selection_reversed {
             self.selected_range.start
