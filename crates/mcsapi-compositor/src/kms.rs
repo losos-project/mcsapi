@@ -43,9 +43,18 @@
 //! The vblank that puts a frame on screen also carries the kernel's
 //! timestamp and counter, which `wp_presentation` reports to the clients
 //! whose commits the frame showed (see `host::timing`).
+//!
+//! By default the frame is drawn on the processor, by Mesa's llvmpipe, into
+//! dumb buffers the display controller scans out ([`Rendering`]). The GPU's
+//! 3D engine then stays free for a virtual machine that is given the card,
+//! a game, or nothing at all, which also lets it idle at its lowest clock.
+//! The drawing is the same GLES drawing either way, so the savings come
+//! from what is drawn (see `host::draw`), not from a second renderer.
+//! `MCSAPI_RENDERER=gpu` draws on the GPU instead.
 
 use std::{collections::VecDeque, io, path::PathBuf};
 
+use crate::Renderer as Rendering;
 use crate::host::{cursor::Drawn, draw_cursor};
 use smithay::{
     backend::{
@@ -63,7 +72,7 @@ use smithay::{
         renderer::{
             Bind, Color32F, Frame, ImportDma, Renderer, Texture,
             element::surface::WaylandSurfaceRenderElement,
-            gles::{GlesRenderer, GlesTexture},
+            gles::{GlesRenderer, GlesTexture, ffi},
         },
         session::{Session, libseat::LibSeatSession, libseat::LibSeatSessionNotifier},
         udev::{self, UdevBackend},
@@ -89,11 +98,68 @@ const QUEUED_FRAMES: usize = 2;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+/// Mesa's own switches for drawing on the processor: GBM's allocates the
+/// scanout buffers as dumb buffers, and EGL then runs on llvmpipe.
+const SOFTWARE_MESA: [&str; 2] = ["GBM_ALWAYS_SOFTWARE", "LIBGL_ALWAYS_SOFTWARE"];
+
+/// Runs `open`, which loads Mesa's drivers, with Mesa told to draw in
+/// software when `rendering` says so. The switches are for this one
+/// load: they are put back after it, so the clients this compositor starts
+/// choose their own drivers (a client on the GPU still draws on it, and
+/// reaches the screen through shared memory).
+fn with_mesa<T>(rendering: Rendering, open: impl FnOnce() -> T) -> T {
+    if rendering == Rendering::Gpu {
+        return open();
+    }
+    let before = SOFTWARE_MESA.map(|name| (name, std::env::var_os(name)));
+    for name in SOFTWARE_MESA {
+        // SAFETY: nothing else here reads or writes the environment while
+        // the compositor opens its display, which is first thing it does,
+        // before it starts a thread of its own.
+        unsafe { std::env::set_var(name, "1") };
+    }
+    let opened = open();
+    for (name, value) in before {
+        // SAFETY: as above.
+        unsafe {
+            match value {
+                Some(value) => std::env::set_var(name, value),
+                None => std::env::remove_var(name),
+            }
+        }
+    }
+    opened
+}
+
+/// What drew the first frame: the GL renderer string, to log and to check
+/// the choice was honoured.
+fn renderer_name(renderer: &mut GlesRenderer) -> String {
+    renderer
+        .with_context(|gl| {
+            // SAFETY: GetString returns a NUL-terminated string owned by
+            // the driver, or null.
+            unsafe {
+                let name = gl.GetString(ffi::RENDERER);
+                (!name.is_null()).then(|| {
+                    std::ffi::CStr::from_ptr(name.cast())
+                        .to_string_lossy()
+                        .into_owned()
+                })
+            }
+        })
+        .ok()
+        .flatten()
+        .unwrap_or_default()
+}
+
 /// The GPU, displays and seat of a session on the bare seat.
 pub(crate) struct Kms {
     pub(crate) session: LibSeatSession,
     pub(crate) drm: DrmDevice,
     pub(crate) renderer: GlesRenderer,
+    /// What `renderer` is: software, unless the GPU was asked for or
+    /// software was not to be had.
+    rendering: Rendering,
     pub(crate) libinput: Libinput,
     /// The node clients should allocate their buffers on: the GPU's render
     /// node, else (a display-only device) the node this session opened.
@@ -158,9 +224,49 @@ pub(crate) struct Sources {
     pub(crate) udev: UdevBackend,
 }
 
+/// The GBM device on `fd`, and the GLES renderer over EGL on it, with the
+/// scanout formats it can draw into.
+fn open_gl(
+    fd: &DrmDeviceFd,
+    rendering: Rendering,
+) -> Result<(GbmDevice<DrmDeviceFd>, GlesRenderer, FormatSet)> {
+    with_mesa(rendering, || {
+        let gbm = GbmDevice::new(fd.clone())?;
+        // SAFETY: the GBM device lives as long as the display, which keeps a
+        // clone of it.
+        let egl = unsafe { EGLDisplay::new(gbm.clone())? };
+        let context = EGLContext::new(&egl)?;
+        let formats = context.dmabuf_render_formats().clone();
+        // SAFETY: the context is new and used by nothing else.
+        let renderer = unsafe { GlesRenderer::new(context)? };
+        Ok((gbm, renderer, formats))
+    })
+}
+
 impl Kms {
-    /// Takes the seat, the primary GPU and its connected displays.
-    pub(crate) fn open() -> Result<(Self, Sources)> {
+    /// Takes the seat, the GPU and its connected displays, drawing the way
+    /// [`Rendering`] says. Where software cannot be had, in a Mesa without
+    /// llvmpipe or on a card whose scanout will not take what it draws, the
+    /// GPU draws instead.
+    pub(crate) fn open(requested: Option<Rendering>) -> Result<(Self, Sources)> {
+        let from_env = Rendering::from_env();
+        if requested.is_none()
+            && from_env.is_none()
+            && let Some(value) = std::env::var_os("MCSAPI_RENDERER").filter(|v| !v.is_empty())
+        {
+            warn!(?value, "MCSAPI_RENDERER is neither `software` nor `gpu`");
+        }
+        let wanted = requested.or(from_env).unwrap_or_default();
+        match Self::open_with(wanted) {
+            Err(e) if wanted == Rendering::Software => {
+                warn!(error = %e, "cannot draw in software, drawing on the GPU");
+                Self::open_with(Rendering::Gpu)
+            }
+            opened => opened,
+        }
+    }
+
+    fn open_with(rendering: Rendering) -> Result<(Self, Sources)> {
         let (mut session, session_notifier) = LibSeatSession::new()
             .map_err(|e| format!("cannot take the seat (is this a logind session?): {e}"))?;
         let seat = session.seat();
@@ -179,14 +285,12 @@ impl Kms {
             .and_then(std::result::Result::ok)
             .unwrap_or(node);
         let (drm, drm_notifier) = DrmDevice::new(fd.clone(), true)?;
-        let gbm = GbmDevice::new(fd)?;
-        // SAFETY: the GBM device lives as long as the display, which keeps a
-        // clone of it.
-        let egl = unsafe { EGLDisplay::new(gbm.clone())? };
-        let context = EGLContext::new(&egl)?;
-        let formats = context.dmabuf_render_formats().clone();
-        // SAFETY: the context is new and used by nothing else.
-        let renderer = unsafe { GlesRenderer::new(context)? };
+        let (gbm, mut renderer, formats) = open_gl(&fd, rendering)?;
+        let name = renderer_name(&mut renderer);
+        if rendering == Rendering::Software && !crate::rasterizer::is_software(&name) {
+            warn!(renderer = %name, "Mesa drew on a GPU although software was asked for");
+        }
+        info!(renderer = %name, ?rendering, "drawing");
         let allocator = GbmAllocator::new(gbm, GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT);
 
         let mut libinput = Libinput::new_with_udev(LibinputSessionInterface::from(session.clone()));
@@ -201,6 +305,7 @@ impl Kms {
             session,
             drm,
             renderer,
+            rendering,
             libinput,
             node,
             allocator,
@@ -350,12 +455,19 @@ impl Kms {
     /// when the output's display shows it. A display that cannot take
     /// another frame yet skips this one, and one that fails to is let be;
     /// only the output's failing is an error.
+    ///
+    /// The output's buffer is copied only where `damage` says it needs
+    /// (given the buffer's age: the frames since it was last shown), so a
+    /// moved pointer or a changed line costs a few small copies rather than
+    /// the screen's worth of pixels, which is what a frame costs where the
+    /// processor does the copying. The other displays get the whole frame.
     pub(crate) fn present(
         &mut self,
         scene: &GlesTexture,
         transform: Transform,
         feedback: Option<OutputPresentationFeedback>,
         cursor: Option<Drawn>,
+        damage: &dyn Fn(usize) -> Vec<Rectangle<i32, Physical>>,
     ) -> Result {
         let mut feedback = feedback;
         let mut cursor = cursor;
@@ -368,7 +480,15 @@ impl Kms {
             // displays show the scene scaled, where the cursor's surface
             // elements, drawn in the scene's coordinates, have no place.
             let drawn_cursor = output.then(|| cursor.take()).flatten();
-            match copy(&mut self.renderer, display, scene, transform, drawn_cursor) {
+            let damage = output.then_some(damage);
+            match copy(
+                &mut self.renderer,
+                display,
+                scene,
+                transform,
+                drawn_cursor,
+                damage,
+            ) {
                 Ok(cursor_elements) => display.queued.push_back(if output {
                     let mut elements = std::mem::take(&mut self.in_flight);
                     elements.extend(cursor_elements);
@@ -523,9 +643,10 @@ impl Kms {
         Ok(())
     }
 
-    /// The node clients allocate buffers on.
-    pub(crate) fn render_node(&self) -> DrmNode {
-        self.node
+    /// The device clients are told to draw dma-bufs on, as a `dev_t`; none
+    /// in software, where they draw into shared memory.
+    pub(crate) fn client_device(&self) -> Option<u64> {
+        (self.rendering == Rendering::Gpu).then(|| self.node.dev_id())
     }
 
     /// The `zwp_linux_dmabuf_v1` feedback for every surface: the buffers
@@ -533,6 +654,15 @@ impl Kms {
     /// Every client surface is composited into the offscreen frame, none
     /// is scanned out directly, so there is no scanout tranche to offer.
     pub(crate) fn dmabuf_feedback(&self) -> io::Result<DmabufFeedback> {
+        if self.rendering == Rendering::Software {
+            // A client on the GPU would draw dma-bufs the processor then
+            // reads back, slower than the copy into shared memory a client
+            // makes when there is no dma-buf global.
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "software rendering: clients draw into shared memory",
+            ));
+        }
         DmabufFeedbackBuilder::new(self.node.dev_id(), self.renderer.dmabuf_formats()).build()
     }
 
@@ -562,13 +692,20 @@ fn copy(
     scene: &GlesTexture,
     transform: Transform,
     cursor: Option<Drawn>,
+    damage: Option<&dyn Fn(usize) -> Vec<Rectangle<i32, Physical>>>,
 ) -> Result<Vec<WaylandSurfaceRenderElement<GlesRenderer>>> {
     let (w, h) = display.mode.size();
     let size = Size::<i32, Physical>::from((i32::from(w), i32::from(h)));
     let full = Rectangle::from_size(size);
     let scene_size = scene.size();
     let dst = fit((scene_size.w, scene_size.h), (size.w, size.h));
-    let (mut dmabuf, _age) = display.surface.next_buffer()?;
+    let (mut dmabuf, age) = display.surface.next_buffer()?;
+    // A frame that fills the display is copied where it changed; one fitted
+    // to a display of another shape, in whole.
+    let damage = match damage {
+        Some(damage) if dst == full => damage(usize::from(age)),
+        _ => vec![full],
+    };
     let mut framebuffer = renderer.bind(&mut dmabuf)?;
     let mut frame = renderer.render(&mut framebuffer, size, Transform::Normal)?;
     // The bars beside or under a frame of another shape.
@@ -580,8 +717,8 @@ fn copy(
         scene,
         Rectangle::from_size(scene_size).to_f64(),
         dst,
-        // Relative to `dst`.
-        &[Rectangle::from_size(dst.size)],
+        // Relative to `dst`, which is the display here, or all of it.
+        &damage,
         &[],
         transform,
         1.0,
@@ -599,9 +736,7 @@ fn copy(
     // (`IN_FENCE_FD`), or Smithay waits on it here where the plane takes no
     // fence. Nothing relies on the driver ordering the flip after the
     // drawing by itself.
-    display
-        .surface
-        .queue_buffer(Some(sync), Some(vec![full]), ())?;
+    display.surface.queue_buffer(Some(sync), Some(damage), ())?;
     Ok(drawn_elements)
 }
 

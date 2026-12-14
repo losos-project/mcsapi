@@ -6,6 +6,13 @@
 //! is drawn straight into the framebuffer, clipped to the region's rounded
 //! rectangle. All levels live in screen-sized textures; each region uses
 //! their lower-left corner.
+//!
+//! Where the processor draws, the passes at the region's full and half size
+//! are the cost: they take five and eight taps for every pixel, and for a
+//! panel over the screen that is most of the frame. There (see
+//! [`Blurrer::cheap`]) the first pass takes the region down to a quarter at
+//! once, with four bilinear taps, the last pass is one bilinear tap, and a
+//! region with square corners is drawn without the corner arithmetic.
 
 use glow::HasContext as _;
 
@@ -126,6 +133,56 @@ void main() {
     gl_FragColor = color * alpha;
 }";
 
+/// The last pass where the processor draws: the half-size level, doubled by
+/// the texture unit's bilinear filter, with one tap a pixel in place of
+/// eight. What it shows is a blur already half a pass past what the eye
+/// separates from the eight-tap one.
+const LAST: &str = "#version 100
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform vec2 u_half;
+uniform vec2 u_max;
+uniform vec4 u_rect;
+uniform float u_radius;
+void main() {
+    vec4 color = vec4(texture2D(u_tex, clamp(v_uv, u_half, u_max)).rgb, 1.0);
+    vec2 center = u_rect.xy + u_rect.zw * 0.5;
+    vec2 q = abs(gl_FragCoord.xy - center) - (u_rect.zw * 0.5 - vec2(u_radius));
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
+    gl_FragColor = color * clamp(0.5 - d, 0.0, 1.0);
+}";
+
+/// The first pass where the processor draws: a quarter of the size at once.
+/// Each of the four taps sits on the corner between four pixels, where the
+/// bilinear filter averages them, so together they take in a 4 by 4 box.
+const DOWN4: &str = "#version 100
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform vec2 u_half;
+uniform vec2 u_max;
+vec4 at(vec2 uv) { return texture2D(u_tex, clamp(uv, u_half, u_max)); }
+void main() {
+    vec2 o = u_half * 2.0;
+    vec4 sum = at(v_uv - o);
+    sum += at(v_uv + o);
+    sum += at(v_uv + vec2(o.x, -o.y));
+    sum += at(v_uv - vec2(o.x, -o.y));
+    gl_FragColor = sum / 4.0;
+}";
+
+/// [`LAST`] for a region with square corners: the picture as it is.
+const PLAIN: &str = "#version 100
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform vec2 u_half;
+uniform vec2 u_max;
+void main() {
+    gl_FragColor = vec4(texture2D(u_tex, clamp(v_uv, u_half, u_max)).rgb, 1.0);
+}";
+
 struct Program {
     program: glow::Program,
     scale: Option<glow::UniformLocation>,
@@ -205,6 +262,13 @@ impl Program {
 pub(crate) struct Blurrer {
     down: Program,
     up: Program,
+    last: Program,
+    down4: Program,
+    plain: Program,
+    /// Whether the last pass is [`LAST`]'s: on where the processor draws,
+    /// and for blurs of two passes or more, whose half-size level is
+    /// already smooth. `MCSAPI_BLUR=full` or `cheap` decides.
+    cheap: bool,
     quad: glow::Buffer,
     fbo: glow::Framebuffer,
     levels: Vec<glow::Texture>,
@@ -226,9 +290,28 @@ impl Blurrer {
                     return Err(e);
                 }
             };
+            // The programs only the processor's path uses.
+            let mut extra = Vec::new();
+            for source in [LAST, DOWN4, PLAIN] {
+                match Program::new(gl, source) {
+                    Ok(program) => extra.push(program),
+                    Err(e) => {
+                        gl.delete_program(down.program);
+                        gl.delete_program(up.program);
+                        for program in extra {
+                            gl.delete_program(program.program);
+                        }
+                        return Err(e);
+                    }
+                }
+            }
+            let [last, down4, plain]: [Program; 3] = extra.try_into().ok().expect("three programs");
             let fail = |e: String, quad: Option<glow::Buffer>| {
                 gl.delete_program(down.program);
                 gl.delete_program(up.program);
+                gl.delete_program(last.program);
+                gl.delete_program(down4.program);
+                gl.delete_program(plain.program);
                 if let Some(quad) = quad {
                     gl.delete_buffer(quad);
                 }
@@ -247,9 +330,18 @@ impl Blurrer {
                 Ok(fbo) => fbo,
                 Err(e) => return fail(e, Some(quad)),
             };
+            let cheap = match std::env::var("MCSAPI_BLUR").as_deref() {
+                Ok("full") => false,
+                Ok("cheap") => true,
+                _ => crate::rasterizer::drawing_in_software(gl),
+            };
             Ok(Self {
                 down,
                 up,
+                last,
+                down4,
+                plain,
+                cheap,
                 quad,
                 fbo,
                 levels: Vec::new(),
@@ -386,18 +478,34 @@ impl Blurrer {
                 gl.uniform_1_f32(p.offset.as_ref(), offset);
             };
 
+            // Where the processor draws, a blur of three passes or more
+            // starts a quarter of the way down, and ends by doubling the
+            // quarter-size level twice over in one step.
+            let quick = self.cheap && passes >= 3;
+            let (first, lowest) = if quick { (2, 2) } else { (0, 1) };
+
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo));
-            gl.use_program(Some(self.down.program));
-            for level in 0..passes {
-                let to = used(level + 1);
+            let target_level = |level: u32| {
                 gl.framebuffer_texture_2d(
                     glow::FRAMEBUFFER,
                     glow::COLOR_ATTACHMENT0,
                     glow::TEXTURE_2D,
-                    Some(self.levels[level as usize + 1]),
+                    Some(self.levels[level as usize]),
                     0,
                 );
+                let to = used(level);
                 gl.viewport(0, 0, to[0] as i32, to[1] as i32);
+            };
+            if quick {
+                gl.use_program(Some(self.down4.program));
+                target_level(2);
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.levels[0]));
+                set(&self.down4, 0);
+                gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            }
+            gl.use_program(Some(self.down.program));
+            for level in first..passes {
+                target_level(level + 1);
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.levels[level as usize]));
                 set(&self.down, level);
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
@@ -405,16 +513,8 @@ impl Blurrer {
 
             gl.use_program(Some(self.up.program));
             gl.uniform_1_f32(self.up.clip.as_ref(), 0.0);
-            for level in (2..=passes).rev() {
-                let to = used(level - 1);
-                gl.framebuffer_texture_2d(
-                    glow::FRAMEBUFFER,
-                    glow::COLOR_ATTACHMENT0,
-                    glow::TEXTURE_2D,
-                    Some(self.levels[level as usize - 1]),
-                    0,
-                );
-                gl.viewport(0, 0, to[0] as i32, to[1] as i32);
+            for level in (lowest + 1..=passes).rev() {
+                target_level(level - 1);
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.levels[level as usize]));
                 set(&self.up, level);
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
@@ -433,22 +533,34 @@ impl Blurrer {
             gl.viewport(sample.x, sample.y, sample.w, sample.h);
             gl.enable(glow::SCISSOR_TEST);
             gl.scissor(region.x, region.y, region.w, region.h);
-            gl.enable(glow::BLEND);
-            gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
-            gl.bind_texture(glow::TEXTURE_2D, Some(self.levels[1]));
-            set(&self.up, 1);
             let radius = f32::from(blur.corner_radius)
                 .min(blur.area.size.w.max(0) as f32 / 2.0)
                 .min(blur.area.size.h.max(0) as f32 / 2.0);
+            let square = self.cheap && passes >= 2 && radius < 0.5;
+            if square {
+                // Opaque all over: written, not blended.
+                gl.disable(glow::BLEND);
+            } else {
+                gl.enable(glow::BLEND);
+                gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
+            }
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.levels[lowest as usize]));
+            let last = match (self.cheap && passes >= 2, square) {
+                (true, true) => &self.plain,
+                (true, false) => &self.last,
+                (false, _) => &self.up,
+            };
+            gl.use_program(Some(last.program));
+            set(last, lowest);
             gl.uniform_4_f32(
-                self.up.rect.as_ref(),
+                last.rect.as_ref(),
                 blur.area.loc.x as f32,
                 screen[1] as f32 - (blur.area.loc.y as f32 + blur.area.size.h as f32),
                 blur.area.size.w as f32,
                 blur.area.size.h as f32,
             );
-            gl.uniform_1_f32(self.up.radius.as_ref(), radius);
-            gl.uniform_1_f32(self.up.clip.as_ref(), 1.0);
+            gl.uniform_1_f32(last.radius.as_ref(), radius);
+            gl.uniform_1_f32(last.clip.as_ref(), 1.0);
             gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             gl.disable(glow::SCISSOR_TEST);
             gl.disable(glow::BLEND);

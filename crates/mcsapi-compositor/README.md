@@ -29,6 +29,17 @@ firmware started on, or by the one `MCSAPI_DRM_DEVICE` names
 GPU on a bus, usually the one built into the CPU, before the firmware's
 framebuffer.
 
+By default the bare seat draws on the processor, with Mesa's llvmpipe, and the
+card only scans out what it drew (`GBM_ALWAYS_SOFTWARE`, set for the one
+moment Mesa loads and put back, so clients choose their own drivers). The
+GPU's 3D engine stays free for a virtual machine, a game or an idle clock.
+Clients then draw into shared memory: no `zwp_linux_dmabuf_v1` is offered,
+since a client's GPU drawing would only be read back by the processor.
+`MCSAPI_RENDERER=gpu` or `Compositor::renderer(Renderer::Gpu)` (which wins over the
+variable) draws on the GPU instead and offers dma-bufs; a Mesa
+without llvmpipe falls back to it by itself, with a warning. The log names
+what drew (`drawing renderer=… rendering=…`).
+
 Drawing only what changed: nothing is drawn while nothing on screen changes,
 and the cursor is drawn over the offscreen frame as it is copied, not into it.
 Moving the pointer or a client's commit builds the chrome's and the in-process
@@ -36,14 +47,23 @@ apps' passes, so a highlight under the pointer still shows; when they and the
 windows' placements come out as on the frame before, only what the clients'
 surfaces damaged is redrawn, clipped to the box around it, and only that box,
 the areas the cursor left and reached, and what the screen buffer missed since
-it was last shown (its age) are copied. A pointer move over a client, or over
-chrome that does not change under it, costs two cursor-sized copies, and a
-keystroke in a terminal redraws the few cells it changed. A blur within reach
-of the change, or a change in the chrome, redraws the whole frame. This
-matters most where the CPU draws (Mesa's llvmpipe), which is what the desktop
-runs on when its GPU is given to a virtual machine.
+it was last shown (its age) are copied, on the bare seat as nested. The chrome's,
+the decorations' and the in-process apps' meshes are compared with the last
+frame's one by one, and the box round those that differ joins the surfaces'
+damage: a highlight under the pointer, a typed letter in an app or the
+palette, a caret blinking, redraw that box and nothing else. A pointer move
+over a client, or over chrome that does not change under it, costs two
+cursor-sized copies, and a keystroke in a terminal redraws the few cells it
+changed. A blur within reach of the change redraws the whole blur; a window
+that moves or changes size, a texture other than the font atlas gaining
+glyphs, or a paint callback redraws the whole frame. This matters most where
+the CPU draws (Mesa's llvmpipe), which is the bare seat's default.
 `RUST_LOG=mcsapi_compositor::frames=debug` counts the frames that only moved
-the cursor as `cursor_only`.
+the cursor as `cursor_only`, and with `MCSAPI_PASS_TIMES=1` also prints where
+each frame's time went, pass by pass (it waits for the drawing to finish after
+each pass, so the frames are slower while it is on). Where the processor
+draws, a blur takes the region down to a quarter at once and doubles it back
+with one bilinear tap (`MCSAPI_BLUR=full` keeps the eight-tap passes).
 
 Effects: shells can ask for frosted-glass panels by returning areas from
 `Shell::blur_regions`; the host blurs what is behind them (dual Kawase, with
