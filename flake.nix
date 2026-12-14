@@ -153,6 +153,8 @@
           checks =
             variantChecks
             // {
+              # No source file passes 200 lines (tools/check-lines).
+              line-limit = import ./tools/check-lines { inherit pkgs self; };
               fmt = craneLib.cargoFmt {
                 inherit (commonArgs) src pname version;
                 cargoExtraArgs = "--all";
@@ -183,6 +185,7 @@
             inputsFrom = [ deps.gpui ];
             packages = with pkgs; [
               rust-analyzer
+              bun # tools/check-lines
               # No cargo-llvm-cov: with nixpkgs' rustc 1.99, a test binary
               # built with -C instrument-coverage crashes (SIGSEGV) as it
               # writes its profile, so the package fails its own tests and
