@@ -316,12 +316,13 @@ pub(crate) struct Host<S: Shell> {
     /// The offscreen frame, when [`Backend::offscreen`].
     scene: Option<GlesTexture>,
     /// What `scene` was drawn from, while it holds everything but the
-    /// cursor (see [`scene_key`]). A frame built from the same passes and
-    /// placements, with no client or shell change since, copies it to the
-    /// screen again with the cursor where it is now instead of drawing it
-    /// all: moving the pointer over a client, or over chrome that does not
-    /// change under it, costs the copy of two cursor-sized areas.
-    scene_key: Option<u64>,
+    /// cursor (see [`Fingerprint`]). A frame built from the same placements
+    /// and from passes that differ only in some meshes, with no client or
+    /// shell change since, draws only where they differ and copies only
+    /// that to the screen, with the cursor where it is now: moving the
+    /// pointer over a client costs the copy of two cursor-sized areas, and a
+    /// highlight or a typed letter the box around it.
+    fingerprint: Option<Fingerprint>,
     /// Where the cursor was drawn over the scene on the last frame copied
     /// to the screen, and what it showed ([`cursor::Drawn::id`]).
     shown_cursor: Option<(Rectangle<i32, Physical>, u64)>,
@@ -473,7 +474,7 @@ impl Backend {
         match self {
             Self::Winit(_) => None,
             #[cfg(feature = "kms")]
-            Self::Kms(k) => Some(k.render_node().dev_id()),
+            Self::Kms(k) => k.client_device(),
         }
     }
 
@@ -718,7 +719,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         output,
         backend,
         scene: None,
-        scene_key: None,
+        fingerprint: None,
         shown_cursor: None,
         presented: VecDeque::new(),
         gl: None,
@@ -2727,11 +2728,11 @@ impl<S: Shell> Host<S> {
             || matches!(cursor_drawn, cursor::Drawn::Painted)
             || !self.captures.is_empty()
             || self.screen_capture.wants(true, |id| self.drawn_alone(id));
-        let key = (!in_scene
+        let fingerprint = (!in_scene
             && !self.wants_pictures
             && !self.screen_capture.wants(false, |id| self.drawn_alone(id)))
         .then(|| {
-            scene_key(
+            Fingerprint::of(
                 (size, self.lock.locked),
                 &placements,
                 &blurs,
@@ -2744,10 +2745,13 @@ impl<S: Shell> Host<S> {
         })
         .flatten();
         // Unless something else changed, the scene is drawn again only
-        // where surfaces changed, and copied to the screen only there and
-        // where the cursor moved: egui's passes and the placements came out
-        // as for the scene already drawn.
-        let partial = !forced && key.is_some() && key == self.scene_key;
+        // where surfaces changed or egui's meshes differ from the scene
+        // already drawn, and copied to the screen only there and where the
+        // cursor moved.
+        let partial = match (&fingerprint, &self.fingerprint) {
+            (Some(now), Some(before)) if !forced => now.changed_since(before),
+            _ => None,
+        };
         self.take_presentation_feedback();
         let drawn = self.draw(
             size,
@@ -2762,7 +2766,7 @@ impl<S: Shell> Host<S> {
             in_scene,
             partial,
         );
-        self.scene_key = key.filter(|_| drawn.is_ok());
+        self.fingerprint = fingerprint.filter(|_| drawn.is_ok());
         let outcome = drawn.as_ref().map_or(Scene::Drawn, |(_, outcome)| *outcome);
         if outcome == Scene::Unchanged {
             // egui ran for a move or an animation, or a client committed
@@ -2925,7 +2929,7 @@ impl<S: Shell> Host<S> {
         mut cursor: Pass,
         cursor_drawn: cursor::Drawn,
         in_scene: bool,
-        partial: bool,
+        partial: Option<Option<Rectangle<i32, Physical>>>,
     ) -> std::result::Result<(Option<Capture>, Scene), Box<dyn std::error::Error>> {
         let scale = Scale::from(1.0);
         let screen_px = [size.w as u32, size.h as u32];
@@ -3071,9 +3075,12 @@ impl<S: Shell> Host<S> {
                 .flatten(),
             scale,
         );
-        let area = if partial {
+        // `partial` is the box egui's meshes changed in (itself none when
+        // they did not), where the frame may be drawn in part at all.
+        let area = if let Some(meshes) = partial {
             match changed
                 .into_iter()
+                .chain(meshes)
                 .reduce(|a, b| a.merge(b))
                 .and_then(|a| a.intersection(full))
             {
@@ -3166,9 +3173,12 @@ impl<S: Shell> Host<S> {
         }
 
         let mut frame = renderer.render(&mut framebuffer, size, Transform::Flipped180)?;
+        let mut laps = crate::frames::Laps::start(&gl);
         frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
+        laps.lap(&gl, "clear");
         let deco = self.decorations.painter.as_mut().expect("created above");
         paint_in(&gl, deco, screen_px, &mut background, area);
+        laps.lap(&gl, "wallpaper");
         for (behind, elements) in &wlr_below {
             blur_behind(
                 &mut self.blurrer,
@@ -3212,6 +3222,7 @@ impl<S: Shell> Host<S> {
                 );
             }
             draw_moved_surfaces(&mut frame, elements, scale, motion, area)?;
+            laps.lap(&gl, "window");
         }
         // The windows as they are now, before the chrome's blur and panels
         // cover them.
@@ -3228,6 +3239,7 @@ impl<S: Shell> Host<S> {
             screen_px,
             &redrawn(blurs),
         );
+        laps.lap(&gl, "blur");
         for elements in &panels {
             draw_surfaces(&mut frame, elements, scale, area)?;
         }
@@ -3243,6 +3255,7 @@ impl<S: Shell> Host<S> {
         }
         let chrome_painter = self.chrome.painter.as_mut().expect("created above");
         paint_in(&gl, chrome_painter, screen_px, &mut chrome, area);
+        laps.lap(&gl, "chrome");
         for elements in &overlays {
             draw_surfaces(&mut frame, elements, scale, area)?;
         }
@@ -3292,6 +3305,8 @@ impl<S: Shell> Host<S> {
         // on the same context after it, and the fence that copy ends with
         // covers both.
         let _sync = frame.finish()?;
+        laps.lap(&gl, "end");
+        laps.log(i64::from(clip.size.w) * i64::from(clip.size.h));
         if locked {
             self.lock.drawn();
         }
@@ -3402,7 +3417,18 @@ impl<S: Shell> Host<S> {
             // To every display (see `kms.rs`).
             #[cfg(feature = "kms")]
             Backend::Kms(k) => {
-                k.present(scene, OFFSCREEN_COPY, self.timing.pending.take(), cursor)?;
+                let presented = k.present(
+                    scene,
+                    OFFSCREEN_COPY,
+                    self.timing.pending.take(),
+                    cursor,
+                    &damage,
+                );
+                if let Err(e) = presented {
+                    // The buffers' ages no longer say what they hold.
+                    self.presented.clear();
+                    return Err(e);
+                }
             }
         }
         self.presented.push_front(changed);
@@ -3517,63 +3543,141 @@ pub(crate) fn draw_cursor(
 /// buffering's three, a buffer that old is copied in full anyway.
 const PRESENTED_FRAMES: usize = 4;
 
-/// A fingerprint of everything a scene is drawn from that egui builds each
-/// frame: the screen's size, the windows' placements, the blurs, and the
-/// passes' meshes. `None` when it cannot stand for the scene: a pass
-/// carries a texture update, which must be painted, or a paint callback,
-/// whose drawing no mesh shows. The cursor's own pass counts only for its
-/// texture updates; its mesh follows the pointer and is not in the scene.
-fn scene_key<'a>(
-    (size, locked): (Size<i32, Physical>, bool),
-    placements: &[Placement],
-    blurs: &[Blur],
-    passes: impl IntoIterator<Item = &'a Pass>,
-    cursor: &Pass,
-) -> Option<u64> {
-    let mut hasher = FrameHasher::default();
-    (size.w, size.h, locked).hash(&mut hasher);
-    for p in placements {
-        format!("{p:?}").hash(&mut hasher);
-    }
-    for b in blurs {
-        format!("{b:?}").hash(&mut hasher);
-    }
-    let unchanged = |pass: &Pass| pass.textures.set.is_empty() && pass.textures.free.is_empty();
-    if !unchanged(cursor) {
-        return None;
-    }
-    for pass in passes {
-        if !unchanged(pass) {
-            return None;
-        }
-        // Where one pass ends, so meshes cannot slide between passes.
-        hasher.write_u64(u64::MAX);
-        for clipped in &pass.primitives {
-            let egui::epaint::Primitive::Mesh(mesh) = &clipped.primitive else {
-                return None;
-            };
-            let r = clipped.clip_rect;
-            for v in [r.min.x, r.min.y, r.max.x, r.max.y] {
-                hasher.write_u32(v.to_bits());
-            }
-            mesh.texture_id.hash(&mut hasher);
-            hasher.write_u64(mesh.indices.len() as u64);
-            for &i in &mesh.indices {
-                hasher.write_u32(i);
-            }
-            for v in &mesh.vertices {
-                hasher.write_u32(v.pos.x.to_bits());
-                hasher.write_u32(v.pos.y.to_bits());
-                hasher.write_u32(v.uv.x.to_bits());
-                hasher.write_u32(v.uv.y.to_bits());
-                hasher.write_u32(u32::from_le_bytes(v.color.to_array()));
-            }
-        }
-    }
-    Some(hasher.finish())
+/// A mesh's hash, and the pixels its vertices cover.
+type MeshFingerprint = (u64, Option<Rectangle<i32, Physical>>);
+
+/// What a scene was drawn from that egui builds each frame: the screen's
+/// size, the windows' placements and the blurs, as one hash, and each
+/// pass's meshes, one hash and one box apiece, so a later frame can say
+/// where it differs. A scene that cannot be compared has none (see
+/// [`Fingerprint::of`]).
+struct Fingerprint {
+    layout: u64,
+    passes: Vec<Vec<MeshFingerprint>>,
 }
 
-/// A fast hash for [`scene_key`], which reads every vertex of every frame:
+impl Fingerprint {
+    /// `None` when the passes cannot stand for the scene: one carries a
+    /// texture update that changes what meshes drawn before it show, or a
+    /// paint callback, whose drawing no mesh shows. The font atlas gaining
+    /// glyphs changes no mesh already drawn, so it is let through. The
+    /// cursor's own pass counts only for its texture updates; its mesh
+    /// follows the pointer and is not in the scene.
+    fn of<'a>(
+        (size, locked): (Size<i32, Physical>, bool),
+        placements: &[Placement],
+        blurs: &[Blur],
+        passes: impl IntoIterator<Item = &'a Pass>,
+        cursor: &Pass,
+    ) -> Option<Self> {
+        let mut hasher = FrameHasher::default();
+        (size.w, size.h, locked).hash(&mut hasher);
+        for p in placements {
+            format!("{p:?}").hash(&mut hasher);
+        }
+        for b in blurs {
+            format!("{b:?}").hash(&mut hasher);
+        }
+        let font_atlas_grew = |pass: &Pass| {
+            pass.textures.free.is_empty()
+                && pass.textures.set.iter().all(|(id, deltas)| {
+                    *id == egui::TextureId::Managed(0) && deltas.iter().all(|d| d.pos.is_some())
+                })
+        };
+        if !(cursor.textures.set.is_empty() && cursor.textures.free.is_empty()) {
+            return None;
+        }
+        let mut fingerprints = Vec::new();
+        for pass in passes {
+            if !font_atlas_grew(pass) {
+                return None;
+            }
+            let mut meshes = Vec::with_capacity(pass.primitives.len());
+            for clipped in &pass.primitives {
+                let egui::epaint::Primitive::Mesh(mesh) = &clipped.primitive else {
+                    return None;
+                };
+                let mut hasher = FrameHasher::default();
+                let r = clipped.clip_rect;
+                for v in [r.min.x, r.min.y, r.max.x, r.max.y] {
+                    hasher.write_u32(v.to_bits());
+                }
+                mesh.texture_id.hash(&mut hasher);
+                hasher.write_u64(mesh.indices.len() as u64);
+                for &i in &mesh.indices {
+                    hasher.write_u32(i);
+                }
+                let mut bounds = egui::Rect::NOTHING;
+                for v in &mesh.vertices {
+                    bounds.extend_with(v.pos);
+                    hasher.write_u32(v.pos.x.to_bits());
+                    hasher.write_u32(v.pos.y.to_bits());
+                    hasher.write_u32(v.uv.x.to_bits());
+                    hasher.write_u32(v.uv.y.to_bits());
+                    hasher.write_u32(u32::from_le_bytes(v.color.to_array()));
+                }
+                meshes.push((hasher.finish(), pixel_box(bounds.intersect(r))));
+            }
+            fingerprints.push(meshes);
+        }
+        Some(Self {
+            layout: hasher.finish(),
+            passes: fingerprints,
+        })
+    }
+
+    /// Where the meshes differ from those of `before`, for a frame that
+    /// differs from it in nothing else: `Some(None)` when nowhere,
+    /// `Some(Some(area))` when only in `area` (the box round the meshes that
+    /// went and the ones that came), and `None` when the whole scene may
+    /// differ, as when a window moved.
+    ///
+    /// A pass's meshes are drawn in order, so what is the same at the start
+    /// and at the end of the list is the same on screen outside the box
+    /// round the ones between; the box is then drawn again with everything
+    /// in it, from the background up.
+    fn changed_since(&self, before: &Self) -> Option<Option<Rectangle<i32, Physical>>> {
+        if self.layout != before.layout || self.passes.len() != before.passes.len() {
+            return None;
+        }
+        let mut area: Option<Rectangle<i32, Physical>> = None;
+        for (now, then) in self.passes.iter().zip(&before.passes) {
+            let same_at_start = now.iter().zip(then).take_while(|(a, b)| a.0 == b.0).count();
+            let same_at_end = now[same_at_start..]
+                .iter()
+                .rev()
+                .zip(then[same_at_start..].iter().rev())
+                .take_while(|(a, b)| a.0 == b.0)
+                .count();
+            for (_, bounds) in now[same_at_start..now.len() - same_at_end]
+                .iter()
+                .chain(&then[same_at_start..then.len() - same_at_end])
+            {
+                // A mesh that draws nothing has no box and changes nothing.
+                if let Some(bounds) = bounds {
+                    area = Some(area.map_or(*bounds, |a| a.merge(*bounds)));
+                }
+            }
+        }
+        Some(area)
+    }
+}
+
+/// The pixels a box of egui points covers, rounded out, or none if it
+/// holds no pixel.
+fn pixel_box(rect: egui::Rect) -> Option<Rectangle<i32, Physical>> {
+    if !rect.is_positive() {
+        return None;
+    }
+    let (x0, y0) = (rect.min.x.floor() as i32, rect.min.y.floor() as i32);
+    let (x1, y1) = (rect.max.x.ceil() as i32, rect.max.y.ceil() as i32);
+    Some(Rectangle::new(
+        (x0, y0).into(),
+        ((x1 - x0).max(1), (y1 - y0).max(1)).into(),
+    ))
+}
+
+/// A fast hash for [`Fingerprint`], which reads every vertex of every frame:
 /// FxHash's multiply and rotate, one word at a time. Only compared with the
 /// key of the frame before, so collisions are as rare as they need to be.
 #[derive(Default)]
@@ -4517,6 +4621,136 @@ mod tests {
         let clips: Vec<_> = pass.primitives.iter().map(|p| p.clip_rect).collect();
         let left = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(50.0, 100.0));
         assert_eq!(clips, [left, left]);
+    }
+
+    /// A pass of one rectangle mesh per `(x, y, w, h, colour)`.
+    fn rect_pass(rects: &[(f32, f32, f32, f32, u8)]) -> Pass {
+        let clip = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(400.0, 400.0));
+        Pass {
+            primitives: rects
+                .iter()
+                .map(|&(x, y, w, h, c)| {
+                    let mut mesh = egui::epaint::Mesh::default();
+                    mesh.add_colored_rect(
+                        egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, h)),
+                        egui::Color32::from_gray(c),
+                    );
+                    egui::ClippedPrimitive {
+                        clip_rect: clip,
+                        primitive: egui::epaint::Primitive::Mesh(mesh),
+                    }
+                })
+                .collect(),
+            textures: Default::default(),
+        }
+    }
+
+    fn fingerprint_of(passes: &[&Pass]) -> Option<Fingerprint> {
+        let size = Size::<i32, Physical>::from((400, 400));
+        Fingerprint::of(
+            (size, false),
+            &[],
+            &[],
+            passes.iter().copied(),
+            &Pass {
+                primitives: Vec::new(),
+                textures: Default::default(),
+            },
+        )
+    }
+
+    #[test]
+    fn only_the_meshes_that_changed_are_drawn_again() {
+        let boxed = |x, y, w, h| Rectangle::new((x, y).into(), (w, h).into());
+        let before = rect_pass(&[(0.0, 0.0, 400.0, 30.0, 10), (20.0, 50.0, 40.0, 10.0, 90)]);
+        let same = rect_pass(&[(0.0, 0.0, 400.0, 30.0, 10), (20.0, 50.0, 40.0, 10.0, 90)]);
+        let before = fingerprint_of(&[&before]).unwrap();
+        assert_eq!(
+            fingerprint_of(&[&same]).unwrap().changed_since(&before),
+            Some(None)
+        );
+
+        // A highlight that moved: the box round where it was and is.
+        let moved = rect_pass(&[(0.0, 0.0, 400.0, 30.0, 10), (20.0, 80.0, 40.0, 10.0, 90)]);
+        assert_eq!(
+            fingerprint_of(&[&moved]).unwrap().changed_since(&before),
+            Some(Some(boxed(20, 50, 40, 40)))
+        );
+
+        // A mesh inserted in the middle does not take the ones after it.
+        let inserted = rect_pass(&[
+            (0.0, 0.0, 400.0, 30.0, 10),
+            (300.0, 300.0, 10.0, 10.0, 200),
+            (20.0, 50.0, 40.0, 10.0, 90),
+        ]);
+        assert_eq!(
+            fingerprint_of(&[&inserted]).unwrap().changed_since(&before),
+            Some(Some(boxed(300, 300, 10, 10)))
+        );
+
+        // Each pass says its own; the boxes merge.
+        let other = rect_pass(&[(5.0, 5.0, 10.0, 10.0, 7)]);
+        let other_then = rect_pass(&[(5.0, 5.0, 10.0, 10.0, 8)]);
+        let both = fingerprint_of(&[&moved, &other_then]).unwrap();
+        let was = fingerprint_of(&[&moved, &other]).unwrap();
+        assert_eq!(both.changed_since(&was), Some(Some(boxed(5, 5, 10, 10))));
+    }
+
+    #[test]
+    fn a_change_to_the_layout_or_the_passes_redraws_everything() {
+        let pass = rect_pass(&[(0.0, 0.0, 10.0, 10.0, 1)]);
+        let before = fingerprint_of(&[&pass]).unwrap();
+        // Another number of passes: a window came or went.
+        assert_eq!(
+            fingerprint_of(&[&pass, &pass])
+                .unwrap()
+                .changed_since(&before),
+            None
+        );
+        // Another screen size.
+        let resized = Fingerprint::of(
+            (Size::from((800, 400)), false),
+            &[],
+            &[],
+            [&pass],
+            &rect_pass(&[]),
+        )
+        .unwrap();
+        assert_eq!(resized.changed_since(&before), None);
+    }
+
+    #[test]
+    fn only_a_font_atlas_gaining_glyphs_keeps_a_scene_comparable() {
+        let image = || egui::epaint::ImageDelta {
+            image: egui::ImageData::Color(std::sync::Arc::new(egui::ColorImage::filled(
+                [1, 1],
+                egui::Color32::WHITE,
+            ))),
+            options: egui::TextureOptions::LINEAR,
+            pos: None,
+        };
+        let with = |id, pos: Option<[usize; 2]>| {
+            let mut pass = rect_pass(&[(0.0, 0.0, 10.0, 10.0, 1)]);
+            pass.textures
+                .set
+                .insert(id, vec![egui::epaint::ImageDelta { pos, ..image() }].into());
+            pass
+        };
+        // egui insists its deltas are handled before they are dropped.
+        let comparable = |mut pass: Pass| {
+            let comparable = fingerprint_of(&[&pass]).is_some();
+            pass.textures.clear();
+            comparable
+        };
+        let font = egui::TextureId::Managed(0);
+        assert!(comparable(with(font, Some([4, 4]))));
+        // The atlas made again, or an image put or replaced: meshes already
+        // drawn may show something else.
+        assert!(!comparable(with(font, None)));
+        assert!(!comparable(with(egui::TextureId::User(1), Some([0, 0]))));
+        let mut freed = rect_pass(&[]);
+        freed.textures.free.insert(egui::TextureId::User(1));
+        assert!(!comparable(freed));
     }
 
     #[test]
