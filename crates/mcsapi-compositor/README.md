@@ -35,7 +35,8 @@ moment Mesa loads and put back, so clients choose their own drivers). The
 GPU's 3D engine stays free for a virtual machine, a game or an idle clock.
 Clients then draw into shared memory: no `zwp_linux_dmabuf_v1` is offered,
 since a client's GPU drawing would only be read back by the processor.
-`MCSAPI_RENDERER=gpu` draws on the GPU instead and offers dma-bufs; a Mesa
+`MCSAPI_RENDERER=gpu` or `Compositor::renderer(Renderer::Gpu)` (which wins over the
+variable) draws on the GPU instead and offers dma-bufs; a Mesa
 without llvmpipe falls back to it by itself, with a warning. The log names
 what drew (`drawing renderer=… rendering=…`).
 
