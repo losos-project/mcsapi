@@ -149,11 +149,13 @@ pub struct Icons {
 
 impl Default for Icons {
     /// Papirus for icons, the theme derisk is designed around and the one
-    /// LosOS ships; its dark variant, since the default theme is dark.
+    /// LosOS ships; its dark variant, since the default theme is dark. Phinger
+    /// for the cursor, likewise shipped by LosOS: its light variant, the
+    /// white cursors that read on a dark page.
     fn default() -> Self {
         Self {
             theme: "Papirus-Dark".to_owned(),
-            cursor: "Adwaita".to_owned(),
+            cursor: "phinger-cursors-light".to_owned(),
             cursor_size: 24,
         }
     }
@@ -249,9 +251,10 @@ impl Theme {
                 accent: Color::rgb(72, 179, 192),
                 destructive: Color::rgb(220, 38, 38),
             },
-            // Papirus's variant drawn for light backgrounds.
+            // Papirus's and Phinger's variants drawn for light backgrounds.
             icons: Icons {
                 theme: "Papirus".to_owned(),
+                cursor: "phinger-cursors-dark".to_owned(),
                 ..Icons::default()
             },
             ..Self::dark()
