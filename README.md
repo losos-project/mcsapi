@@ -302,6 +302,14 @@ The root is a virtual manifest, so features are named per crate
 The example is headless: it prints placements and generates an egui workspace
 bar frame without requiring a GPU or display.
 
+## Line limit
+
+No source file may pass 200 lines, so a person can read the code without help.
+`bun tools/check-lines/check-lines.ts` (also the `line-limit` flake check) fails
+a new file over the limit and any file in `tools/check-lines/line-limit.json`
+that grows. After splitting one of those files by purpose, run it with
+`--update` to write the shorter lengths down.
+
 ## Releases
 
 Every push to `main` that passes CI is published as a GitHub prerelease,
