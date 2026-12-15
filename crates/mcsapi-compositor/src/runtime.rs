@@ -18,6 +18,12 @@ use std::time::{Duration, Instant};
 
 use mcsapi::Geometry;
 
+mod exit;
+mod reserved;
+
+pub use exit::AfterExit;
+pub use reserved::Reserved;
+
 /// An edge of the output.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Edge {
@@ -93,49 +99,6 @@ impl Role {
     }
 }
 
-/// Strips of the output covered by runtime panels, in logical pixels.
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub struct Reserved {
-    /// Along the top edge.
-    pub top: i32,
-    /// Along the bottom edge.
-    pub bottom: i32,
-    /// Along the left edge.
-    pub left: i32,
-    /// Along the right edge.
-    pub right: i32,
-}
-
-impl Reserved {
-    /// The strips mapped panels with these roles cover. Panels on one edge
-    /// stack, so their sizes add up.
-    pub fn of(roles: impl IntoIterator<Item = Role>) -> Self {
-        let mut reserved = Self::default();
-        for role in roles {
-            if let Role::Panel { edge, size, .. } = role {
-                let size = size.max(0);
-                match edge {
-                    Edge::Top => reserved.top += size,
-                    Edge::Bottom => reserved.bottom += size,
-                    Edge::Left => reserved.left += size,
-                    Edge::Right => reserved.right += size,
-                }
-            }
-        }
-        reserved
-    }
-
-    /// `bounds` without the reserved strips.
-    pub fn shrink(self, bounds: Geometry) -> Geometry {
-        let mut g = bounds;
-        g.loc.x += self.left;
-        g.loc.y += self.top;
-        g.size.w = (g.size.w - self.left - self.right).max(1);
-        g.size.h = (g.size.h - self.top - self.bottom).max(1);
-        g
-    }
-}
-
 /// A program the compositor starts with a [`Role`].
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct RuntimeClient {
@@ -147,6 +110,10 @@ pub struct RuntimeClient {
     /// within [`RuntimeClient::MIN_UPTIME`] of starting is not restarted, so
     /// one that crashes on start does not loop.
     pub restart: bool,
+    /// End the compositor when it exits, for a client that is the whole
+    /// session: a login screen or an installer, which have no shell around
+    /// them to say they are done. Not with [`RuntimeClient::restart`].
+    pub ends_session: bool,
 }
 
 impl RuntimeClient {
@@ -159,6 +126,7 @@ impl RuntimeClient {
             argv: argv.into_iter().map(Into::into).collect(),
             role,
             restart: false,
+            ends_session: false,
         }
     }
 
@@ -204,13 +172,13 @@ mod tests {
         );
         assert_eq!(Role::App.geometry((1280, 800)), None);
 
-        let reserved = Reserved::of([top, right, Role::Overlay, Role::App, top]);
+        let reserved = crate::Reserved::of([top, right, Role::Overlay, Role::App, top]);
         assert_eq!(
             reserved,
-            Reserved {
+            crate::Reserved {
                 top: 64,
                 right: 48,
-                ..Reserved::default()
+                ..crate::Reserved::default()
             }
         );
         let bounds = Geometry::new((0, 0).into(), (1280, 800).into());
