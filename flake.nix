@@ -27,7 +27,7 @@
       perSystem =
         pkgs:
         let
-          craneLib = crane.mkLib pkgs;
+          craneLib = import ./nix/crane.nix { inherit crane pkgs; };
 
           # Cargo sources only; READMEs and the Node addon's JavaScript stay out
           # of the build hash. bindings/node is a workspace member, so its
