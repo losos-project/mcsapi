@@ -303,6 +303,8 @@ compositor
 
 - `Role::Panel` sits on its edge above windows and below the shell's chrome,
   and its strip is passed to `Shell::set_reserved` to keep windows out.
+- A panel's `xdg_popup`s (its menus) hang over the windows and the chrome,
+  get the pointer where they are, and end when a press lands anywhere else.
 - `Role::Overlay` covers the output above the chrome and gets every key and
   pointer event while mapped.
 - `Role::App` is managed like any other window.
