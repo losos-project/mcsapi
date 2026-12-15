@@ -90,10 +90,11 @@ mod hot;
 #[cfg(feature = "kms")]
 mod kms;
 mod rasterizer;
+mod remote;
 mod runtime;
 mod text_input;
 
-use std::{fmt, time::Duration};
+use std::time::Duration;
 
 pub use accesskit;
 use mcsapi::{Geometry, WindowId};
@@ -103,6 +104,7 @@ pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
 pub use hot::Hot;
+pub use remote::{Job, Remote};
 pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
 
 /// The sandbox a window's client connected through: the metadata a sandbox
@@ -782,6 +784,12 @@ pub trait Shell: 'static {
         Vec::new()
     }
 
+    /// A runtime client (see [`Command::Runtime`]) exited: `argv` is the
+    /// command it was started with, and `success` whether it exited with
+    /// status 0. For a client the shell relies on, such as a lock screen
+    /// whose exit means "unlocked" and whose crash means "still locked".
+    fn runtime_exited(&mut self, _argv: &[String], _success: bool) {}
+
     /// Accessibility nodes the shell adds under windows: buttons it paints
     /// on title bars, or a tree an out-of-process program registered.
     /// Called whenever the tree is built.
@@ -890,31 +898,6 @@ pub trait Apps {
 
     /// Styles an app's egui context before each frame (visuals, zoom).
     fn prepare(&mut self, _ctx: &egui::Context, _theme: &Theme) {}
-}
-
-/// Work to run on the shell from another thread.
-pub type Job<S> = Box<dyn FnOnce(&mut S) + Send>;
-
-/// Sends [`Job`]s to a running compositor, for example from an IPC thread.
-pub struct Remote<S>(channel::Sender<Job<S>>);
-
-impl<S> Clone for Remote<S> {
-    fn clone(&self) -> Self {
-        Self(self.0.clone())
-    }
-}
-
-impl<S> fmt::Debug for Remote<S> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Remote")
-    }
-}
-
-impl<S> Remote<S> {
-    /// Queues `job`; returns `false` once the compositor has stopped.
-    pub fn run(&self, job: impl FnOnce(&mut S) + Send + 'static) -> bool {
-        self.0.send(Box::new(job)).is_ok()
-    }
 }
 
 /// What draws the frame on the bare seat (the nested window draws with
