@@ -77,6 +77,9 @@ impl From<mcsapi::Layout> for Layout {
             mcsapi::Layout::Spiral => Self::Spiral,
             mcsapi::Layout::Monocle => Self::Monocle,
             mcsapi::Layout::Tall => Self::Tall,
+            // `mcsapi::Layout` is non-exhaustive: a layout this addon does
+            // not know yet shows as the default, which is the spiral.
+            _ => Self::Spiral,
         }
     }
 }

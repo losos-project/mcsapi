@@ -1,6 +1,6 @@
 {
   "bindings/node/index.js": 783,
-  "bindings/node/src/lib.rs": 310,
+  "bindings/node/src/lib.rs": 313,
   "crates/mcsapi-components-gpui/src/actions.rs": 425,
   "crates/mcsapi-components-gpui/src/display.rs": 739,
   "crates/mcsapi-components-gpui/src/forms.rs": 678,
@@ -112,5 +112,5 @@
   "crates/x2mcsapi/src/lib.rs": 648,
   "crates/x2mcsapi/src/main.rs": 248,
   "crates/x2mcsapi/src/style.rs": 373,
-  "flake.nix": 238
+  "flake.nix": 240
 }

@@ -8,11 +8,12 @@ license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/mcsapi"
 publish = false
 
-# Standalone so the Node addon does not become part of the root crate's build.
-[workspace]
-
 [lib]
 crate-type = ["cdylib"]
+# Its tests are Node's (test/*.test.mts); a Rust test binary would not link
+# without Node's napi symbols.
+test = false
+doctest = false
 
 [dependencies]
 mcsapi = { path = "../../crates/mcsapi" }
@@ -21,8 +22,3 @@ napi-derive = "3"
 
 [build-dependencies]
 napi-build = "2"
-
-[profile.release]
-lto = true
-codegen-units = 1
-strip = "symbols"
