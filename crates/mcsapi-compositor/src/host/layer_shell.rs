@@ -98,7 +98,7 @@ impl<S: Shell + 'static> Host<S> {
         popup
             .map(|_| Hit::InputPopup)
             .or_else(|| wlr(&[WlrLayer::Overlay]))
-            .or_else(|| self.layer_under().map(Hit::Runtime))
+            .or_else(|| self.runtime_under().map(Hit::Runtime))
             .or_else(|| wlr(&[WlrLayer::Top]))
             .or_else(|| wlr(&[WlrLayer::Bottom, WlrLayer::Background]))
     }
@@ -145,8 +145,7 @@ impl<S: Shell + 'static> Host<S> {
         }
     }
 
-    /// The topmost surface under the pointer, of any client, in stacking
-    /// order.
+    /// The topmost surface under the pointer, of any client, in order.
     pub(super) fn surface_under(&self) -> Option<(WlSurface, Point<f64, Logical>)> {
         if self.lock.locked {
             return self.lock.surface_under(self.pointer);
@@ -162,6 +161,7 @@ impl<S: Shell + 'static> Host<S> {
             .surface_under(self.pointer)
             .or_else(|| wlr(&[WlrLayer::Overlay]))
             .or_else(|| self.overlay().and_then(|_| space()))
+            .or_else(|| self.popup_under())
             .or_else(|| wlr(&[WlrLayer::Top]))
             .or_else(space)
             .or_else(|| wlr(&[WlrLayer::Bottom, WlrLayer::Background]))

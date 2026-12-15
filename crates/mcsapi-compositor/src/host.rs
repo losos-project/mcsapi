@@ -27,6 +27,7 @@ mod input_method;
 mod layer_shell;
 mod lock;
 mod output_config;
+mod popups;
 mod responding;
 mod security;
 mod timing;
@@ -1180,8 +1181,7 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// The topmost panel or overlay under the pointer. An overlay covers the
-    /// whole output, so it takes everything.
+    /// The topmost panel or overlay under the pointer; an overlay takes all.
     fn layer_under(&self) -> Option<&Layer> {
         let size = self.backend.size();
         let (x, y) = self.point();
@@ -1976,7 +1976,7 @@ impl<S: Shell> Host<S> {
             phase,
             modifiers,
         };
-        let on_layer = self.pointer_on_layer();
+        let on_layer = self.pointer_on_layer_at_press();
         if !on_layer && self.chrome_wants_pointer() {
             self.chrome_events.push(wheel(egui::TouchPhase::Move));
             return;
