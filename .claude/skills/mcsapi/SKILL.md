@@ -24,7 +24,7 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 | `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt) from the `Theme`. |
 | `crates/mcsapi-compositor` | Smithay host that runs a desktop nested in a window; `Hot` shell wrapper for hot-patching. |
 | `crates/mcsapi-mcp` | Stateless MCP server exposing the policy as tools. |
-| `bindings/node` | napi-rs Node addon; separate `Cargo.lock`, not a workspace member. |
+| `bindings/node` | napi-rs Node addon; a workspace member sharing the root `Cargo.lock`. |
 
 Read the root `README.md` for the full behavior contract before changing
 semantics; it is the spec the tests follow.
