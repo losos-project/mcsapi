@@ -131,9 +131,9 @@ use smithay::{
 use self::input::TabletInput;
 use crate::frames::FrameStats;
 use crate::{
-    Apps, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Input, InstanceId, Job,
-    KeyInput, KeyRoute, Modifiers, Motion, MouseButton, OutputTiming, Placement, Press, Reserved,
-    Role, RuntimeClient, Shell, WindowPictures, a11y, accesskit, blur, egui,
+    AfterExit, Apps, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Input,
+    InstanceId, Job, KeyInput, KeyRoute, Modifiers, Motion, MouseButton, OutputTiming, Placement,
+    Press, Reserved, Role, RuntimeClient, Shell, WindowPictures, a11y, accesskit, blur, egui,
     text_input::TextInputs,
 };
 use mcsapi_ui::gesture::EguiBridge;
@@ -1059,21 +1059,21 @@ impl<S: Shell> Host<S> {
             .retain_mut(|child| child.try_wait().map_or(true, |status| status.is_none()));
         let now = Instant::now();
         let mut restart = Vec::new();
+        let mut end = false;
         self.runtime.retain_mut(|r| {
             let exited = r.child.try_wait().is_ok_and(|status| status.is_some());
             if exited {
-                if r.client.restarts_after(r.started, now) {
-                    restart.push(r.client.clone());
-                } else if r.client.restart {
-                    warn!(
-                        argv = ?r.client.argv,
-                        within = ?RuntimeClient::MIN_UPTIME,
-                        "exited soon after starting; not restarting it"
-                    );
+                match r.client.after_exit(r.started, now) {
+                    AfterExit::Restart => restart.push(r.client.clone()),
+                    AfterExit::EndSession => end = true,
+                    AfterExit::Nothing => {}
                 }
             }
             !exited
         });
+        if end {
+            self.signal.stop();
+        }
         for client in restart {
             self.spawn_runtime(client);
         }

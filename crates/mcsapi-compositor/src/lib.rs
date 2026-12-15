@@ -103,7 +103,7 @@ pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
 pub use hot::Hot;
-pub use runtime::{Edge, Reserved, Role, RuntimeClient};
+pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
 
 /// The sandbox a window's client connected through: the metadata a sandbox
 /// engine attached to the listening socket it opened with
