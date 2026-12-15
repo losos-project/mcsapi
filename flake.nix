@@ -29,14 +29,16 @@
         let
           craneLib = crane.mkLib pkgs;
 
-          # Cargo sources only; README and bindings/node stay out of the
-          # build hash. bindings/node is its own workspace.
+          # Cargo sources only; READMEs and the Node addon's JavaScript stay out
+          # of the build hash. bindings/node is a workspace member, so its
+          # Rust sources are in.
           src = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
               ./Cargo.toml
               ./Cargo.lock
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./crates)
+              (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./bindings/node)
               # mcsapi-zed-icons' build.rs embeds these SVGs.
               ./crates/mcsapi-zed-icons/icons
             ];
