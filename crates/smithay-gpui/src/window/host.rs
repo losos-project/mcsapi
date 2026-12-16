@@ -3,7 +3,7 @@
 use gpui::{
     DispatchEventResult, KeyDownEvent, KeyUpEvent, Keystroke, ModifiersChangedEvent, Pixels,
     PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollWheelEvent, Size, TouchPhase,
-    point, px, size,
+    WindowBackgroundAppearance, point, px, size,
 };
 
 use super::{Geometry, Wanted, WindowState};
@@ -128,10 +128,15 @@ impl WindowState {
             .borrow_mut()
             .draw(scene, device, geometry.scale)
         {
-            Ok(frame) => self.link.emit(Event::Frame {
-                window: self.id,
-                frame,
-            }),
+            Ok(mut frame) => {
+                if self.background.get() != WindowBackgroundAppearance::Opaque {
+                    frame.see_through();
+                }
+                self.link.emit(Event::Frame {
+                    window: self.id,
+                    frame,
+                });
+            }
             Err(error) => tracing::error!(%error, "drawing a window failed"),
         }
     }
