@@ -8,8 +8,7 @@ use smithay_gpui::{Config, Event, Frame, Popup, Request, Runtime, WindowId};
 use tracing::warn;
 
 use super::Host;
-use crate::gpui_pictures::GpuiMain;
-use crate::{GpuiPicture, GpuiPictures, Shell, egui};
+use crate::{GpuiApp, GpuiPicture, GpuiPictures, Shell, egui};
 use textures::Textures;
 
 mod textures;
@@ -32,14 +31,17 @@ impl Layer {
     /// Starts the app on an output of `size` logical pixels. Whatever the app
     /// does that wants drawing wakes the host's loop through a ping.
     pub(super) fn start<S: Shell + 'static>(
-        main: GpuiMain,
+        app: GpuiApp,
         size: (i32, i32),
         events: &LoopHandle<'static, Host<S>>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let (ping, source) = ping::make_ping()?;
         events.insert_source(source, |(), (), host| host.dirty = true)?;
-        let config = Config::new(size.0 as f32, size.1 as f32).wake(move || ping.ping());
-        let runtime = Runtime::spawn(config, main).map_err(|e: io::Error| e.to_string())?;
+        let mut config = Config::new(size.0 as f32, size.1 as f32).wake(move || ping.ping());
+        if let Some(assets) = app.assets {
+            config = config.assets(assets);
+        }
+        let runtime = Runtime::spawn(config, app.main).map_err(|e: io::Error| e.to_string())?;
         Ok(Self {
             runtime,
             windows: HashMap::new(),
