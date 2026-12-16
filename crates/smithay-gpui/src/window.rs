@@ -1,0 +1,116 @@
+//! A window the app opened, drawn offscreen.
+
+mod callbacks;
+mod host;
+mod platform_window;
+mod pointer;
+mod surface;
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gpui::{
+    Modifiers, Pixels, PlatformAtlas, PlatformDisplay, PlatformInputHandler, Size,
+    WindowBackgroundAppearance,
+};
+
+use crate::link::Link;
+use crate::{Event, WindowId};
+use callbacks::Callbacks;
+use pointer::Pointer;
+use surface::Surface;
+
+pub(crate) use platform_window::OffscreenWindow;
+
+/// Size and scale of a window.
+#[derive(Clone, Copy)]
+pub(crate) struct Geometry {
+    size: Size<Pixels>,
+    scale: f32,
+}
+
+/// Whether the window has asked for a frame, and whether it must redraw
+/// everything.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Wanted {
+    No,
+    Frame,
+    Everything,
+}
+
+/// A window's state, shared between GPUI's handle on it and the compositor's
+/// requests.
+pub(crate) struct WindowState {
+    id: WindowId,
+    link: Link,
+    display: Rc<dyn PlatformDisplay>,
+    surface: RefCell<Surface>,
+    atlas: Arc<dyn PlatformAtlas>,
+    geometry: Cell<Geometry>,
+    pointer: RefCell<Pointer>,
+    modifiers: Cell<Modifiers>,
+    title: RefCell<String>,
+    handler: RefCell<Option<PlatformInputHandler>>,
+    callbacks: Callbacks,
+    wanted: Cell<Wanted>,
+    active: Cell<bool>,
+    hovered: Cell<bool>,
+    fullscreen: Cell<bool>,
+    background: Cell<WindowBackgroundAppearance>,
+}
+
+impl WindowState {
+    /// Opens a window and tells the compositor.
+    pub(crate) fn open(
+        id: WindowId,
+        link: Link,
+        display: Rc<dyn PlatformDisplay>,
+        size: Size<Pixels>,
+        title: String,
+    ) -> anyhow::Result<Rc<Self>> {
+        let surface = Surface::new()?;
+        let atlas = surface.atlas();
+        let state = Rc::new(Self {
+            id,
+            link,
+            display,
+            surface: RefCell::new(surface),
+            atlas,
+            geometry: Cell::new(Geometry { size, scale: 1.0 }),
+            pointer: RefCell::default(),
+            modifiers: Cell::default(),
+            title: RefCell::new(title.clone()),
+            handler: RefCell::default(),
+            callbacks: Callbacks::default(),
+            wanted: Cell::new(Wanted::No),
+            active: Cell::new(false),
+            hovered: Cell::new(false),
+            fullscreen: Cell::new(false),
+            background: Cell::new(WindowBackgroundAppearance::Opaque),
+        });
+        state.link.emit(Event::Opened {
+            window: id,
+            title,
+            width: size.width.into(),
+            height: size.height.into(),
+            scale: 1.0,
+        });
+        Ok(state)
+    }
+
+    /// Asks the compositor for a vblank, once until it is answered.
+    fn want_frame(&self, everything: bool) {
+        let wanted = if everything {
+            Wanted::Everything
+        } else {
+            Wanted::Frame
+        };
+        if self.wanted.get() == Wanted::No {
+            self.link.emit(Event::FrameWanted(self.id));
+        }
+        if self.wanted.get() != Wanted::Everything {
+            self.wanted.set(wanted);
+        }
+    }
+}

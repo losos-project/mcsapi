@@ -16,6 +16,7 @@ mcsapi-theme = { path = "crates/mcsapi-theme", version = "0.1.0" }
 mcsapi-runtime = { path = "crates/mcsapi-runtime", version = "0.1.0" }
 mcsapi-components = { path = "crates/mcsapi-components", version = "0.1.0" }
 mcsapi-components-gpui = { path = "crates/mcsapi-components-gpui", version = "0.1.0" }
+smithay-gpui = { path = "crates/smithay-gpui", version = "0.1.0" }
 mcsapi-compositor = { path = "crates/mcsapi-compositor", version = "0.1.0" }
 mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
 egui = "0.36.2"
@@ -32,6 +33,7 @@ tungstenite = { version = "0.30", default-features = false, features = ["handsha
 # repository stopped being public; nothing here used the fork's two changes,
 # its mcsapi window backend and `Background::paint`.
 gpui = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false, features = ["font-kit", "wayland", "x11"] }
+gpui_wgpu = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", features = ["font-kit", "wayland", "x11"] }
 # Zed crates the vendored components use alongside GPUI, at GPUI's revision
 # so they share its types.
@@ -57,6 +59,9 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
 # `fancy` here, so a library pulls in no terminal rendering; binaries turn it on.
 miette = "7.6.0"
 thiserror = "2"
+futures = "0.3"
+raw-window-handle = "0.6"
+uuid = "1"
 smithay = { version = "0.7.0", default-features = false, features = ["wayland_frontend"] }
 
 # Zed patches these for GPUI, and a git dependency's own [patch] section does

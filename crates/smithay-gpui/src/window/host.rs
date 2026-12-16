@@ -1,0 +1,152 @@
+//! What the compositor asks of a window.
+
+use gpui::{
+    DispatchEventResult, KeyDownEvent, KeyUpEvent, Keystroke, ModifiersChangedEvent, Pixels,
+    PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollWheelEvent, Size, TouchPhase,
+    point, px, size,
+};
+
+use super::{Geometry, Wanted, WindowState};
+use crate::{Event, Input};
+
+impl WindowState {
+    /// Delivers a vblank: GPUI draws if it has anything new.
+    pub(crate) fn tick(&self) {
+        let wanted = self.wanted.replace(Wanted::No);
+        if wanted == Wanted::No {
+            return;
+        }
+        let everything = wanted == Wanted::Everything;
+        self.callbacks.request_frame.with(|frame| {
+            frame(RequestFrameOptions {
+                require_presentation: everything,
+                force_render: everything,
+                ..RequestFrameOptions::default()
+            });
+        });
+    }
+
+    /// Delivers one input event.
+    pub(crate) fn input(&self, input: &Input) {
+        let modifiers = self.modifiers.get();
+        let event = match input {
+            Input::Key {
+                key,
+                text,
+                pressed,
+                repeat,
+            } => {
+                let keystroke = Keystroke {
+                    modifiers,
+                    key: key.clone(),
+                    key_char: text.clone(),
+                };
+                Some(if *pressed {
+                    PlatformInput::KeyDown(KeyDownEvent {
+                        keystroke,
+                        is_held: *repeat,
+                        prefer_character_input: false,
+                    })
+                } else {
+                    PlatformInput::KeyUp(KeyUpEvent { keystroke })
+                })
+            }
+            Input::Modifiers(held) => {
+                self.modifiers.set(held.to_gpui());
+                Some(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+                    modifiers: held.to_gpui(),
+                    capslock: gpui::Capslock::default(),
+                }))
+            }
+            Input::Scroll { dx, dy, lines } => {
+                let delta = if *lines {
+                    ScrollDelta::Lines(point(*dx, *dy))
+                } else {
+                    ScrollDelta::Pixels(point(px(*dx), px(*dy)))
+                };
+                Some(PlatformInput::ScrollWheel(ScrollWheelEvent {
+                    position: self.pointer.borrow().position(),
+                    delta,
+                    modifiers,
+                    touch_phase: TouchPhase::Moved,
+                }))
+            }
+            _ => self.pointer.borrow_mut().event(input, modifiers),
+        };
+        self.track_hover(input);
+        if let Some(event) = event {
+            self.callbacks
+                .input
+                .with(|deliver| -> DispatchEventResult { deliver(event) });
+        }
+    }
+
+    fn track_hover(&self, input: &Input) {
+        let hovered = match input {
+            Input::Motion { .. } => true,
+            Input::Left => false,
+            _ => return,
+        };
+        if self.hovered.replace(hovered) != hovered {
+            self.callbacks.hover.with(|changed| changed(hovered));
+        }
+    }
+
+    /// Gives the window another size or scale and has it redrawn.
+    pub(crate) fn resize(&self, width: f32, height: f32, scale: f32) {
+        let size: Size<Pixels> = size(px(width), px(height));
+        self.geometry.set(Geometry { size, scale });
+        self.callbacks.resize.with(|resized| resized(size, scale));
+        self.want_frame(true);
+    }
+
+    /// Moves keyboard focus to or from the window.
+    pub(crate) fn set_active(&self, active: bool) {
+        if self.active.replace(active) != active {
+            self.callbacks.active.with(|changed| changed(active));
+        }
+    }
+
+    /// Closes the window unless the app vetoes it.
+    pub(crate) fn request_close(&self) {
+        let veto = self
+            .callbacks
+            .should_close
+            .with(|ask| !ask())
+            .unwrap_or(false);
+        if !veto && let Some(close) = self.callbacks.close.take() {
+            close();
+        }
+    }
+
+    /// Draws the scene GPUI built and hands the picture to the compositor.
+    pub(crate) fn paint(&self, scene: &Scene) {
+        let geometry = self.geometry.get();
+        let device = geometry.size.to_device_pixels(geometry.scale);
+        match self
+            .surface
+            .borrow_mut()
+            .draw(scene, device, geometry.scale)
+        {
+            Ok(frame) => self.link.emit(Event::Frame {
+                window: self.id,
+                frame,
+            }),
+            Err(error) => tracing::error!(%error, "drawing a window failed"),
+        }
+    }
+
+    /// Records a new title and tells the compositor.
+    pub(crate) fn rename(&self, title: &str) {
+        title.clone_into(&mut self.title.borrow_mut());
+        self.link.emit(Event::Title {
+            window: self.id,
+            title: title.to_owned(),
+        });
+    }
+
+    /// Asks for the first frame once GPUI has registered its callbacks.
+    pub(crate) fn first_frame(&self) {
+        self.want_frame(true);
+    }
+}
