@@ -3,11 +3,11 @@
 //! GPUI draws only into windows it opens itself, as a client of a display
 //! server, so a compositor cannot paint a GPUI view in its own frame. This
 //! crate is the other half: a GPUI platform with no display server at all.
-//! The compositor starts a [`Runtime`], which runs a GPUI app on a thread of
+//! The compositor starts a `Runtime`, which runs a GPUI app on a thread of
 //! its own. Every window the app opens is drawn offscreen, and the picture
-//! comes back as a [`Frame`] of pixels for the compositor to texture and place
+//! comes back as a `Frame` of pixels for the compositor to texture and place
 //! wherever its chrome, decorations or wallpaper go. Pointer and key events go
-//! the other way, as [`Request`]s.
+//! the other way, as `Request`s.
 //!
 //! ```ignore
 //! let runtime = Runtime::spawn(Config::new(1920.0, 1080.0), |cx| {
