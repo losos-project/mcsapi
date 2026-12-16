@@ -27,11 +27,13 @@ mod display;
 mod event;
 mod link;
 mod platform;
+mod popup;
 mod request;
 mod runtime;
 mod window;
 
 pub use event::{Cursor, Event, Frame, WindowId};
 pub use gpui;
+pub use popup::Popup;
 pub use request::{Button, Input, Modifier, Mods, Request};
 pub use runtime::{Config, Handle, Runtime};

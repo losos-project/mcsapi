@@ -107,7 +107,7 @@ pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
 #[cfg(feature = "gpui")]
-pub use gpui_pictures::{GpuiPicture, GpuiPictures};
+pub use gpui_pictures::{GpuiApp, GpuiPicture, GpuiPictures};
 pub use hot::Hot;
 pub use remote::{Job, Remote};
 pub use renderer::Renderer;
@@ -927,7 +927,7 @@ pub struct Compositor<S> {
     jobs: Option<channel::Channel<Job<S>>>,
     renderer: Option<Renderer>,
     #[cfg(feature = "gpui")]
-    gpui: Option<gpui_pictures::GpuiMain>,
+    gpui: Option<GpuiApp>,
 }
 
 impl<S: Shell + 'static> Compositor<S> {
@@ -1000,11 +1000,8 @@ impl<S: Shell + 'static> Compositor<S> {
     /// [`smithay_gpui`]: `main` starts it, and its windows reach the shell
     /// through [`Shell::gpui_pictures`].
     #[cfg(feature = "gpui")]
-    pub fn gpui(
-        mut self,
-        main: impl FnOnce(&mut smithay_gpui::gpui::App) + Send + 'static,
-    ) -> Self {
-        self.gpui = Some(Box::new(main));
+    pub fn gpui(mut self, app: impl Into<GpuiApp>) -> Self {
+        self.gpui = Some(app.into());
         self
     }
 

@@ -19,13 +19,13 @@ use gpui::{
     Action, ActivityGuard, AnyWindowHandle, BackgroundExecutor, ClipboardItem, CursorStyle,
     ForegroundExecutor, Keymap, Menu, MenuItem, PathPromptOptions, Platform, PlatformDisplay,
     PlatformKeyboardLayout, PlatformKeyboardMapper, PlatformTextSystem, PlatformWindow, Task,
-    ThermalState, WindowAppearance, WindowParams,
+    ThermalState, WindowAppearance, WindowKind, WindowParams,
 };
 
 use crate::display::OutputDisplay;
 use crate::link::Link;
 use crate::window::{OffscreenWindow, WindowState};
-use crate::{Cursor, Event, Request, WindowId};
+use crate::{Cursor, Event, Popup, Request, WindowId};
 use pump::Pump;
 use windows::Windows;
 
@@ -148,12 +148,17 @@ impl Platform for SmithayPlatform {
             .map(|title| title.to_string())
             .unwrap_or_default();
         let id = WindowId(handle.window_id().as_u64());
+        let popup = match &options.kind {
+            WindowKind::AnchoredPopup(popup) => Some(Popup::placed(popup, options.bounds.size)),
+            _ => None,
+        };
         let state = WindowState::open(
             id,
             self.link.clone(),
             self.display.clone(),
             options.bounds.size,
             title,
+            popup,
         )?;
         self.windows.insert(id, &state);
         Ok(Box::new(OffscreenWindow(state)))

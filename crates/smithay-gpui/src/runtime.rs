@@ -8,7 +8,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use futures::channel::mpsc::{UnboundedSender, unbounded};
-use gpui::{App, Application};
+use gpui::{App, Application, AssetSource};
 
 use crate::link::Link;
 use crate::platform::SmithayPlatform;
@@ -20,6 +20,7 @@ pub struct Config {
     width: f32,
     height: f32,
     wake: Arc<dyn Fn() + Send + Sync>,
+    assets: Option<Arc<dyn AssetSource>>,
 }
 
 impl Config {
@@ -30,6 +31,7 @@ impl Config {
             width,
             height,
             wake: Arc::new(|| {}),
+            assets: None,
         }
     }
 
@@ -38,6 +40,13 @@ impl Config {
     #[must_use]
     pub fn wake(mut self, wake: impl Fn() + Send + Sync + 'static) -> Self {
         self.wake = Arc::new(wake);
+        self
+    }
+
+    /// Where the app's icons and other assets are loaded from.
+    #[must_use]
+    pub fn assets(mut self, assets: Arc<dyn AssetSource>) -> Self {
+        self.assets = Some(assets);
         self
     }
 }
@@ -78,7 +87,11 @@ impl Runtime {
             .name("smithay-gpui".into())
             .spawn(move || {
                 let platform = SmithayPlatform::new(config.width, config.height, link, request_rx);
-                Application::with_platform(Rc::new(platform)).run(main);
+                let mut app = Application::with_platform(Rc::new(platform));
+                if let Some(assets) = config.assets {
+                    app = app.with_assets(Shared(assets));
+                }
+                app.run(main);
             })?;
         Ok(Self {
             requests,
@@ -116,5 +129,18 @@ impl Drop for Runtime {
         if let Some(thread) = self.thread.take() {
             thread.join().ok();
         }
+    }
+}
+
+/// Assets kept behind a shared pointer, as `Config` is cloned.
+struct Shared(Arc<dyn AssetSource>);
+
+impl AssetSource for Shared {
+    fn load(&self, path: &str) -> anyhow::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        self.0.load(path)
+    }
+
+    fn list(&self, path: &str) -> anyhow::Result<Vec<gpui::SharedString>> {
+        self.0.list(path)
     }
 }

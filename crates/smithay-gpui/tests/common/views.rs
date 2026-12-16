@@ -73,3 +73,33 @@ pub fn open_typed(cx: &mut App) {
     })
     .expect("a window opens");
 }
+
+/// The swatch, and a menu-like popup under its point (10, 0) that grabs.
+pub fn open_with_popup(cx: &mut App) {
+    use gpui::popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions};
+    use gpui::{WindowKind, point};
+    let parent = cx
+        .open_window(options(), |_, cx| cx.new(|_| Swatch { clicked: false }))
+        .expect("a window opens");
+    let popup = PopupOptions {
+        parent: parent.into(),
+        anchor_rect: Bounds::new(point(px(10.), px(0.)), size(px(1.), px(32.))),
+        anchor: PopupAnchor::BottomLeft,
+        gravity: PopupGravity::BottomRight,
+        constraint_adjustment: PopupConstraintAdjustment::empty(),
+        offset: point(px(0.), px(2.)),
+        grab: true,
+    };
+    cx.open_window(
+        WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                Point::default(),
+                size(px(40.), px(20.)),
+            ))),
+            kind: WindowKind::AnchoredPopup(popup),
+            ..WindowOptions::default()
+        },
+        |_, cx| cx.new(|_| Swatch { clicked: false }),
+    )
+    .expect("a popup opens");
+}

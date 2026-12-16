@@ -16,7 +16,7 @@ use gpui::{
 };
 
 use crate::link::Link;
-use crate::{Event, WindowId};
+use crate::{Event, Popup, WindowId};
 use callbacks::Callbacks;
 use pointer::Pointer;
 use surface::Surface;
@@ -68,6 +68,7 @@ impl WindowState {
         display: Rc<dyn PlatformDisplay>,
         size: Size<Pixels>,
         title: String,
+        popup: Option<Popup>,
     ) -> anyhow::Result<Rc<Self>> {
         let surface = Surface::new()?;
         let atlas = surface.atlas();
@@ -95,6 +96,7 @@ impl WindowState {
             width: size.width.into(),
             height: size.height.into(),
             scale: 1.0,
+            popup,
         });
         Ok(state)
     }
