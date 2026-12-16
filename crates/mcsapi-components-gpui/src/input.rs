@@ -12,7 +12,7 @@ use gpui::{
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
-use crate::Tokens;
+use crate::{Metrics, Tokens};
 
 mod element;
 use element::TextElement;
@@ -113,7 +113,7 @@ impl TextInput {
             marked_range: None,
             lines: Vec::new(),
             last_bounds: None,
-            line_height: px(20.0),
+            line_height: px(Metrics::LINE),
             is_selecting: false,
         }
     }
@@ -617,7 +617,7 @@ impl Render for TextInput {
         let element = div()
             .flex()
             .w_full()
-            .line_height(px(20.0))
+            .line_height(px(Metrics::LINE))
             .text_size(px(14.0))
             .text_color(Tokens::get(cx).foreground)
             .child(TextElement { input: cx.entity() });
