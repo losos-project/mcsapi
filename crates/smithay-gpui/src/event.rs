@@ -81,7 +81,7 @@ pub enum Event {
         /// Device pixels per logical pixel.
         scale: f32,
     },
-    /// The window changed and wants a [`Request::Tick`] to draw it.
+    /// The window changed and wants a [`Request::Tick`](crate::Request::Tick) to draw it.
     FrameWanted(WindowId),
     /// A new picture of the window.
     Frame {
