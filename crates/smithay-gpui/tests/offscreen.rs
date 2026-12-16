@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::views::{open_swatch, open_typed};
+use common::views::{open_swatch, open_typed, open_with_popup};
 use common::{Compositor, key, pixel};
 use smithay_gpui::{Button, Event, Input, Request};
 
@@ -80,4 +80,21 @@ fn dropping_the_runtime_ends_the_app() {
     let compositor = Compositor::start(open_swatch);
     compositor.window();
     drop(compositor);
+}
+
+#[test]
+fn a_popup_says_where_it_hangs() {
+    let compositor = Compositor::start(open_with_popup);
+    let mut windows = Vec::new();
+    while windows.len() < 2 {
+        if let Event::Opened { window, popup, .. } = compositor.next() {
+            windows.push((window, popup));
+        }
+    }
+    let (parent, none) = windows[0];
+    assert_eq!(none, None);
+    let popup = windows[1].1.expect("the second window is a popup");
+    assert_eq!(popup.parent, parent);
+    assert_eq!((popup.x, popup.y), (10.0, 34.0));
+    assert!(popup.grab);
 }

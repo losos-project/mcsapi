@@ -2,6 +2,8 @@
 
 use gpui::CursorStyle;
 
+use crate::Popup;
+
 /// Names a window the app opened; the compositor keys its textures by it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WindowId(pub u64);
@@ -80,6 +82,8 @@ pub enum Event {
         height: f32,
         /// Device pixels per logical pixel.
         scale: f32,
+        /// Set when the window hangs from another, like a menu.
+        popup: Option<Popup>,
     },
     /// The window changed and wants a [`Request::Tick`](crate::Request::Tick) to draw it.
     FrameWanted(WindowId),

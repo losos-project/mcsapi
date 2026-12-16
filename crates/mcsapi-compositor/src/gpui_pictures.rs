@@ -12,6 +12,9 @@ pub struct GpuiPicture {
     pub texture: egui::TextureId,
     /// The window's size in logical pixels.
     pub size: egui::Vec2,
+    /// Set when the window hangs from another, like a menu under a button:
+    /// the shell paints it at its parent's position plus the offset.
+    pub popup: Option<smithay_gpui::Popup>,
 }
 
 /// What the shell may show of the GPUI app, handed over every frame.

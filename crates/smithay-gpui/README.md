@@ -41,5 +41,6 @@ and the `gpui_bar` example.
 - Windows are treated as opaque; translucency is untried.
 - One scale for a window, set by the compositor; no fractional-scale
   negotiation, and no per-output scales.
-- Windows get no `kind`, so a popup looks like a window to the compositor.
+- A popup says where it hangs (`Event::Opened::popup`) but the constraint
+  adjustment is not applied: the shell slides or flips what runs off.
 - Each window makes its own wgpu device and glyph atlas.
