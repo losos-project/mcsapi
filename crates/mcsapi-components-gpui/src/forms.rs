@@ -18,7 +18,7 @@ pub struct Input {
     input: Entity<TextInput>,
     width: Option<f32>,
     rows: usize,
-    pad: f32,
+    pad: (f32, f32),
 }
 
 impl Input {
@@ -28,13 +28,13 @@ impl Input {
             input: input.clone(),
             width: None,
             rows: 1,
-            pad: 12.0,
+            pad: (12.0, 8.0),
         }
     }
 
-    /// Sets the room left and right of the text, 12 px otherwise.
-    pub fn padding_x(mut self, pad: f32) -> Self {
-        self.pad = pad;
+    /// Sets the room beside and above the text, 12 and 8 px otherwise.
+    pub fn padding(mut self, x: f32, y: f32) -> Self {
+        self.pad = (x, y);
         self
     }
 
@@ -63,8 +63,8 @@ fn text_frame(input: Input, window: &Window, cx: &App) -> gpui::Div {
                 }
             });
         })
-        .px(px(input.pad))
-        .py(px(8.0))
+        .px(px(input.pad.0))
+        .py(px(input.pad.1))
         .min_h(px(Metrics::LINE * input.rows as f32 + 16.0))
         .bg(t.field)
         .border_1()
