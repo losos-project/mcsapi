@@ -574,7 +574,7 @@ pub fn blockquote(tokens: &Tokens, content: impl IntoElement) -> Div {
 /// miette's help under it, and buttons to open the documentation section the
 /// error names, copy the whole report, and dismiss it. The GPUI twin of
 /// `mcsapi_components::ErrorAlert`, drawn by Zed's [`ui::Callout`] like
-/// [`Alert`], so it follows the theme the same way.
+/// [`crate::Alert`], so it follows the theme the same way.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct ErrorAlert {
