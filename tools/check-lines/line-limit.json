@@ -35,7 +35,7 @@
   "crates/mcsapi-compositor/src/host/workspaces.rs": 243,
   "crates/mcsapi-compositor/src/hot.rs": 356,
   "crates/mcsapi-compositor/src/kms.rs": 977,
-  "crates/mcsapi-compositor/src/lib.rs": 1020,
+  "crates/mcsapi-compositor/src/lib.rs": 1026,
   "crates/mcsapi-compositor/src/runtime.rs": 215,
   "crates/mcsapi-compositor/src/text_input.rs": 345,
   "crates/mcsapi-gallery/src/gpui_gallery.rs": 1778,

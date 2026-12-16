@@ -1072,19 +1072,19 @@ impl<S: Shell> Host<S> {
     fn reap_children(&mut self) {
         self.children
             .retain_mut(|child| child.try_wait().map_or(true, |status| status.is_none()));
-        let now = Instant::now();
         let mut restart = Vec::new();
         let mut end = false;
         self.runtime.retain_mut(|r| {
-            let exited = r.child.try_wait().is_ok_and(|status| status.is_some());
-            if exited {
-                match r.client.after_exit(r.started, now) {
+            let status = r.child.try_wait().ok().flatten();
+            if let Some(status) = status {
+                self.shell.runtime_exited(&r.client.argv, status.success());
+                match r.client.after_exit(r.started, Instant::now()) {
                     AfterExit::Restart => restart.push(r.client.clone()),
                     AfterExit::EndSession => end = true,
                     AfterExit::Nothing => {}
                 }
             }
-            !exited
+            status.is_none()
         });
         if end {
             self.signal.stop();
