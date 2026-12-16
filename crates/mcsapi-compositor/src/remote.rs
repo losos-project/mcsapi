@@ -1,4 +1,4 @@
-//! Jobs sent to a running compositor from other threads.
+//! Running work on the shell from another thread.
 
 use std::fmt;
 

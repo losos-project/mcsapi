@@ -799,6 +799,12 @@ pub trait Shell: 'static {
         Vec::new()
     }
 
+    /// A runtime client (see [`Command::Runtime`]) exited: `argv` is the
+    /// command it was started with, and `success` whether it exited with
+    /// status 0. For a client the shell relies on, such as a lock screen
+    /// whose exit means "unlocked" and whose crash means "still locked".
+    fn runtime_exited(&mut self, _argv: &[String], _success: bool) {}
+
     /// Accessibility nodes the shell adds under windows: buttons it paints
     /// on title bars, or a tree an out-of-process program registered.
     /// Called whenever the tree is built.
