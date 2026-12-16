@@ -85,12 +85,15 @@ pub mod a11y;
 mod atspi;
 mod blur;
 mod frames;
+#[cfg(feature = "gpui")]
+mod gpui_pictures;
 mod host;
 mod hot;
 #[cfg(feature = "kms")]
 mod kms;
 mod rasterizer;
 mod remote;
+mod renderer;
 mod runtime;
 mod text_input;
 
@@ -103,9 +106,14 @@ pub use mcsapi_ui::{App, GestureEvent, Theme, egui};
 pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
+#[cfg(feature = "gpui")]
+pub use gpui_pictures::{GpuiPicture, GpuiPictures};
 pub use hot::Hot;
 pub use remote::{Job, Remote};
+pub use renderer::Renderer;
 pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
+#[cfg(feature = "gpui")]
+pub use smithay_gpui;
 
 /// The sandbox a window's client connected through: the metadata a sandbox
 /// engine attached to the listening socket it opened with
@@ -758,6 +766,13 @@ pub trait Shell: 'static {
     /// frame it does; the texture is made in the first), `None` otherwise.
     fn window_pictures(&mut self, _pictures: Option<WindowPictures>) {}
 
+    /// The windows of the GPUI app started with [`Compositor::gpui`], as the
+    /// frames it last drew. Called every frame, right before the chrome is
+    /// built; paint a picture with [`egui::Painter::image`], and send the
+    /// app pointer and key events through `pictures.handle`.
+    #[cfg(feature = "gpui")]
+    fn gpui_pictures(&mut self, _pictures: &GpuiPictures) {}
+
     /// Shows the chrome above all windows. `elapsed_ms` counts from start.
     fn chrome(&mut self, _ui: &mut egui::Ui, _elapsed_ms: u32) {}
 
@@ -900,39 +915,6 @@ pub trait Apps {
     fn prepare(&mut self, _ctx: &egui::Context, _theme: &Theme) {}
 }
 
-/// What draws the frame on the bare seat (the nested window draws with
-/// whatever GL its parent session gives).
-///
-/// Software is the default: the processor draws with Mesa's llvmpipe, and
-/// the GPU only scans out what it drew, so its 3D engine stays free for a
-/// virtual machine, a game or an idle clock. Clients then draw into shared
-/// memory, as no dma-bufs are offered.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum Renderer {
-    /// Mesa's llvmpipe, on the processor.
-    #[default]
-    Software,
-    /// The GPU's own driver, and clients' dma-bufs.
-    Gpu,
-}
-
-impl Renderer {
-    /// What `MCSAPI_RENDERER` says: `gpu` (or `hardware`, `hw`), or
-    /// `software` (or `cpu`, `llvmpipe`); `None` when it is not set or says
-    /// neither.
-    pub fn from_env() -> Option<Self> {
-        Self::parse(std::env::var("MCSAPI_RENDERER").ok().as_deref())
-    }
-
-    fn parse(value: Option<&str>) -> Option<Self> {
-        match value?.trim() {
-            "software" | "cpu" | "llvmpipe" => Some(Self::Software),
-            "gpu" | "hardware" | "hw" => Some(Self::Gpu),
-            _ => None,
-        }
-    }
-}
-
 /// Session configuration and entry point.
 pub struct Compositor<S> {
     shell: S,
@@ -944,6 +926,8 @@ pub struct Compositor<S> {
     runtime: Vec<RuntimeClient>,
     jobs: Option<channel::Channel<Job<S>>>,
     renderer: Option<Renderer>,
+    #[cfg(feature = "gpui")]
+    gpui: Option<gpui_pictures::GpuiMain>,
 }
 
 impl<S: Shell + 'static> Compositor<S> {
@@ -959,6 +943,8 @@ impl<S: Shell + 'static> Compositor<S> {
             runtime: Vec::new(),
             jobs: None,
             renderer: None,
+            #[cfg(feature = "gpui")]
+            gpui: None,
         }
     }
 
@@ -1010,6 +996,18 @@ impl<S: Shell + 'static> Compositor<S> {
         self
     }
 
+    /// Runs a GPUI app inside the compositor, drawn offscreen by
+    /// [`smithay_gpui`]: `main` starts it, and its windows reach the shell
+    /// through [`Shell::gpui_pictures`].
+    #[cfg(feature = "gpui")]
+    pub fn gpui(
+        mut self,
+        main: impl FnOnce(&mut smithay_gpui::gpui::App) + Send + 'static,
+    ) -> Self {
+        self.gpui = Some(Box::new(main));
+        self
+    }
+
     /// A handle for running jobs on the shell from other threads.
     pub fn remote(&mut self) -> Remote<S> {
         let (sender, channel) = channel::channel();
@@ -1024,22 +1022,5 @@ impl<S: Shell + 'static> Compositor<S> {
     pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {
         hot::connect();
         host::run(self)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_renderer_is_named_by_its_variable_and_software_is_the_default() {
-        assert_eq!(Renderer::default(), Renderer::Software);
-        assert_eq!(Renderer::parse(None), None);
-        assert_eq!(Renderer::parse(Some("")), None);
-        assert_eq!(Renderer::parse(Some("cpu")), Some(Renderer::Software));
-        assert_eq!(Renderer::parse(Some("llvmpipe")), Some(Renderer::Software));
-        assert_eq!(Renderer::parse(Some("gpu")), Some(Renderer::Gpu));
-        assert_eq!(Renderer::parse(Some(" hardware\n")), Some(Renderer::Gpu));
-        assert_eq!(Renderer::parse(Some("vulkan")), None);
     }
 }

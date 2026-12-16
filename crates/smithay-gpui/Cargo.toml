@@ -1,0 +1,48 @@
+[package]
+name = "smithay-gpui"
+description = "GPUI inside a Smithay compositor: windows drawn offscreen on the processor, frames handed to the host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = { version = "1", optional = true }
+futures = { workspace = true, optional = true }
+gpui = { workspace = true, optional = true }
+gpui_platform = { workspace = true, optional = true }
+gpui_wgpu = { workspace = true, optional = true }
+raw-window-handle = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+uuid = { workspace = true, optional = true }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[features]
+# Everything here is GPUI, which needs Wayland and Vulkan system libraries; off
+# by default like every other GPUI crate in the workspace. GPUI draws offscreen
+# only through its headless renderer, which Zed gates behind `bench-support`.
+gpui = [
+    "dep:anyhow",
+    "dep:futures",
+    "dep:gpui",
+    "dep:gpui_platform",
+    "dep:gpui_wgpu",
+    "dep:raw-window-handle",
+    "dep:tracing",
+    "dep:uuid",
+    "gpui/bench-support",
+    "gpui_wgpu/bench-support",
+]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

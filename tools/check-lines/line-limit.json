@@ -19,7 +19,7 @@
   "crates/mcsapi-compositor/src/a11y.rs": 701,
   "crates/mcsapi-compositor/src/blur.rs": 631,
   "crates/mcsapi-compositor/src/frames.rs": 238,
-  "crates/mcsapi-compositor/src/host.rs": 4891,
+  "crates/mcsapi-compositor/src/host.rs": 4846,
   "crates/mcsapi-compositor/src/host/automation.rs": 238,
   "crates/mcsapi-compositor/src/host/capture.rs": 1176,
   "crates/mcsapi-compositor/src/host/clipboard.rs": 786,
@@ -35,8 +35,8 @@
   "crates/mcsapi-compositor/src/host/workspaces.rs": 243,
   "crates/mcsapi-compositor/src/hot.rs": 356,
   "crates/mcsapi-compositor/src/kms.rs": 977,
-  "crates/mcsapi-compositor/src/lib.rs": 1062,
-  "crates/mcsapi-compositor/src/runtime.rs": 247,
+  "crates/mcsapi-compositor/src/lib.rs": 1026,
+  "crates/mcsapi-compositor/src/runtime.rs": 215,
   "crates/mcsapi-compositor/src/text_input.rs": 345,
   "crates/mcsapi-gallery/src/gpui_gallery.rs": 1778,
   "crates/mcsapi-gallery/src/lib.rs": 466,
@@ -112,5 +112,5 @@
   "crates/x2mcsapi/src/lib.rs": 648,
   "crates/x2mcsapi/src/main.rs": 248,
   "crates/x2mcsapi/src/style.rs": 373,
-  "flake.nix": 240
+  "flake.nix": 217
 }

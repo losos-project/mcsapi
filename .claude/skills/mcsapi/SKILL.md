@@ -23,6 +23,7 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 | `crates/mcsapi-runtime` | App registration and instance lifecycle; no UI dependency. |
 | `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt) from the `Theme`. |
 | `crates/mcsapi-compositor` | Smithay host that runs a desktop nested in a window; `Hot` shell wrapper for hot-patching. |
+| `crates/smithay-gpui` | GPUI with no display server: a `Runtime` runs a GPUI app, draws its windows offscreen and returns RGBA frames; `mcsapi-compositor`'s `gpui` feature textures them into the chrome. Needs the `gpui` feature, and Vulkan (lavapipe on a machine with no GPU) to run its tests. |
 | `crates/mcsapi-mcp` | Stateless MCP server exposing the policy as tools. |
 | `bindings/node` | napi-rs Node addon; a workspace member sharing the root `Cargo.lock`. |
 
