@@ -1,0 +1,45 @@
+# smithay-gpui
+
+GPUI inside a Smithay compositor.
+
+GPUI draws only into windows it opens itself, as a client of a display
+server, so a compositor cannot paint a GPUI view in its own frame. This crate
+is a GPUI platform with no display server: the compositor starts a `Runtime`,
+which runs a GPUI app on a thread of its own, and every window the app opens
+is drawn offscreen. The compositor gets each picture as a `Frame` of RGBA
+pixels to texture and place wherever its chrome, decorations or wallpaper go,
+and sends pointer and key events back as `Request`s.
+
+```
+compositor thread                          GPUI thread
+     Event::FrameWanted  <───────────────  a view changed
+     Request::Tick       ───────────────>  GPUI builds the scene
+     Event::Frame        <───────────────  wgpu draws it, the picture is read back
+     Request::Input      ───────────────>  the view's handlers run
+```
+
+- **One frame per vblank.** A window asks for a frame with `FrameWanted`; the
+  compositor answers with a `Tick` when it draws next. A window that has not
+  changed costs nothing.
+- **On the processor.** GPUI's own wgpu renderer draws into a texture that is
+  read back. Without a GPU, Mesa's software Vulkan (lavapipe) does the work,
+  and the GPU stays free for other jobs.
+- **Everything else is GPUI's headless Linux platform**: its executors, text
+  shaping, clipboard and timers. Only windows, displays and the cursor differ.
+
+Everything needs the `gpui` feature, which needs Wayland and Vulkan system
+libraries; without it the crate is empty. GPUI keeps its offscreen renderer
+behind its `bench-support` feature, so the feature turns that on.
+
+`mcsapi-compositor`'s `gpui` feature is the compositor half; see its README
+and the `gpui_bar` example.
+
+## Not done
+
+- The cursor shape arrives as `Event::Cursor`, but the compositor does not
+  show it yet.
+- Windows are treated as opaque; translucency is untried.
+- One scale for a window, set by the compositor; no fractional-scale
+  negotiation, and no per-output scales.
+- Windows get no `kind`, so a popup looks like a window to the compositor.
+- Each window makes its own wgpu device and glyph atlas.

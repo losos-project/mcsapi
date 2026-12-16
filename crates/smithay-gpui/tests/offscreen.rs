@@ -1,0 +1,83 @@
+//! Windows open, draw, and answer input without a display server.
+#![cfg(feature = "gpui")]
+
+mod common;
+
+use common::views::{open_swatch, open_typed};
+use common::{Compositor, key, pixel};
+use smithay_gpui::{Button, Event, Input, Request};
+
+#[test]
+fn a_window_is_drawn_offscreen() {
+    let compositor = Compositor::start(open_swatch);
+    compositor.window();
+    let frame = compositor.frame();
+    assert_eq!((frame.width, frame.height), (64, 32));
+    assert_eq!(pixel(&frame, 32, 16), [255, 0, 0, 255]);
+}
+
+#[test]
+fn a_click_reaches_the_view() {
+    let compositor = Compositor::start(open_swatch);
+    let window = compositor.window();
+    compositor.frame();
+    compositor.input(
+        window,
+        [
+            Input::Motion { x: 10.0, y: 10.0 },
+            Input::Button {
+                button: Button::Left,
+                pressed: true,
+            },
+        ],
+    );
+    assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
+}
+
+#[test]
+fn typing_reaches_the_focused_view() {
+    let compositor = Compositor::start(open_typed);
+    let window = compositor.window();
+    compositor.frame();
+    compositor.input(window, [key("h")]);
+    assert_eq!(pixel(&compositor.frame(), 32, 16), [255, 0, 0, 255]);
+    compositor.input(window, [key("i")]);
+    assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
+}
+
+#[test]
+fn a_resize_redraws_at_the_new_size_and_scale() {
+    let compositor = Compositor::start(open_swatch);
+    let window = compositor.window();
+    compositor.frame();
+    compositor.runtime.send(Request::Resize {
+        window,
+        width: 40.0,
+        height: 20.0,
+        scale: 2.0,
+    });
+    let frame = compositor.frame();
+    assert_eq!((frame.width, frame.height), (80, 40));
+    assert!((frame.scale - 2.0).abs() < f32::EPSILON);
+    assert_eq!(pixel(&frame, 40, 20), [255, 0, 0, 255]);
+}
+
+#[test]
+fn closing_a_window_tells_the_compositor() {
+    let compositor = Compositor::start(open_swatch);
+    let window = compositor.window();
+    compositor.frame();
+    compositor.runtime.send(Request::Close(window));
+    loop {
+        if compositor.next() == Event::Closed(window) {
+            break;
+        }
+    }
+}
+
+#[test]
+fn dropping_the_runtime_ends_the_app() {
+    let compositor = Compositor::start(open_swatch);
+    compositor.window();
+    drop(compositor);
+}

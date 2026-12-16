@@ -1,0 +1,104 @@
+//! What the app tells the compositor.
+
+use gpui::CursorStyle;
+
+/// Names a window the app opened; the compositor keys its textures by it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WindowId(pub u64);
+
+/// One drawn picture of a window.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Frame {
+    /// Width in device pixels.
+    pub width: u32,
+    /// Height in device pixels.
+    pub height: u32,
+    /// Device pixels per logical pixel.
+    pub scale: f32,
+    /// Eight-bit RGBA, rows from the top, `width * height * 4` bytes.
+    pub rgba: Vec<u8>,
+}
+
+/// The pointer shape the window under the pointer asks for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Cursor {
+    /// The ordinary arrow.
+    #[default]
+    Arrow,
+    /// A hand over something clickable.
+    Hand,
+    /// An I-beam over text.
+    Text,
+    /// A cross for picking a point.
+    Crosshair,
+    /// An open hand for something that can be dragged.
+    Grab,
+    /// A closed hand while it is dragged.
+    Grabbing,
+    /// Left and right edges.
+    ResizeHorizontal,
+    /// Top and bottom edges.
+    ResizeVertical,
+    /// Nothing may be dropped here.
+    NotAllowed,
+}
+
+impl From<CursorStyle> for Cursor {
+    fn from(style: CursorStyle) -> Self {
+        match style {
+            CursorStyle::PointingHand => Self::Hand,
+            CursorStyle::IBeam | CursorStyle::IBeamCursorForVerticalLayout => Self::Text,
+            CursorStyle::Crosshair => Self::Crosshair,
+            CursorStyle::OpenHand => Self::Grab,
+            CursorStyle::ClosedHand => Self::Grabbing,
+            CursorStyle::ResizeLeftRight
+            | CursorStyle::ResizeLeft
+            | CursorStyle::ResizeRight
+            | CursorStyle::ResizeColumn => Self::ResizeHorizontal,
+            CursorStyle::ResizeUpDown
+            | CursorStyle::ResizeUp
+            | CursorStyle::ResizeDown
+            | CursorStyle::ResizeRow => Self::ResizeVertical,
+            CursorStyle::OperationNotAllowed => Self::NotAllowed,
+            _ => Self::Arrow,
+        }
+    }
+}
+
+/// A message from the app to the compositor.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    /// The app opened a window. Sizes are logical pixels.
+    Opened {
+        /// The new window.
+        window: WindowId,
+        /// Its title, possibly empty.
+        title: String,
+        /// Width, in logical pixels.
+        width: f32,
+        /// Height, in logical pixels.
+        height: f32,
+        /// Device pixels per logical pixel.
+        scale: f32,
+    },
+    /// The window changed and wants a [`Request::Tick`] to draw it.
+    FrameWanted(WindowId),
+    /// A new picture of the window.
+    Frame {
+        /// The window drawn.
+        window: WindowId,
+        /// What it looks like now.
+        frame: Frame,
+    },
+    /// The window's title changed.
+    Title {
+        /// The window renamed.
+        window: WindowId,
+        /// Its new title.
+        title: String,
+    },
+    /// The app wants another pointer shape.
+    Cursor(Cursor),
+    /// The window is gone; drop its texture.
+    Closed(WindowId),
+}
