@@ -3,12 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, Div, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce,
+    App, ClickEvent, Div, ElementId, FontWeight, Hsla, IntoElement, ParentElement, RenderOnce,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, prelude::*, px,
-};
-use ui::{
-    ButtonCommon as _, ButtonSize as ZedButtonSize, ButtonStyle, Clickable as _, Disableable as _,
-    FixedWidth as _, LabelSize,
 };
 
 use crate::{Handler, Tokens};
@@ -43,28 +39,8 @@ pub(crate) fn pressable(
     }
 }
 
-/// The Zed button style and label color for a shadcn variant that Zed draws
-/// the way shadcn does. The solid ones are [`solid_button`]s.
-fn zed_style(variant: ButtonVariant) -> (ButtonStyle, Option<ui::Color>) {
-    match variant {
-        ButtonVariant::Outline => (ButtonStyle::Outlined, None),
-        ButtonVariant::Ghost => (ButtonStyle::Subtle, None),
-        ButtonVariant::Link => (ButtonStyle::Transparent, Some(ui::Color::Accent)),
-        _ => (ButtonStyle::Filled, None),
-    }
-}
-
-/// Zed's size one step up from shadcn's name for it: Zed's sizes are for a
-/// dense editor, these controls are for a desktop shell.
-fn zed_size(size: ButtonSize) -> ZedButtonSize {
-    match size {
-        ButtonSize::Sm => ZedButtonSize::Default,
-        ButtonSize::Lg => ZedButtonSize::Large,
-        _ => ZedButtonSize::Medium,
-    }
-}
-
-/// shadcn's Button, drawn by Zed's [`ui::Button`].
+/// shadcn's Button, in the geometry of the egui one: 36 px high with 16 px
+/// of padding at the default size, whatever the variant.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Button {
@@ -124,67 +100,68 @@ impl Button {
     }
 }
 
-/// shadcn's solid fill for the primary and destructive variants, which Zed's
-/// buttons only tint: the web interface's buttons and selected items are
-/// solid accent with dark text, so mcsapi's are too.
-fn solid_button(button: Button, t: &Tokens) -> gpui::AnyElement {
-    let (fill, text) = match button.variant {
-        ButtonVariant::Destructive => (t.destructive, t.destructive_foreground),
-        _ => (t.primary, t.primary_foreground),
-    };
-    let (height, padding) = match button.size {
+/// The size's height and horizontal padding, as the egui button has them.
+fn geometry(size: ButtonSize) -> (f32, f32) {
+    match size {
         ButtonSize::Sm => (32.0, 12.0),
         ButtonSize::Lg => (40.0, 32.0),
         ButtonSize::Icon => (36.0, 0.0),
         _ => (36.0, 16.0),
-    };
-    let mut element = pressable(button.id, button.disabled, button.on_click, t)
-        .h(px(height))
-        .px(px(padding))
-        .rounded(t.radius)
-        .border_1()
-        .border_color(gpui::transparent_black())
-        .bg(fill)
-        .text_color(text)
-        .text_size(px(14.0))
-        .font_weight(FontWeight::MEDIUM)
-        .child(button.label);
-    if button.size == ButtonSize::Icon {
-        element = element.w(px(height));
     }
-    if !button.disabled {
-        element = element.hover(|style| style.opacity(0.9));
+}
+
+/// The fill, the text color and the fill under the pointer of a variant:
+/// solid for the primary and destructive ones, which Zed's buttons only
+/// tint (the web interface's are solid accent with dark text, so mcsapi's
+/// are too), muted for the secondary one and clear for the rest.
+fn palette(variant: ButtonVariant, t: &Tokens) -> (Hsla, Hsla, Hsla) {
+    let clear = gpui::transparent_black();
+    match variant {
+        ButtonVariant::Destructive => (
+            t.destructive,
+            t.destructive_foreground,
+            t.destructive.opacity(0.9),
+        ),
+        ButtonVariant::Secondary => (t.secondary, t.foreground, t.hover),
+        ButtonVariant::Outline | ButtonVariant::Ghost => (clear, t.foreground, t.hover),
+        ButtonVariant::Link => (clear, t.primary, clear),
+        ButtonVariant::Default => (t.primary, t.primary_foreground, t.primary.opacity(0.9)),
     }
-    element.into_any_element()
 }
 
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         crate::tokens::ensure_installed(cx);
-        if matches!(
-            self.variant,
-            ButtonVariant::Default | ButtonVariant::Destructive
-        ) {
-            return solid_button(self, &Tokens::get(cx));
-        }
-        let (style, color) = zed_style(self.variant);
-        let size = zed_size(self.size);
-        let mut button = ui::Button::new(self.id, self.label)
-            .style(style)
-            .size(size)
-            .label_size(LabelSize::Default)
-            .disabled(self.disabled);
-        if let Some(color) = color {
-            button = button.color(color);
-        }
+        let t = Tokens::get(cx);
+        let (fill, text, hover) = palette(self.variant, &t);
+        let (height, padding) = geometry(self.size);
+        let outline = self.variant == ButtonVariant::Outline;
+        let link = self.variant == ButtonVariant::Link;
+        let mut element = pressable(self.id, self.disabled, self.on_click, &t)
+            .h(px(height))
+            .px(px(padding))
+            .rounded(t.radius)
+            .border_1()
+            .border_color(if outline {
+                t.border
+            } else {
+                gpui::transparent_black()
+            })
+            .bg(fill)
+            .text_color(text)
+            .text_size(px(14.0))
+            .font_weight(FontWeight::MEDIUM)
+            .child(self.label);
         if self.size == ButtonSize::Icon {
-            // A square as tall as the button, like shadcn's icon size.
-            button = button.width(size.rems());
+            element = element.w(px(height));
         }
-        if let Some(handler) = self.on_click {
-            button = button.on_click(move |event, window, cx| handler(event, window, cx));
+        if !self.disabled {
+            element = element.hover(move |style| {
+                let style = style.bg(hover);
+                if link { style.underline() } else { style }
+            });
         }
-        button.into_any_element()
+        element
     }
 }
 
