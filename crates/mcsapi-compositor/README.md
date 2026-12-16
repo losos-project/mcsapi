@@ -283,6 +283,34 @@ compositor.launch("foot").run()?;
 Building needs `libxkbcommon-dev`. Running needs EGL/GLES drivers (Mesa's
 llvmpipe works, also under Xvfb).
 
+## GPUI inside the compositor
+
+Runtime clients are separate processes, so their windows sit beside the
+chrome, not in it. A decoration, a wallpaper or a bar that the chrome draws
+itself cannot come from one. With the `gpui` feature the compositor can also
+run a GPUI app in its own process, through [`smithay-gpui`](../smithay-gpui):
+the app's windows are drawn offscreen on the processor and arrive as
+textures.
+
+```rust,ignore
+let compositor = Compositor::new(shell).gpui(|cx| {
+    cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| MyBar)).ok();
+});
+```
+
+Every frame, before the chrome is built, the shell is handed
+`Shell::gpui_pictures`: each window as an egui texture to paint with
+`Painter::image`, and a `Handle` to send the app pointer events, key events,
+resizes and closes. Claim the pointer over the picture with
+`Shell::chrome_wants_pointer`, as for any chrome. The app's frames wake the
+compositor themselves, so a shell whose chrome is only GPUI can return
+`false` from `Shell::needs_frame` and cost nothing while nothing moves.
+
+`cargo run -p mcsapi-compositor --features gpui --example gpui_bar -- foot`
+shows a clickable GPUI bar over a Wayland client. Not done yet: the cursor
+shape the app asks for, and textures for the per-window decoration and
+wallpaper painters (only the chrome's painter has them).
+
 ## GPUI runtime clients
 
 GPUI draws only into windows it opens itself, as an ordinary Wayland client,

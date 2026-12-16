@@ -21,12 +21,15 @@ mod clipboard;
 pub(crate) mod cursor;
 mod effects;
 mod foreign;
+#[cfg(feature = "gpui")]
+mod gpui;
 mod hints;
 mod input;
 mod input_method;
 mod layer_shell;
 mod lock;
 mod output_config;
+mod pictures;
 mod popups;
 mod responding;
 mod security;
@@ -130,6 +133,7 @@ use smithay::{
 };
 
 use self::input::TabletInput;
+use self::pictures::{Pictures, copy_windows};
 use crate::frames::FrameStats;
 use crate::{
     AfterExit, Apps, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Input,
@@ -339,6 +343,9 @@ pub(crate) struct Host<S: Shell> {
     blur_unavailable: bool,
     /// Where the windows are copied for [`Shell::window_pictures`].
     pictures: Option<Pictures>,
+    /// The GPUI app's windows, when [`Compositor::gpui`] started one.
+    #[cfg(feature = "gpui")]
+    gpui: Option<gpui::Layer>,
     /// Whether the shell asked for them this frame.
     wants_pictures: bool,
     vrr: bool,
@@ -539,6 +546,8 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         jobs,
         #[cfg(feature = "kms")]
         renderer,
+        #[cfg(feature = "gpui")]
+        gpui,
         ..
     } = config;
     let merger = a11y::Merger::new(title.clone());
@@ -731,6 +740,11 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         blurrer: None,
         blur_unavailable: false,
         pictures: None,
+        #[cfg(feature = "gpui")]
+        gpui: match gpui {
+            Some(main) => Some(gpui::Layer::start(main, (w, h), &event_loop.handle())?),
+            None => None,
+        },
         wants_pictures: false,
         vrr,
         refresh_mhz,
@@ -2664,6 +2678,10 @@ impl<S: Shell> Host<S> {
                 size: screen.size(),
             });
         self.shell.window_pictures(pictures);
+        #[cfg(feature = "gpui")]
+        if let Some(layer) = &self.gpui {
+            self.shell.gpui_pictures(&layer.pictures());
+        }
         self.chrome_clicks.frame(&self.chrome.ctx, time);
         let shell = &mut self.shell;
         let mut output = self.chrome.ctx.run_ui(input, |root| {
@@ -2985,6 +3003,10 @@ impl<S: Shell> Host<S> {
         renderer.with_context(|_| {
             for mut painter in self.retired.drain(..) {
                 painter.destroy();
+            }
+            #[cfg(feature = "gpui")]
+            if let (Some(layer), Some(painter)) = (&mut self.gpui, &mut self.chrome.painter) {
+                layer.upload(&gl, painter);
             }
         })?;
         let new_painter =
@@ -4060,73 +4082,6 @@ fn blur_behind(
         }
         reset_gl(gl, screen_px);
     }
-}
-
-/// The texture behind [`WindowPictures`], registered with the chrome's
-/// painter (which deletes it with [`egui_glow::Painter::free_texture`]).
-struct Pictures {
-    texture: glow::Texture,
-    id: egui::TextureId,
-    /// In pixels; a resize makes a new texture under the same ID.
-    size: [u32; 2],
-}
-
-/// Copies the bound framebuffer into `pictures`, making the texture first
-/// when there is none of the screen's size.
-fn copy_windows(
-    gl: &glow::Context,
-    painter: &mut egui_glow::Painter,
-    pictures: &mut Option<Pictures>,
-    screen: [u32; 2],
-) -> std::result::Result<(), String> {
-    use glow::HasContext as _;
-    let [w, h] = [screen[0] as i32, screen[1] as i32];
-    // SAFETY: the frame's context is current with its framebuffer bound;
-    // the texture is made on that context.
-    unsafe {
-        if pictures.as_ref().is_none_or(|p| p.size != screen) {
-            let texture = gl.create_texture()?;
-            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
-            for (param, value) in [
-                (glow::TEXTURE_MIN_FILTER, glow::LINEAR),
-                (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
-                (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
-                (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
-            ] {
-                gl.tex_parameter_i32(glow::TEXTURE_2D, param, value as i32);
-            }
-            // RGB, as the blur's: GLES can't copy a framebuffer without
-            // alpha into an RGBA texture, and windows are opaque anyway.
-            gl.tex_image_2d(
-                glow::TEXTURE_2D,
-                0,
-                glow::RGB as i32,
-                w,
-                h,
-                0,
-                glow::RGB,
-                glow::UNSIGNED_BYTE,
-                glow::PixelUnpackData::Slice(None),
-            );
-            let id = match pictures.take() {
-                Some(old) => {
-                    painter.replace_native_texture(old.id, texture);
-                    old.id
-                }
-                None => painter.register_native_texture(texture),
-            };
-            *pictures = Some(Pictures {
-                texture,
-                id,
-                size: screen,
-            });
-        }
-        let texture = pictures.as_ref().map(|p| p.texture);
-        gl.bind_texture(glow::TEXTURE_2D, texture);
-        gl.copy_tex_sub_image_2d(glow::TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-        gl.bind_texture(glow::TEXTURE_2D, None);
-    }
-    Ok(())
 }
 
 fn reset_gl(gl: &glow::Context, screen: [u32; 2]) {

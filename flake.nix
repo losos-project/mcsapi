@@ -44,31 +44,7 @@
             ];
           };
 
-          # Linked at build time by Smithay (xkbcommon) and GPUI.
-          buildLibs = with pkgs; [
-            libxkbcommon
-            wayland
-            fontconfig
-            freetype
-            openssl
-            vulkan-loader
-            libxcb
-            # mcsapi-hardened-malloc; the cc wrapper's -L and rpath find it.
-            graphene-hardened-malloc
-          ];
-
-          # dlopen'd at run time by winit, Smithay's EGL renderer and GPUI.
-          runtimeLibs = with pkgs; [
-            libGL
-            libxkbcommon
-            wayland
-            vulkan-loader
-            libx11
-            libxcursor
-            libxi
-            libxrandr
-            libxcb
-          ];
+          libs = import ./nix/libs.nix { inherit pkgs; };
 
           commonArgs = {
             inherit src;
@@ -76,15 +52,16 @@
             pname = "mcsapi-workspace";
             version = "0.1.0";
             nativeBuildInputs = [ pkgs.pkg-config ];
-            buildInputs = buildLibs;
+            buildInputs = libs.build;
             # Tests that open a window or create a GL context find the libs.
-            LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
+            LD_LIBRARY_PATH = lib.makeLibraryPath libs.runtime;
+            VK_DRIVER_FILES = libs.softwareVulkan;
           };
 
           # One build per feature set, like the CI matrix: default and GPUI.
           variants = {
             default = "";
-            gpui = "--features mcsapi/gpui";
+            gpui = "--features mcsapi/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui";
           };
 
           depsFor =

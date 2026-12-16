@@ -31,7 +31,7 @@ env:
   # Extra packages the native Wayland GPUI integration needs.
   GPUI_PACKAGES: >-
     libwayland-dev libxkbcommon-x11-dev libfontconfig1-dev libssl-dev
-    libvulkan-dev
+    libvulkan-dev mesa-vulkan-drivers
   # mcsapi-hardened-malloc links the system's libhardened_malloc.so, which
   # Ubuntu does not package; the jobs that link the workspace build release 14
   # (tag 14), by commit: the repository also has a branch named 14, which a
@@ -101,7 +101,7 @@ jobs:
         run: >-
           cargo clippy --locked --workspace --all-targets
           --features mcsapi-compositor/hotpatch,mcsapi-compositor/kms
-          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui' || '' }}
+          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
           -- -D warnings
 
   # The egui toolkit also runs in a browser (derisk's web demo builds the
@@ -172,11 +172,11 @@ jobs:
       - name: Build
         run: >-
           cargo build --locked --workspace --all-targets --features mcsapi-compositor/kms
-          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui' || '' }}
+          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
       - name: Test
         run: >-
           cargo test --locked --workspace --all-targets --features mcsapi-compositor/kms
-          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui' || '' }}
+          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
       # `--doc` runs a library's doc examples even when its manifest sets
       # `doctest = false`, so the packages that opt out (the vendored Zed
       # crates, whose examples name crates they do not depend on) are read
@@ -186,7 +186,7 @@ jobs:
           cargo test --locked --workspace --doc
           $(cargo metadata --locked --no-deps --format-version 1
           | jq -r '.packages[] | select(all(.targets[]; .doctest | not)) | "--exclude \(.name)"')
-          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui' || '' }}
+          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
       - name: Run headless example
         if: matrix.features == 'default'
         run: cargo run --locked -p mcsapi --example desktop
@@ -208,7 +208,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo doc --locked --workspace --no-deps
-      - run: cargo doc --locked --workspace --no-deps --features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui
+      - run: cargo doc --locked --workspace --no-deps --features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui
 
   coverage:
     name: Coverage
