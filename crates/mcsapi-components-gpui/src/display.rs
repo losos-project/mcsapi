@@ -15,8 +15,6 @@ use ui::{LabelCommon as _, Severity};
 
 use crate::Tokens;
 
-pub use mcsapi_components::AlertVariant;
-
 /// shadcn's Card: a bordered surface with an optional header over its children.
 #[derive(Default, IntoElement)]
 #[must_use = "add it as a child"]
@@ -92,54 +90,6 @@ impl RenderOnce for Card {
             );
         }
         card
-    }
-}
-
-/// shadcn's Alert: a callout with a title and an optional description.
-#[derive(IntoElement)]
-#[must_use = "add it as a child"]
-pub struct Alert {
-    title: SharedString,
-    description: Option<SharedString>,
-    variant: AlertVariant,
-}
-
-impl Alert {
-    /// A default-variant alert titled `title`.
-    pub fn new(title: impl Into<SharedString>) -> Self {
-        Self {
-            title: title.into(),
-            description: None,
-            variant: AlertVariant::Default,
-        }
-    }
-
-    /// Sets the description under the title.
-    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    /// Sets the look.
-    pub fn variant(mut self, variant: AlertVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-}
-
-impl RenderOnce for Alert {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        crate::tokens::ensure_installed(cx);
-        let severity = if self.variant == AlertVariant::Destructive {
-            Severity::Error
-        } else {
-            Severity::Info
-        };
-        let mut callout = ui::Callout::new().severity(severity).title(self.title);
-        if let Some(description) = self.description {
-            callout = callout.description(description);
-        }
-        callout
     }
 }
 

@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use super::TextInput;
-use crate::Tokens;
+use crate::{Metrics, Tokens};
 
 /// Paints the lines, selection, and cursor of a [`TextInput`].
 pub(super) struct TextElement {
@@ -127,7 +127,7 @@ impl Element for TextElement {
             };
             let shaped = window.text_system().shape_line(
                 SharedString::from(line_text.to_owned()),
-                font_size,
+                Metrics::text(font_size, placeholder),
                 &runs,
                 None,
             );
