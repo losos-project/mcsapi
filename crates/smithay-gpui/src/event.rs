@@ -34,9 +34,9 @@ impl Frame {
         let Some(key) = self.rgba.first_chunk::<3>().copied() else {
             return;
         };
-        for pixel in self.rgba.chunks_exact_mut(4) {
+        for pixel in self.rgba.as_chunks_mut::<4>().0 {
             if pixel[..3] == key {
-                pixel.fill(0);
+                *pixel = [0; 4];
             }
         }
     }
