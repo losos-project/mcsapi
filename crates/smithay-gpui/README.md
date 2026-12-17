@@ -38,7 +38,10 @@ and the `gpui_bar` example.
 
 - The cursor shape arrives as `Event::Cursor`, but the compositor does not
   show it yet.
-- Windows are treated as opaque; translucency is untried.
+- Windows are opaque, as GPUI's headless renderer draws no alpha. One that
+  asks for a transparent background gets the colour of its top left pixel
+  made see-through (`Frame::see_through`), so the compositor can show what it
+  likes behind it; anti-aliased edges keep a little of that colour.
 - One scale for a window, set by the compositor; no fractional-scale
   negotiation, and no per-output scales.
 - A popup says where it hangs (`Event::Opened::popup`) but the constraint
