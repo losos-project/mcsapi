@@ -43,13 +43,19 @@
 #[cfg(feature = "gpui")]
 mod actions;
 #[cfg(feature = "gpui")]
+mod alert;
+#[cfg(feature = "gpui")]
 mod assets;
+#[cfg(feature = "gpui")]
+mod checkbox;
 #[cfg(feature = "gpui")]
 mod display;
 #[cfg(feature = "gpui")]
 mod forms;
 #[cfg(feature = "gpui")]
 mod input;
+#[cfg(feature = "gpui")]
+mod metrics;
 #[cfg(feature = "gpui")]
 mod navigation;
 #[cfg(feature = "gpui")]
@@ -62,16 +68,22 @@ pub use actions::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Kbd, Toggle, ToggleGroup,
 };
 #[cfg(feature = "gpui")]
+pub use alert::{Alert, AlertVariant};
+#[cfg(feature = "gpui")]
 pub use assets::Assets;
 #[cfg(feature = "gpui")]
+pub use checkbox::Checkbox;
+#[cfg(feature = "gpui")]
 pub use display::{
-    Alert, AlertVariant, AspectRatio, Avatar, Card, Empty, ErrorAlert, Label, Progress, Separator,
-    Skeleton, Spinner, blockquote, typography,
+    AspectRatio, Avatar, Card, Empty, ErrorAlert, Label, Progress, Separator, Skeleton, Spinner,
+    blockquote, typography,
 };
 #[cfg(feature = "gpui")]
-pub use forms::{Checkbox, Input, RadioGroup, Select, Slider, Switch, Textarea};
+pub use forms::{Input, RadioGroup, Select, Slider, Switch, Textarea};
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
+#[cfg(feature = "gpui")]
+use metrics::Metrics;
 #[cfg(feature = "gpui")]
 pub use navigation::{
     Collapsible, Pagination, Table, Tabs, accordion_item, breadcrumb, page_window,

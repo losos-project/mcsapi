@@ -6,15 +6,16 @@
 use std::ops::Range;
 
 use gpui::{
-    App, Bounds, ClipboardItem, Context, CursorStyle, EntityInputHandler, FocusHandle, Focusable,
-    KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
-    ShapedLine, SharedString, UTF16Selection, Window, actions, div, point, prelude::*, px,
+    App, Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, KeyBinding,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ShapedLine, SharedString,
+    UTF16Selection, Window, actions, point, px,
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
-use crate::Tokens;
+use crate::Metrics;
 
 mod element;
+mod render;
 use element::TextElement;
 
 actions!(
@@ -95,6 +96,7 @@ pub struct TextInput {
     lines: Vec<(usize, ShapedLine)>,
     last_bounds: Option<Bounds<Pixels>>,
     line_height: Pixels,
+    size: f32,
     is_selecting: bool,
 }
 
@@ -113,9 +115,17 @@ impl TextInput {
             marked_range: None,
             lines: Vec::new(),
             last_bounds: None,
-            line_height: px(20.0),
+            line_height: px(Metrics::LINE),
+            size: 14.0,
             is_selecting: false,
         }
+    }
+
+    /// Sets the font size in pixels, 14 unless this says otherwise.
+    pub fn text_size(mut self, size: f32) -> Self {
+        self.size = size;
+        self.line_height = Metrics::line(size);
+        self
     }
 
     /// Sets the text shown while the field is empty.
@@ -609,43 +619,5 @@ impl EntityInputHandler for TextInput {
 impl Focusable for TextInput {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
-    }
-}
-
-impl Render for TextInput {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let element = div()
-            .flex()
-            .w_full()
-            .line_height(px(20.0))
-            .text_size(px(14.0))
-            .text_color(Tokens::get(cx).foreground)
-            .child(TextElement { input: cx.entity() });
-        if self.disabled {
-            return element;
-        }
-        element
-            .key_context(CONTEXT)
-            .track_focus(&self.focus_handle(cx))
-            .cursor(CursorStyle::IBeam)
-            .on_action(cx.listener(Self::backspace))
-            .on_action(cx.listener(Self::delete))
-            .on_action(cx.listener(Self::left))
-            .on_action(cx.listener(Self::right))
-            .on_action(cx.listener(Self::up))
-            .on_action(cx.listener(Self::down))
-            .on_action(cx.listener(Self::select_left))
-            .on_action(cx.listener(Self::select_right))
-            .on_action(cx.listener(Self::select_all))
-            .on_action(cx.listener(Self::home))
-            .on_action(cx.listener(Self::end))
-            .on_action(cx.listener(Self::newline))
-            .on_action(cx.listener(Self::paste))
-            .on_action(cx.listener(Self::cut))
-            .on_action(cx.listener(Self::copy))
-            .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
-            .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
-            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
-            .on_mouse_move(cx.listener(Self::on_mouse_move))
     }
 }
