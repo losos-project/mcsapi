@@ -49,6 +49,21 @@ impl Layer {
         })
     }
 
+    /// The primary (non-popup) window opened by this GPUI app, if any.
+    pub(super) fn primary_window(&self) -> Option<WindowId> {
+        self.windows
+            .keys()
+            .copied()
+            .filter(|id| !self.popups.contains_key(id))
+            .min_by_key(|id| id.0)
+            .or_else(|| self.windows.keys().copied().min_by_key(|id| id.0))
+    }
+
+    /// Sends one request to the GPUI app.
+    pub(super) fn send(&self, request: Request) {
+        self.runtime.send(request);
+    }
+
     /// The pictures the shell may paint.
     pub(super) fn pictures(&self) -> GpuiPictures {
         GpuiPictures {
