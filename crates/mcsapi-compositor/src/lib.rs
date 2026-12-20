@@ -95,6 +95,7 @@ mod rasterizer;
 mod remote;
 mod renderer;
 mod runtime;
+mod skydive;
 mod text_input;
 
 use std::time::Duration;
@@ -112,6 +113,10 @@ pub use hot::Hot;
 pub use remote::{Job, Remote};
 pub use renderer::Renderer;
 pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
+pub use skydive::{
+    AgentCursorState, CaptureRequest, DOUBLE_ESC_WINDOW, HitRegions, KillSwitch, KillSwitchAction,
+    StopReason,
+};
 #[cfg(feature = "gpui")]
 pub use smithay_gpui;
 
@@ -471,6 +476,38 @@ pub enum Command {
     /// Read back the next frame and pass it to [`Shell::captured`] with
     /// this request number.
     Capture(u64),
+    /// Read back the next frame with explicit overlay-exclusion control and
+    /// pass it to [`Shell::captured`] with `id`.
+    CaptureWith {
+        /// Request identifier passed back to [`Shell::captured`].
+        id: u64,
+        /// When `true`, capture the underlying desktop and applications before
+        /// compositing the Skydive overlay and agent cursor.
+        exclude_overlay: bool,
+    },
+    /// Activate the topmost Skydive overlay and secondary agent cursor.
+    StartSkydive,
+    /// Stop an active Skydive session, drop pending synthetic input, clear
+    /// overlay hit regions, and notify [`Shell::skydive_stopped`].
+    StopSkydive(StopReason),
+    /// Update the interactive hit-test rectangles for the Skydive overlay.
+    /// Pointer events inside these rectangles route to the overlay; all other
+    /// pointer events pass through to underlying windows and chrome.
+    SetSkydiveHitRegions(Vec<Geometry>),
+    /// Update the secondary visible agent cursor independently of the user's
+    /// physical pointer.
+    SetAgentCursor {
+        /// Whether the agent cursor is active and rendered.
+        active: bool,
+        /// Logical X coordinate.
+        x: i32,
+        /// Logical Y coordinate.
+        y: i32,
+        /// Whether a synthetic click indicator is shown.
+        clicking: bool,
+        /// Optional short label drawn beside the agent cursor.
+        label: Option<String>,
+    },
     /// Perform an accessibility action on an element of the tree, as a
     /// screen reader would. Counts as synthetic input
     /// ([`Shell::input_source`]). Act and [`Command::Input`] run one per
@@ -894,6 +931,20 @@ pub trait Shell: 'static {
     fn inhibit_shortcuts(&mut self, _window: WindowId) -> bool {
         true
     }
+
+    /// Windows drawn by the topmost Skydive overlay GPUI app started with
+    /// [`Compositor::skydive_overlay`].
+    #[cfg(feature = "gpui")]
+    fn skydive_overlay_pictures(&mut self, _pictures: &GpuiPictures) {}
+
+    /// Called when Skydive becomes active (from the global toggle hotkey or
+    /// [`Command::StartSkydive`]).
+    fn skydive_started(&mut self) {}
+
+    /// Called immediately when the compositor stops an active Skydive session
+    /// (physical double-Escape, global hotkey, Stop button, or
+    /// [`Command::StopSkydive`]).
+    fn skydive_stopped(&mut self, _reason: StopReason) {}
 }
 
 /// In-process apps the compositor can launch, usually backed by an
@@ -928,6 +979,9 @@ pub struct Compositor<S> {
     renderer: Option<Renderer>,
     #[cfg(feature = "gpui")]
     gpui: Option<GpuiApp>,
+    #[cfg(feature = "gpui")]
+    skydive_overlay: Option<GpuiApp>,
+    skydive_hotkey: Option<(Keysym, Modifiers)>,
 }
 
 impl<S: Shell + 'static> Compositor<S> {
@@ -945,6 +999,9 @@ impl<S: Shell + 'static> Compositor<S> {
             renderer: None,
             #[cfg(feature = "gpui")]
             gpui: None,
+            #[cfg(feature = "gpui")]
+            skydive_overlay: None,
+            skydive_hotkey: None,
         }
     }
 
@@ -1002,6 +1059,20 @@ impl<S: Shell + 'static> Compositor<S> {
     #[cfg(feature = "gpui")]
     pub fn gpui(mut self, app: impl Into<GpuiApp>) -> Self {
         self.gpui = Some(app.into());
+        self
+    }
+
+    /// Runs a topmost click-through GPUI overlay app inside the compositor,
+    /// drawn above all windows, fullscreen apps, and shell chrome.
+    #[cfg(feature = "gpui")]
+    pub fn skydive_overlay(mut self, app: impl Into<GpuiApp>) -> Self {
+        self.skydive_overlay = Some(app.into());
+        self
+    }
+
+    /// Sets the physical global hotkey that toggles Skydive on or off.
+    pub fn skydive_hotkey(mut self, sym: Keysym, mods: Modifiers) -> Self {
+        self.skydive_hotkey = Some((sym, mods));
         self
     }
 
