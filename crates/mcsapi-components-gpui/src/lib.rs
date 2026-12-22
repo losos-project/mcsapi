@@ -45,6 +45,8 @@ mod alert;
 #[cfg(feature = "gpui")]
 mod assets;
 #[cfg(feature = "gpui")]
+mod badge;
+#[cfg(feature = "gpui")]
 mod checkbox;
 #[cfg(feature = "gpui")]
 mod display;
@@ -59,16 +61,22 @@ mod navigation;
 #[cfg(feature = "gpui")]
 mod overlays;
 #[cfg(feature = "gpui")]
+mod pagination;
+#[cfg(feature = "gpui")]
+mod select;
+#[cfg(feature = "gpui")]
+mod toast;
+#[cfg(feature = "gpui")]
 mod tokens;
 
 #[cfg(feature = "gpui")]
-pub use actions::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Kbd, Toggle, ToggleGroup,
-};
+pub use actions::{Button, ButtonSize, ButtonVariant, Toggle, ToggleGroup};
 #[cfg(feature = "gpui")]
 pub use alert::{Alert, AlertVariant};
 #[cfg(feature = "gpui")]
 pub use assets::Assets;
+#[cfg(feature = "gpui")]
+pub use badge::{Badge, BadgeVariant, Kbd};
 #[cfg(feature = "gpui")]
 pub use checkbox::Checkbox;
 #[cfg(feature = "gpui")]
@@ -77,24 +85,25 @@ pub use display::{
     blockquote, typography,
 };
 #[cfg(feature = "gpui")]
-pub use forms::{Input, RadioGroup, Select, Slider, Switch, Textarea};
+pub use forms::{Input, RadioGroup, Slider, Switch, Textarea};
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]
 use metrics::Metrics;
 #[cfg(feature = "gpui")]
-pub use navigation::{
-    Collapsible, Pagination, Table, Tabs, accordion_item, breadcrumb, page_window,
-};
+pub use navigation::{Collapsible, Table, Tabs, accordion_item, breadcrumb};
 #[cfg(feature = "gpui")]
-pub use overlays::{
-    AlertDialog, AlertDialogAction, Dialog, ErrorDialog, NativeDialog, Toast, Toaster, toast,
-    toasts, tooltip,
-};
+pub use overlays::{AlertDialog, AlertDialogAction, Dialog, ErrorDialog, NativeDialog, tooltip};
+#[cfg(feature = "gpui")]
+pub use pagination::{Pagination, page_window};
+#[cfg(feature = "gpui")]
+pub use select::Select;
 /// Zed's theme types, with [`theme::theme_from_mcsapi`] building them from an
 /// mcsapi theme.
 #[cfg(feature = "gpui")]
 pub use theme;
+#[cfg(feature = "gpui")]
+pub use toast::{Toast, Toaster, toast, toasts};
 #[cfg(feature = "gpui")]
 pub use tokens::{Tokens, install_theme};
 /// Zed's `ui` component library these components are built on, for apps

@@ -1,0 +1,92 @@
+//! Badges and key caps: a word or two in a box.
+
+use gpui::{
+    App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,
+};
+
+use crate::Tokens;
+
+pub use mcsapi_ui::controls::BadgeVariant;
+
+/// shadcn's Badge: a small pill of text.
+#[derive(IntoElement)]
+#[must_use = "add it as a child"]
+pub struct Badge {
+    text: SharedString,
+    variant: BadgeVariant,
+}
+
+impl Badge {
+    /// A default-variant badge.
+    pub fn new(text: impl Into<SharedString>) -> Self {
+        Self {
+            text: text.into(),
+            variant: BadgeVariant::Default,
+        }
+    }
+
+    /// Sets the look.
+    pub fn variant(mut self, variant: BadgeVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+}
+
+impl RenderOnce for Badge {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let t = Tokens::get(cx);
+        let clear = gpui::transparent_black();
+        let (fill, border, text) = match self.variant {
+            BadgeVariant::Secondary => (t.secondary, clear, t.muted_foreground),
+            BadgeVariant::Destructive => (t.destructive, clear, t.destructive_foreground),
+            BadgeVariant::Outline => (clear, t.border, t.foreground),
+            _ => (t.primary, clear, t.primary_foreground),
+        };
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .px(px(8.0))
+            .py(px(2.0))
+            .rounded_full()
+            .border_1()
+            .border_color(border)
+            .bg(fill)
+            .text_size(px(12.0))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(text)
+            .child(self.text)
+    }
+}
+
+/// shadcn's Kbd: a key cap.
+#[derive(IntoElement)]
+#[must_use = "add it as a child"]
+pub struct Kbd(SharedString);
+
+impl Kbd {
+    /// A key cap showing `key`.
+    pub fn new(key: impl Into<SharedString>) -> Self {
+        Self(key.into())
+    }
+}
+
+impl RenderOnce for Kbd {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let t = Tokens::get(cx);
+        div()
+            .flex_none()
+            .h(px(20.0))
+            .min_w(px(20.0))
+            .px(px(4.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(4.0))
+            .bg(t.muted)
+            .text_size(px(12.0))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(t.muted_foreground)
+            .child(self.0)
+    }
+}
