@@ -24,6 +24,7 @@ mod foreign;
 #[cfg(feature = "gpui")]
 mod gpui;
 mod hints;
+mod inject;
 mod input;
 mod input_method;
 mod layer_shell;
@@ -31,8 +32,10 @@ mod lock;
 mod output_config;
 mod pictures;
 mod popups;
+mod readback;
 mod responding;
 mod security;
+mod skydive;
 mod timing;
 #[cfg(feature = "kms")]
 pub(crate) use timing::refresh;
@@ -66,7 +69,7 @@ use smithay::{
     desktop::{PopupKind, PopupManager, Space, Window, utils::send_frames_surface_tree},
     input::{
         Seat, SeatHandler, SeatState,
-        keyboard::{FilterResult, Keycode, Keysym, KeysymHandle, ModifiersState, XkbConfig},
+        keyboard::{FilterResult, Keysym, KeysymHandle, ModifiersState, XkbConfig},
         pointer::{self, AxisFrame, ButtonEvent, CursorImageStatus, MotionEvent},
     },
     output::{Mode as OutputMode, Output, PhysicalProperties, Subpixel},
@@ -135,30 +138,18 @@ use smithay::{
 use self::input::TabletInput;
 use self::pictures::{Pictures, copy_windows};
 use crate::frames::FrameStats;
-use crate::skydive::{
-    AgentCursorState, CaptureRequest, HitRegions, KillSwitch, KillSwitchAction, StopReason,
-    paint_agent_cursor,
-};
+use crate::skydive::{AgentCursorState, CaptureRequest, HitRegions, KillSwitch};
 use crate::{
-    AfterExit, Apps, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Input,
-    InstanceId, Job, KeyInput, KeyRoute, Modifiers, Motion, MouseButton, OutputTiming, Placement,
-    Press, Reserved, Role, RuntimeClient, Shell, WindowPictures, a11y, accesskit, blur, egui,
-    text_input::TextInputs,
+    AfterExit, Apps, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, InstanceId,
+    Job, KeyInput, KeyRoute, Modifiers, Motion, OutputTiming, Placement, Press, Reserved, Role,
+    RuntimeClient, Shell, WindowPictures, a11y, accesskit, blur, egui, text_input::TextInputs,
 };
 use mcsapi_ui::gesture::EguiBridge;
+use readback::FrameCaptures;
 use smithay::wayland::shell::wlr_layer::Layer as WlrLayer;
-use tracing::{error, warn};
+use tracing::warn;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
-
-/// Optional frame captures read back during one render pass.
-#[derive(Default)]
-struct FrameCaptures {
-    /// Full frame including the Skydive overlay and cursors.
-    full: Option<Capture>,
-    /// Clean frame read back before compositing the Skydive overlay and agent cursor.
-    clean: Option<Capture>,
-}
 
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
@@ -872,7 +863,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
                     k.vblank(crtc, metadata.take(), now);
                 }
             }
-            DrmEvent::Error(e) => error!(error = %e, "DRM error"),
+            DrmEvent::Error(e) => tracing::error!(error = %e, "DRM error"),
         })?;
         handle.insert_source(sources.session, |event, _, host| {
             host.dirty = true;
@@ -1025,20 +1016,7 @@ impl<S: Shell> Host<S> {
                     Command::SetSkydiveHitRegions(geometries) => {
                         self.skydive_hit_regions = HitRegions::from_geometries(&geometries);
                     }
-                    Command::SetAgentCursor {
-                        active,
-                        x,
-                        y,
-                        clicking,
-                        label,
-                    } => {
-                        self.agent_cursor = AgentCursorState {
-                            pos: egui::pos2(x as f32, y as f32),
-                            clicking,
-                            label,
-                            active,
-                        };
-                    }
+                    command @ Command::SetAgentCursor { .. } => self.set_agent_cursor(command),
                     command @ (Command::Describe(_)
                     | Command::Capture(_)
                     | Command::CaptureWith { .. }) => {
@@ -1741,35 +1719,6 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// Activates the topmost Skydive overlay and secondary agent cursor.
-    fn start_skydive(&mut self) {
-        if self.skydive_active {
-            return;
-        }
-        self.skydive_active = true;
-        self.agent_cursor.activate(
-            egui::pos2(self.human_pointer.x as f32, self.human_pointer.y as f32),
-            None,
-        );
-        self.dirty = true;
-        self.shell.skydive_started();
-    }
-
-    /// Immediately halts an active Skydive session, drops pending synthetic
-    /// input, clears overlay hit regions, and notifies the shell.
-    fn stop_skydive(&mut self, reason: StopReason) {
-        self.skydive_active = false;
-        self.skydive_pointer_inside = false;
-        self.skydive_hit_regions.clear();
-        self.agent_cursor.deactivate();
-        self.kill_switch.reset();
-        self.agent_queue
-            .retain(|cmd| !matches!(cmd, Command::Input(_) | Command::Act { .. }));
-        self.set_synthetic(false);
-        self.dirty = true;
-        self.shell.skydive_stopped(reason);
-    }
-
     /// A window's title and app ID, as its client or app reports them.
     fn window_label(&self, window: WindowId) -> (String, String) {
         match self.windows.get(&window) {
@@ -1918,176 +1867,6 @@ impl<S: Shell> Host<S> {
             self.shell.text_input(field);
         }
         self.update_input_method();
-    }
-
-    /// Feeds injected input through the same paths as the seat's.
-    fn inject(&mut self, input: Input) {
-        self.set_synthetic(true);
-        let time = self.now_ms();
-        let code = |button| match button {
-            MouseButton::Left => BTN_LEFT,
-            MouseButton::Right => BTN_RIGHT,
-            MouseButton::Middle => BTN_MIDDLE,
-        };
-        match input {
-            Input::Move { x, y } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(egui::pos2(x as f32, y as f32));
-                }
-                self.move_pointer(x, y, time);
-            }
-            Input::Button { button, pressed } => {
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(pressed);
-                }
-                let state = if pressed {
-                    ButtonState::Pressed
-                } else {
-                    ButtonState::Released
-                };
-                self.pointer_button(code(button), state, time);
-            }
-            Input::Click { x, y, button } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(egui::pos2(x as f32, y as f32));
-                    self.agent_cursor.set_clicking(true);
-                }
-                self.move_pointer(x, y, time);
-                self.pointer_button(code(button), ButtonState::Pressed, time);
-                self.pointer_button(code(button), ButtonState::Released, time);
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(false);
-                }
-            }
-            Input::Scroll { dx, dy } => {
-                self.axis(f64::from(dx), f64::from(dy), AxisSource::Wheel, time);
-            }
-            Input::Key { sym, mods } => {
-                if !self.press_key(sym, mods, time) {
-                    warn!(?sym, "no key for this keysym in the keymap");
-                }
-            }
-            // A focused field that asked for text input gets the text as
-            // one commit; line breaks and tabs stay keys, since they
-            // usually mean "submit" or "next field" rather than text.
-            Input::Text(text)
-                if !text.contains(['\n', '\t']) && self.text_inputs.commit_string(&text) => {}
-            Input::Text(text) => {
-                for c in text.chars() {
-                    let sym = match c {
-                        '\n' => Keysym::Return,
-                        '\t' => Keysym::Tab,
-                        c => Keysym::from_char(c),
-                    };
-                    if !self.press_key(sym, Modifiers::default(), time) {
-                        self.type_into_egui(c);
-                    }
-                }
-            }
-        }
-    }
-
-    fn move_pointer(&mut self, x: i32, y: i32, time: u32) {
-        let size = self.backend.size();
-        self.pointer = (
-            f64::from(x.clamp(0, (size.w - 1).max(0))),
-            f64::from(y.clamp(0, (size.h - 1).max(0))),
-        )
-            .into();
-        self.pointer_motion(time);
-    }
-
-    /// Presses and releases the key that produces `sym`, holding `mods`
-    /// (and Shift, if the layout puts `sym` on the shifted level). Returns
-    /// `false` if the keymap has no such key.
-    fn press_key(&mut self, sym: Keysym, mods: Modifiers, time: u32) -> bool {
-        let Some((keycode, shifted)) = self.keycode_for(sym) else {
-            return false;
-        };
-        let mut held = Vec::new();
-        for (on, modifier) in [
-            (mods.ctrl, Keysym::Control_L),
-            (mods.alt, Keysym::Alt_L),
-            (mods.logo, Keysym::Super_L),
-            (mods.shift || shifted, Keysym::Shift_L),
-        ] {
-            if on && let Some((code, _)) = self.keycode_for(modifier) {
-                held.push(code);
-            }
-        }
-        for &code in &held {
-            self.key_event(code, KeyState::Pressed, time);
-        }
-        self.key_event(keycode, KeyState::Pressed, time);
-        self.key_event(keycode, KeyState::Released, time);
-        for &code in held.iter().rev() {
-            self.key_event(code, KeyState::Released, time);
-        }
-        true
-    }
-
-    /// The key producing `sym` in the active layout, and whether it needs
-    /// Shift.
-    fn keycode_for(&mut self, sym: Keysym) -> Option<(Keycode, bool)> {
-        let keyboard = self.seat.get_keyboard()?;
-        keyboard.with_xkb_state(self, |context| {
-            let xkb = context.xkb().lock().ok()?;
-            let layout = xkb.active_layout();
-            // SAFETY: the keymap is only borrowed while the lock is held.
-            let keymap = unsafe { xkb.keymap() };
-            let mut found = None;
-            keymap.key_for_each(|_, code| {
-                if found.is_some() {
-                    return;
-                }
-                for level in 0..2 {
-                    if keymap
-                        .key_get_syms_by_level(code, layout.0, level)
-                        .contains(&sym)
-                    {
-                        found = Some((code, level == 1));
-                        return;
-                    }
-                }
-            });
-            found
-        })
-    }
-
-    fn key_event(&mut self, keycode: Keycode, state: KeyState, time: u32) {
-        let Some(keyboard) = self.seat.get_keyboard() else {
-            return;
-        };
-        let pressed = state == KeyState::Pressed;
-        let raw: u32 = keycode.into();
-        keyboard.input::<(), _>(
-            self,
-            keycode,
-            state,
-            SERIAL_COUNTER.next_serial(),
-            time,
-            |host, modifiers, handle| host.filter_key(modifiers, &handle, pressed, raw, None),
-        );
-        if pressed {
-            self.ping(self.keyboard_focus);
-        }
-    }
-
-    /// Types a character the keymap lacks into the egui context that would
-    /// receive keys: the chrome if it has keyboard focus, else the focused
-    /// in-process app. Wayland clients only take keys, so they miss it.
-    fn type_into_egui(&mut self, c: char) {
-        let chrome = self.chrome.ctx.egui_wants_keyboard_input()
-            || self.chrome.ctx.memory(|m| m.focused()).is_some();
-        let focused = self.shell.focused();
-        let events = if chrome {
-            Some(&mut self.chrome_events)
-        } else {
-            self.internal_events(focused)
-        };
-        if let Some(events) = events {
-            events.push(egui::Event::Text(c.to_string()));
-        }
     }
 
     /// Scrolls whatever is under the pointer (or the chrome), from a wheel,
@@ -2313,31 +2092,8 @@ impl<S: Shell> Host<S> {
             self.human_pointer = self.pointer;
         }
         let pos = self.egui_pos();
-        if self.skydive_active && !self.synthetic {
-            if self.skydive_hit_regions.contains(pos) {
-                self.skydive_pointer_inside = true;
-                #[cfg(feature = "gpui")]
-                if let Some(layer) = &self.skydive_gpui
-                    && let Some(window) = layer.primary_window()
-                {
-                    layer.send(smithay_gpui::Request::Input {
-                        window,
-                        input: smithay_gpui::Input::Motion { x: pos.x, y: pos.y },
-                    });
-                }
-                return;
-            } else if self.skydive_pointer_inside {
-                self.skydive_pointer_inside = false;
-                #[cfg(feature = "gpui")]
-                if let Some(layer) = &self.skydive_gpui
-                    && let Some(window) = layer.primary_window()
-                {
-                    layer.send(smithay_gpui::Request::Input {
-                        window,
-                        input: smithay_gpui::Input::Left,
-                    });
-                }
-            }
+        if self.skydive_takes_motion(pos) {
+            return;
         }
         if self.route == Some(Route::Layer) || (self.route.is_none() && self.pointer_on_layer()) {
             self.chrome_events.push(egui::Event::PointerGone);
@@ -2418,30 +2174,7 @@ impl<S: Shell> Host<S> {
 
     fn pointer_button(&mut self, button: u32, state: ButtonState, time: u32) {
         let pressed = state == ButtonState::Pressed;
-        if self.skydive_active
-            && !self.synthetic
-            && self.skydive_hit_regions.contains(self.egui_pos())
-        {
-            #[cfg(feature = "gpui")]
-            if let Some(layer) = &self.skydive_gpui
-                && let Some(window) = layer.primary_window()
-            {
-                let gpui_button = match button {
-                    BTN_LEFT => Some(smithay_gpui::Button::Left),
-                    BTN_RIGHT => Some(smithay_gpui::Button::Right),
-                    BTN_MIDDLE => Some(smithay_gpui::Button::Middle),
-                    _ => None,
-                };
-                if let Some(gpui_button) = gpui_button {
-                    layer.send(smithay_gpui::Request::Input {
-                        window,
-                        input: smithay_gpui::Input::Button {
-                            button: gpui_button,
-                            pressed,
-                        },
-                    });
-                }
-            }
+        if self.skydive_takes_button(button, pressed) {
             return;
         }
         if pressed {
@@ -2624,34 +2357,9 @@ impl<S: Shell> Host<S> {
                 alt: modifiers.alt,
             },
         };
-        // Human-only Skydive kill-switch and toggle hotkey: evaluated before
-        // overlays, shortcut inhibitors, or clients so a runaway agent cannot
-        // block or spoof it.
-        match self.kill_switch.on_key(
-            sym,
-            key.mods,
-            pressed,
-            self.synthetic,
-            self.skydive_active,
-            Instant::now(),
-        ) {
-            KillSwitchAction::Stop(reason) => {
-                if pressed {
-                    self.consumed_keys.insert(keycode);
-                }
-                self.stop_skydive(reason);
-                return FilterResult::Intercept(());
-            }
-            KillSwitchAction::Start => {
-                if pressed {
-                    self.consumed_keys.insert(keycode);
-                }
-                self.start_skydive();
-                return FilterResult::Intercept(());
-            }
-            KillSwitchAction::None => {}
+        if self.skydive_takes_key(&key, keycode) {
+            return FilterResult::Intercept(());
         }
-
         // What would go to a Wayland client goes to an input method's
         // keyboard grab instead while it is active.
         let forward = |host: &mut Self| match time {
@@ -2904,39 +2612,9 @@ impl<S: Shell> Host<S> {
             textures: output.textures_delta,
         };
 
-        // Topmost Skydive overlay pass (above windows, fullscreen apps, and chrome).
-        #[cfg(feature = "gpui")]
-        let skydive_pictures = self.skydive_active.then(|| {
-            self.skydive_gpui
-                .as_ref()
-                .map(gpui::Layer::pictures)
-                .map(|p| p.windows)
-                .unwrap_or_default()
-        });
-        let agent_cursor = self.agent_cursor.clone();
-        let skydive_active = self.skydive_active;
-        let skydive_overlay = self.paint_only(screen, time, |_, painter| {
-            if !skydive_active {
-                return;
-            }
-            #[cfg(feature = "gpui")]
-            if let Some(windows) = &skydive_pictures {
-                let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-                for pic in windows {
-                    let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), pic.size);
-                    painter.image(pic.texture, rect, uv, egui::Color32::WHITE);
-                }
-            }
-            paint_agent_cursor(painter, &agent_cursor);
-        });
-        // Human cursor stays independent of synthetic agent pointer moves and
-        // always paints last on top.
-        let human_pos = egui::pos2(self.human_pointer.x as f32, self.human_pointer.y as f32);
-        let cursor_pos = if self.skydive_active {
-            human_pos
-        } else {
-            pointer
-        };
+        let skydive_overlay = self.paint_skydive(screen, time);
+        // Its own pass, so it stays above overlays drawn after the chrome.
+        let cursor_pos = self.shown_cursor_pos(pointer);
         let cursor = self.paint_only(screen, time, |_, painter| paint_cursor(painter, cursor_pos));
         let blurs = self.shell.blur_regions();
         let placements = self.shell.placements();
@@ -3033,25 +2711,11 @@ impl<S: Shell> Host<S> {
         self.frame_drawn(drawn.is_ok());
         // A frame that failed is tried again on the next tick.
         self.dirty |= drawn.is_err();
-        let (full_capture, clean_capture) = match drawn {
-            Ok((captures, _)) => (captures.full.map(Ok), captures.clean.map(Ok)),
-            Err(e) => {
-                error!(error = %e, "render failed");
-                (Some(Err(e.to_string())), Some(Err(e.to_string())))
-            }
-        };
-        if full_capture.is_some() || clean_capture.is_some() {
-            for request in std::mem::take(&mut self.captures) {
-                let frame = if request.exclude_overlay {
-                    clean_capture.clone().or_else(|| full_capture.clone())
-                } else {
-                    full_capture.clone()
-                };
-                if let Some(frame) = frame {
-                    self.shell.captured(request.id, frame);
-                }
-            }
-        }
+        self.answer_captures(
+            drawn
+                .map(|(captures, _)| captures)
+                .map_err(|e| e.to_string()),
+        );
         #[cfg(feature = "atspi")]
         if let Some(mut atspi) = self.atspi.take()
             && atspi.update(|| self.build_tree())
