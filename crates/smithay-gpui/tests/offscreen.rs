@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::views::{open_field, open_swatch, open_typed, open_with_popup};
+use common::views::{open_field, open_growing, open_swatch, open_typed, open_with_popup};
 use common::{Compositor, key, pixel};
 use smithay_gpui::{Button, Event, Input, Request};
 
@@ -71,6 +71,19 @@ fn a_resize_redraws_at_the_new_size_and_scale() {
     assert_eq!((frame.width, frame.height), (80, 40));
     assert!((frame.scale - 2.0).abs() < f32::EPSILON);
     assert_eq!(pixel(&frame, 40, 20), [255, 0, 0, 255]);
+}
+
+#[test]
+fn an_app_may_resize_its_window_while_it_draws() {
+    let compositor = Compositor::start(open_growing);
+    compositor.window();
+    let grown = loop {
+        let frame = compositor.frame();
+        if pixel(&frame, 32, 16) == [0, 255, 0, 255] {
+            break frame;
+        }
+    };
+    assert_eq!((grown.width, grown.height), (80, 48));
 }
 
 #[test]

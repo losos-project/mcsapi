@@ -16,6 +16,9 @@ impl WindowState {
         if wanted == Wanted::No {
             return;
         }
+        if self.resized.take() {
+            self.tell_size();
+        }
         let everything = wanted == Wanted::Everything;
         self.callbacks.request_frame.with(|frame| {
             frame(RequestFrameOptions {
@@ -120,8 +123,22 @@ impl WindowState {
     pub(crate) fn resize(&self, width: f32, height: f32, scale: f32) {
         let size: Size<Pixels> = size(px(width), px(height));
         self.geometry.set(Geometry { size, scale });
-        self.callbacks.resize.with(|resized| resized(size, scale));
+        self.tell_size();
         self.want_frame(true);
+    }
+
+    /// Resizes the window for the app. It asks while it draws, when it cannot
+    /// be told of the new size yet.
+    pub(crate) fn resize_later(&self, size: Size<Pixels>) {
+        let scale = self.geometry.get().scale;
+        self.geometry.set(Geometry { size, scale });
+        self.resized.set(true);
+        self.want_frame(true);
+    }
+
+    fn tell_size(&self) {
+        let Geometry { size, scale } = self.geometry.get();
+        self.callbacks.resize.with(|resized| resized(size, scale));
     }
 
     /// Moves keyboard focus to or from the window.

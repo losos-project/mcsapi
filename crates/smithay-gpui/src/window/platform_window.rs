@@ -62,8 +62,7 @@ impl PlatformWindow for OffscreenWindow {
     }
 
     fn resize(&mut self, new: Size<Pixels>) {
-        let scale = self.0.geometry.get().scale;
-        self.0.resize(new.width.into(), new.height.into(), scale);
+        self.0.resize_later(new);
     }
 
     fn scale_factor(&self) -> f32 {
