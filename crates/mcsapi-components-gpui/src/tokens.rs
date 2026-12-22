@@ -1,10 +1,10 @@
 //! Design tokens as GPUI colors.
 
 use gpui::{App, Global, Hsla, Pixels, Rgba, px};
-use mcsapi_ui::Theme;
+use mcsapi_ui::theme::Theme;
 
 /// shadcn/ui's semantic colors as GPUI [`Hsla`], derived by the theming
-/// engine (`mcsapi-theme`) exactly like [`mcsapi_components::Tokens`].
+/// engine (`mcsapi-theme`) from the desktop theme.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tokens {
     /// Page background.
@@ -50,15 +50,8 @@ pub(crate) fn hsla(color: mcsapi_ui::theme::Color) -> Hsla {
 }
 
 impl Tokens {
-    /// Derives the tokens from the shell colors in `theme`, with the default
-    /// radius and destructive color.
-    pub fn from_theme(theme: &Theme) -> Self {
-        mcsapi_ui::theme::Tokens::derive(&theme.palette(), 6).into()
-    }
-
-    /// The tokens of a full theme from the theming engine, including its
-    /// radius and destructive color.
-    pub fn from_spec(theme: &mcsapi_ui::theme::Theme) -> Self {
+    /// The tokens of a theme from the theming engine.
+    pub fn from_spec(theme: &Theme) -> Self {
         theme.tokens().into()
     }
 
@@ -117,7 +110,7 @@ impl Tokens {
     pub fn get(cx: &App) -> Self {
         cx.try_global::<Self>()
             .copied()
-            .unwrap_or_else(|| Self::from_theme(&Theme::default()))
+            .unwrap_or_else(|| Self::from_spec(&Theme::dark()))
     }
 
     /// Corner radius of cards, dialogs, and alerts: two more than controls,
@@ -169,6 +162,6 @@ pub(crate) fn ensure_installed(cx: &mut App) {
 
 impl Default for Tokens {
     fn default() -> Self {
-        Self::from_theme(&Theme::default())
+        Self::from_spec(&Theme::dark())
     }
 }

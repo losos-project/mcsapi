@@ -1,7 +1,6 @@
 //! The gallery drawn with GPUI and `mcsapi-components-gpui`.
 //!
-//! [`GalleryView`] lists the same [`Specimen`]s as the egui [`Gallery`](crate::Gallery);
-//! `RENDERERS` maps each specimen name to a function that draws its GPUI
+//! [`GalleryView`] lists the catalogue's [`Specimen`]s; `RENDERERS` maps each specimen name to a function that draws its GPUI
 //! version. The crate's tests fail while a specimen has no renderer.
 
 use gpui::{
@@ -18,10 +17,10 @@ use mcsapi_components_gpui::{
     Toggle, ToggleGroup, Tokens, accordion_item, blockquote, breadcrumb, page_window, toast,
     toasts, tooltip, typography,
 };
-use mcsapi_ui::Theme;
 use mcsapi_ui::dialog::{ActionRole, DialogAction};
+use mcsapi_ui::theme::Theme;
 
-use crate::{Category, PRESETS, Specimen, find, specimens};
+use crate::{Category, PRESETS, Specimen, find, sample::Sample, specimens};
 
 type Renderer = fn(&mut GalleryView, &Tokens, &mut Window, &mut Context<GalleryView>) -> Div;
 
@@ -230,11 +229,11 @@ impl GalleryView {
     }
 
     fn theme(&self) -> Theme {
-        PRESETS[self.preset].theme.unwrap_or_default()
+        PRESETS[self.preset].theme()
     }
 
     fn install_theme(&self, cx: &mut App) {
-        Tokens::from_theme(&self.theme()).install(cx);
+        Tokens::from_spec(&self.theme()).install(cx);
     }
 
     fn sidebar(&mut self, t: &Tokens, cx: &mut Context<Self>) -> gpui::Stateful<Div> {
@@ -1017,8 +1016,8 @@ fn error_alert(
             t,
             "Full report",
             [sized(
-                ErrorAlert::new(&crate::sample_error())
-                    .docs(crate::sample_docs())
+                ErrorAlert::new(&Sample::error())
+                    .docs(Sample::docs())
                     .on_dismiss(|_, _, _| {}),
             )],
         ),
@@ -1027,7 +1026,7 @@ fn error_alert(
             "Message only",
             [sized(
                 ErrorAlert::new(&mcsapi_ui::Error::msg("Not saved: no config directory"))
-                    .docs(crate::sample_docs()),
+                    .docs(Sample::docs()),
             )],
         ),
     ])
@@ -1594,8 +1593,8 @@ fn error_dialog(
         [any(Button::new("Apply theme")
             .variant(ButtonVariant::Outline)
             .on_click(|_, _, cx| {
-                let dialog = ErrorDialog::new(&crate::sample_error())
-                    .docs(crate::sample_docs())
+                let dialog = ErrorDialog::new(&Sample::error())
+                    .docs(Sample::docs())
                     .title("mcsapi widget gallery");
                 if let Err(error) = dialog.open(cx) {
                     tracing::warn!(%error, "could not open the dialog window");
@@ -1683,7 +1682,7 @@ fn workspace_bar(
                 .gap(px(6.0))
                 .child(gpui_workspace_bar(
                     &view.desktop,
-                    theme,
+                    &theme.palette,
                     move |id, _, cx| {
                         entity.update(cx, |view, cx| {
                             view.desktop
@@ -1700,7 +1699,7 @@ fn workspace_bar(
             "One workspace",
             [any(gpui_workspace_bar(
                 &sample_desktop(1),
-                theme,
+                &theme.palette,
                 |_, _, _| {},
             ))],
         ),

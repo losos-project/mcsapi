@@ -17,9 +17,10 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 
 | Path | What it is |
 | --- | --- |
-| `crates/mcsapi` | Core policy: `Desktop`, `Workspace`, `WindowId`, `WorkspaceId`, `Layout` (`Tall`, `Monocle`), `Placement`, `toolkit`, `widgets`. |
-| `crates/mcsapi-ui` | `App` trait drawn with egui and the shell `Theme`; `gesture` for 1:1 touchpad pan, pinch and rotate with momentum. |
-| `crates/mcsapi-components` | shadcn/ui-style native egui widgets. |
+| `crates/mcsapi` | Core policy: `Desktop`, `Workspace`, `WindowId`, `WorkspaceId`, `Layout` (`Tall`, `Monocle`), `Placement`, `widgets` (GPUI). |
+| `crates/mcsapi-ui` | What apps share whichever toolkit draws them: `controls`, `dialog`, `error`. The `egui` feature adds the shell `Theme` and `gesture` for compositor chrome. |
+| `crates/mcsapi-components` | The few egui widgets compositor chrome still draws with. |
+| `crates/mcsapi-components-gpui` | shadcn/ui-style GPUI components, for every app. |
 | `crates/mcsapi-runtime` | App registration and instance lifecycle; no UI dependency. |
 | `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt) from the `Theme`. |
 | `crates/mcsapi-compositor` | Smithay host that runs a desktop nested in a window; `Hot` shell wrapper for hot-patching. |

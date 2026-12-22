@@ -4194,7 +4194,6 @@ dependencies = [
 name = "mcsapi"
 version = "0.1.0"
 dependencies = [
- "egui",
  "gpui",
  "libc",
  "mcsapi-theme",
@@ -4218,7 +4217,6 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "libc",
- "mcsapi-components",
  "mcsapi-ui",
  "mcsapi-zed-icons",
  "mcsapi-zed-theme",
@@ -4251,11 +4249,9 @@ dependencies = [
 name = "mcsapi-gallery"
 version = "0.1.0"
 dependencies = [
- "egui",
  "gpui",
  "gpui_platform",
  "mcsapi",
- "mcsapi-components",
  "mcsapi-components-gpui",
  "mcsapi-ui",
  "miette",
@@ -4316,7 +4312,7 @@ name = "mcsapi-ui"
 version = "0.1.0"
 dependencies = [
  "egui",
- "mcsapi",
+ "mcsapi-theme",
  "miette",
  "thiserror 2.0.21",
 ]
@@ -9349,7 +9345,6 @@ checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
 name = "x2mcsapi"
 version = "0.1.0"
 dependencies = [
- "mcsapi-components",
  "mcsapi-theme",
  "mcsapi-ui",
  "miette",
