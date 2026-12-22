@@ -6,6 +6,8 @@ use gpui::{
     WindowBounds, WindowOptions, div, px, rgb, size,
 };
 
+use super::field::Field;
+
 /// Red until it is clicked, then green.
 pub struct Swatch {
     pub clicked: bool,
@@ -47,6 +49,18 @@ impl Render for Typed {
                 cx.notify();
             }))
     }
+}
+
+pub fn open_field(cx: &mut App) {
+    cx.open_window(options(), |window, cx| -> Entity<Field> {
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        cx.new(|_| Field {
+            focus,
+            text: String::new(),
+        })
+    })
+    .expect("a window opens");
 }
 
 fn options() -> WindowOptions {

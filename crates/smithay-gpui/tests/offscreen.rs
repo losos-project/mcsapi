@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::views::{open_swatch, open_typed, open_with_popup};
+use common::views::{open_field, open_swatch, open_typed, open_with_popup};
 use common::{Compositor, key, pixel};
 use smithay_gpui::{Button, Event, Input, Request};
 
@@ -42,6 +42,17 @@ fn typing_reaches_the_focused_view() {
     compositor.input(window, [key("h")]);
     assert_eq!(pixel(&compositor.frame(), 32, 16), [255, 0, 0, 255]);
     compositor.input(window, [key("i")]);
+    assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
+}
+
+#[test]
+fn a_focused_field_takes_typed_and_pasted_text() {
+    let compositor = Compositor::start(open_field);
+    let window = compositor.window();
+    compositor.frame();
+    compositor.input(window, [key("h")]);
+    assert_eq!(pixel(&compositor.frame(), 32, 16), [255, 0, 0, 255]);
+    compositor.input(window, [Input::Text("i".to_owned())]);
     assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
 }
 

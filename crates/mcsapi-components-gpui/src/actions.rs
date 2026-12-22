@@ -9,7 +9,7 @@ use gpui::{
 
 use crate::{Handler, Tokens};
 
-pub use mcsapi_components::{BadgeVariant, ButtonSize, ButtonVariant};
+pub use mcsapi_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant};
 
 /// A focusable, clickable box that shows the focus ring and reports clicks,
 /// or a dimmed inert box when `disabled`.
@@ -100,16 +100,6 @@ impl Button {
     }
 }
 
-/// The size's height and horizontal padding, as the egui button has them.
-fn geometry(size: ButtonSize) -> (f32, f32) {
-    match size {
-        ButtonSize::Sm => (32.0, 12.0),
-        ButtonSize::Lg => (40.0, 32.0),
-        ButtonSize::Icon => (36.0, 0.0),
-        _ => (36.0, 16.0),
-    }
-}
-
 /// The fill, the text color and the fill under the pointer of a variant:
 /// solid for the primary and destructive ones, which Zed's buttons only
 /// tint (the web interface's are solid accent with dark text, so mcsapi's
@@ -134,7 +124,7 @@ impl RenderOnce for Button {
         crate::tokens::ensure_installed(cx);
         let t = Tokens::get(cx);
         let (fill, text, hover) = palette(self.variant, &t);
-        let (height, padding) = geometry(self.size);
+        let (height, padding) = (self.size.height(), self.size.padding_x());
         let outline = self.variant == ButtonVariant::Outline;
         let link = self.variant == ButtonVariant::Link;
         let mut element = pressable(self.id, self.disabled, self.on_click, &t)

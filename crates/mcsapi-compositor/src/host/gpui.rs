@@ -18,6 +18,7 @@ pub(super) struct Layer {
     runtime: Runtime,
     windows: HashMap<WindowId, Picture>,
     popups: HashMap<WindowId, Popup>,
+    titles: HashMap<WindowId, String>,
 }
 
 struct Picture {
@@ -46,6 +47,7 @@ impl Layer {
             runtime,
             windows: HashMap::new(),
             popups: HashMap::new(),
+            titles: HashMap::new(),
         })
     }
 
@@ -73,6 +75,7 @@ impl Layer {
                 .iter()
                 .map(|(&window, p)| GpuiPicture {
                     window,
+                    title: self.titles.get(&window).cloned().unwrap_or_default(),
                     texture: p.id,
                     size: p.size,
                     popup: self.popups.get(&window).copied(),
@@ -90,14 +93,20 @@ impl Layer {
                 Event::FrameWanted(_) => tick = true,
                 Event::Opened {
                     window,
-                    popup: Some(popup),
+                    title,
+                    popup,
                     ..
                 } => {
-                    self.popups.insert(window, popup);
+                    self.titles.insert(window, title);
+                    self.popups.extend(popup.map(|popup| (window, popup)));
+                }
+                Event::Title { window, title } => {
+                    self.titles.insert(window, title);
                 }
                 Event::Frame { window, frame } => self.store(gl, painter, window, &frame),
                 Event::Closed(window) => {
                     self.popups.remove(&window);
+                    self.titles.remove(&window);
                     if let Some(picture) = self.windows.remove(&window) {
                         painter.free_texture(picture.id);
                     }
