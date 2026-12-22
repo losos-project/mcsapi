@@ -1,13 +1,13 @@
 //! The agent's own cursor, drawn beside the person's.
 
-use crate::egui;
+use mcsapi_canvas::{Color32, Painter, Pos2, Shape, Stroke, Vec2};
 
 /// State of the secondary visible cursor driven by synthetic input, tracked
 /// independently of the user's physical pointer.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AgentCursorState {
     /// Logical, output-relative position.
-    pub pos: egui::Pos2,
+    pub pos: Pos2,
     /// Whether a synthetic mouse button is currently pressed.
     pub clicking: bool,
     /// Optional short status label drawn beside the cursor.
@@ -18,7 +18,7 @@ pub struct AgentCursorState {
 
 impl AgentCursorState {
     /// Activates the agent cursor at `pos` with an optional `label`.
-    pub fn activate(&mut self, pos: egui::Pos2, label: Option<String>) {
+    pub fn activate(&mut self, pos: Pos2, label: Option<String>) {
         self.pos = pos;
         self.clicking = false;
         self.label = label;
@@ -26,7 +26,7 @@ impl AgentCursorState {
     }
 
     /// Moves the agent cursor to `pos`.
-    pub fn move_to(&mut self, pos: egui::Pos2) {
+    pub fn move_to(&mut self, pos: Pos2) {
         self.pos = pos;
     }
 
@@ -43,66 +43,54 @@ impl AgentCursorState {
     }
 }
 
-/// Paints the secondary visible agent cursor and optional click ring/label.
-pub(crate) fn paint_agent_cursor(painter: &egui::Painter, cursor: &AgentCursorState) {
-    if !cursor.active {
-        return;
+/// The arrow both cursors are.
+pub(crate) struct Arrow {
+    /// Where it points.
+    pub(crate) tip: Pos2,
+    /// Its colour, in a white line.
+    pub(crate) fill: Color32,
+}
+
+impl Arrow {
+    /// Its outline, from the tip.
+    const OUTLINE: [Vec2; 7] = [
+        Vec2::new(0.0, 0.0),
+        Vec2::new(0.0, 17.0),
+        Vec2::new(4.5, 13.0),
+        Vec2::new(7.5, 19.5),
+        Vec2::new(10.0, 18.5),
+        Vec2::new(7.0, 12.0),
+        Vec2::new(12.5, 12.0),
+    ];
+
+    /// Paints it.
+    pub(crate) fn paint(&self, painter: &Painter) {
+        let points = Self::OUTLINE.map(|by| self.tip + by).to_vec();
+        painter.add(Shape::Polygon {
+            points: points.clone(),
+            fill: self.fill,
+        });
+        painter.add(Shape::Line {
+            points,
+            stroke: Stroke::new(1.5, Color32::WHITE),
+            closed: true,
+        });
     }
-    let at = cursor.pos;
-    if cursor.clicking {
-        painter.circle_stroke(
-            at,
-            14.0,
-            egui::Stroke::new(
-                2.5,
-                egui::Color32::from_rgba_unmultiplied(14, 165, 233, 210),
-            ),
-        );
-        painter.circle_filled(
-            at,
-            7.0,
-            egui::Color32::from_rgba_unmultiplied(14, 165, 233, 85),
-        );
-    }
+}
 
-    let points = [
-        (0.0, 0.0),
-        (0.0, 17.0),
-        (4.5, 13.0),
-        (7.5, 19.5),
-        (10.0, 18.5),
-        (7.0, 12.0),
-        (12.5, 12.0),
-    ]
-    .map(|(x, y)| at + egui::vec2(x, y))
-    .to_vec();
-
-    let fill = if cursor.clicking {
-        egui::Color32::from_rgb(2, 132, 199)
-    } else {
-        egui::Color32::from_rgb(14, 165, 233)
-    };
-    painter.add(egui::Shape::convex_polygon(
-        points.clone(),
-        fill,
-        egui::Stroke::NONE,
-    ));
-    painter.add(egui::Shape::closed_line(
-        points,
-        egui::Stroke::new(1.5, egui::Color32::WHITE),
-    ));
-
-    if let Some(label) = cursor.label.as_deref().filter(|s| !s.is_empty()) {
-        let anchor = at + egui::vec2(16.0, 14.0);
-        let font = egui::FontId::proportional(11.0);
-        let galley = painter.layout_no_wrap(label.to_owned(), font, egui::Color32::WHITE);
-        let bg = egui::Rect::from_min_size(anchor, galley.size() + egui::vec2(10.0, 4.0));
-        painter.rect_filled(
-            bg,
-            4.0,
-            egui::Color32::from_rgba_unmultiplied(12, 74, 110, 230),
-        );
-        painter.galley(anchor + egui::vec2(5.0, 2.0), galley, egui::Color32::WHITE);
+impl AgentCursorState {
+    /// Paints the arrow, in a ring while it clicks.
+    pub(crate) fn paint(&self, painter: &Painter) {
+        let tip = self.pos;
+        let sky = |alpha| Color32::from_rgba_unmultiplied(14, 165, 233, alpha);
+        let fill = if self.clicking {
+            painter.circle_stroke(tip, 14.0, Stroke::new(2.5, sky(210)));
+            painter.circle_filled(tip, 7.0, sky(85));
+            Color32::from_rgb(2, 132, 199)
+        } else {
+            sky(255)
+        };
+        Arrow { tip, fill }.paint(painter);
     }
 }
 
@@ -116,15 +104,15 @@ mod tests {
         assert!(!cursor.active);
         assert!(!cursor.clicking);
 
-        cursor.activate(egui::pos2(120.0, 240.0), Some("Skydive".into()));
+        cursor.activate(Pos2::new(120.0, 240.0), Some("Skydive".into()));
         assert!(cursor.active);
-        assert_eq!(cursor.pos, egui::pos2(120.0, 240.0));
+        assert_eq!(cursor.pos, Pos2::new(120.0, 240.0));
         assert_eq!(cursor.label.as_deref(), Some("Skydive"));
         assert!(!cursor.clicking);
 
-        cursor.move_to(egui::pos2(300.0, 400.0));
+        cursor.move_to(Pos2::new(300.0, 400.0));
         cursor.set_clicking(true);
-        assert_eq!(cursor.pos, egui::pos2(300.0, 400.0));
+        assert_eq!(cursor.pos, Pos2::new(300.0, 400.0));
         assert!(cursor.clicking);
 
         cursor.deactivate();

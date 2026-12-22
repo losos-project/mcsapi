@@ -194,7 +194,7 @@ impl RenderOnce for Switch {
             }) as Handler<ClickEvent>
         });
         // Off is a dark, bordered pill with a dim knob, like the web
-        // interface's; on fills with the accent. Same shape as the egui one.
+        // interface's; on fills with the accent.
         let track = div()
             .flex_none()
             .w(px(32.0))

@@ -1,8 +1,8 @@
 //! GPUI's headless Linux platform, with windows drawn offscreen.
 //!
 //! The headless platform already provides everything except the windows: the
-//! executors, text shaping, the clipboard, timers. It draws nothing, so this
-//! wraps it, forwards all of that, and swaps in windows that do draw.
+//! executors, text shaping, timers. It draws nothing, so this wraps it,
+//! forwards all of that, and swaps in windows that do draw, and a clipboard.
 
 mod pump;
 mod windows;
@@ -43,6 +43,8 @@ pub(crate) struct SmithayPlatform {
     display: Rc<OutputDisplay>,
     windows: Rc<Windows>,
     requests: RefCell<Option<UnboundedReceiver<Request>>>,
+    /// What was copied last in the app; the headless platform keeps nothing.
+    copied: RefCell<Option<ClipboardItem>>,
 }
 
 impl SmithayPlatform {
@@ -58,6 +60,7 @@ impl SmithayPlatform {
             display: Rc::new(OutputDisplay::new(width, height)),
             windows: Rc::new(Windows::default()),
             requests: RefCell::new(Some(requests)),
+            copied: RefCell::default(),
         }
     }
 }
@@ -101,8 +104,6 @@ impl Platform for SmithayPlatform {
         hide_cursor_until_mouse_moves();
         is_cursor_visible() -> bool;
         should_auto_hide_scrollbars() -> bool;
-        read_from_clipboard() -> Option<ClipboardItem>;
-        write_to_clipboard(item: ClipboardItem);
         read_from_primary() -> Option<ClipboardItem>;
         write_to_primary(item: ClipboardItem);
         write_credentials(url: &str, username: &str, password: &[u8]) -> Task<anyhow::Result<()>>;
@@ -162,6 +163,17 @@ impl Platform for SmithayPlatform {
         )?;
         self.windows.insert(id, &state);
         Ok(Box::new(OffscreenWindow(state)))
+    }
+
+    fn read_from_clipboard(&self) -> Option<ClipboardItem> {
+        self.copied.borrow().clone()
+    }
+
+    fn write_to_clipboard(&self, item: ClipboardItem) {
+        if let Some(text) = item.text() {
+            self.link.emit(Event::Copied(text));
+        }
+        self.copied.replace(Some(item));
     }
 
     fn set_cursor_style(&self, style: CursorStyle) {

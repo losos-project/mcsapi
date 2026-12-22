@@ -3,7 +3,7 @@
 //! The host owns the display, the Wayland socket, rendering and input. A
 //! desktop shell plugs in through [`Shell`]: it decides where windows go
 //! ([`Shell::placements`]), what keys and title-bar clicks do, and paints
-//! its own wallpaper, decorations and chrome with egui. Windows come from two
+//! its own wallpaper, decorations and chrome on a [`canvas`]. Windows come from two
 //! places:
 //!
 //! - **Wayland clients** (foot, GTK, Qt, ...) connecting to the socket. They
@@ -82,6 +82,7 @@ pub mod a11y;
 mod atspi;
 mod blur;
 mod frames;
+mod gesture;
 #[cfg(feature = "gpui")]
 mod gpui_pictures;
 mod host;
@@ -93,14 +94,18 @@ mod rasterizer;
 mod remote;
 mod renderer;
 mod runtime;
+mod shader;
 mod skydive;
 mod text_input;
+mod window_pictures;
 
 use std::time::Duration;
 
 pub use accesskit;
+pub use gesture::GestureEvent;
 use mcsapi::{Geometry, WindowId};
-pub use mcsapi_ui::{GestureEvent, Theme, egui};
+pub use mcsapi_canvas as canvas;
+use mcsapi_canvas::{Canvas, Painter, Pos2, Rect};
 pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
@@ -117,6 +122,7 @@ pub use skydive::{
 };
 #[cfg(feature = "gpui")]
 pub use smithay_gpui;
+pub use window_pictures::WindowPictures;
 
 /// The sandbox a window's client connected through: the metadata a sandbox
 /// engine attached to the listening socket it opened with
@@ -287,7 +293,7 @@ pub struct IconImage {
     /// Width and height in pixels.
     pub size: u32,
     /// Rows top to bottom, 4 bytes (RGBA, premultiplied alpha) per pixel,
-    /// as `egui::ColorImage::from_rgba_premultiplied` takes them.
+    /// as [`canvas::Image::new`] takes them.
     pub rgba: Vec<u8>,
 }
 
@@ -378,7 +384,8 @@ pub struct KeyInput {
 pub enum KeyRoute {
     /// The shell consumed it (a shortcut).
     Consume,
-    /// The chrome's egui context (for example a search field).
+    /// The chrome, which reads it from [`Shell::key`] (for example for a
+    /// search field). What a key pastes comes as [`canvas::Event::Pasted`].
     Chrome,
     /// The focused window.
     Client,
@@ -438,7 +445,7 @@ pub enum Command {
     /// Perform an accessibility action on an element of the tree, as a
     /// screen reader would. Counts as synthetic input
     /// ([`Shell::input_source`]). Act and [`Command::Input`] run one per
-    /// frame in the order sent, so egui sees each click on the frame the
+    /// frame in the order sent, so each click is seen on the frame the
     /// last one produced.
     Act {
         /// [`a11y::Element::id`].
@@ -556,32 +563,6 @@ pub struct Capture {
     pub rgba: Vec<u8>,
 }
 
-/// The screen with every window drawn and nothing over them (no panels, no
-/// chrome), for the chrome to show what windows hold: an overview's live
-/// thumbnails. See [`Shell::wants_window_pictures`].
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct WindowPictures {
-    /// Drawable with the chrome's painter; this frame's windows are copied
-    /// into it before the chrome is drawn.
-    pub texture: egui::TextureId,
-    /// The screen's size, logical.
-    pub size: egui::Vec2,
-}
-
-impl WindowPictures {
-    /// The texture coordinates of `area` (logical, output-relative), for
-    /// [`egui::Painter::image`].
-    pub fn uv(&self, area: egui::Rect) -> egui::Rect {
-        let u = |x: f32| x / self.size.x;
-        // The copy keeps GL's rows, which run bottom to top.
-        let v = |y: f32| 1.0 - y / self.size.y;
-        egui::Rect::from_min_max(
-            egui::pos2(u(area.min.x), v(area.min.y)),
-            egui::pos2(u(area.max.x), v(area.max.y)),
-        )
-    }
-}
-
 /// A request a client made about its own window.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -659,9 +640,9 @@ pub trait Shell: 'static {
     /// see, asked every tick right after [`Shell::tick`]: a clock's minute
     /// turned, a background thread answered, a window is sliding. The host
     /// draws a frame only when this holds, or input, a client, a
-    /// [`Command`] or a job changed something, or one of its egui contexts
-    /// asked to be drawn again (`egui::Context::request_repaint` and
-    /// `request_repaint_after`, as an animation or an app waiting on a
+    /// [`Command`] or a job changed something, or one of its canvases
+    /// asked to be drawn again ([`Canvas::request_repaint`] and
+    /// [`Canvas::request_repaint_after`], as an animation or an app waiting on a
     /// thread does). Otherwise the screen keeps the last frame and nothing
     /// is drawn: drawing every tick cost a whole frame of GPU (or, on a
     /// software renderer, CPU) work sixty times a second while nothing on
@@ -706,16 +687,11 @@ pub trait Shell: 'static {
     /// A client asked to change its window state.
     fn client_request(&mut self, _window: WindowId, _request: ClientRequest) {}
 
-    /// Colors for what the host draws itself, such as the focus ring.
-    fn theme(&self) -> Theme {
-        Theme::default()
-    }
-
     /// Paints the desktop background.
-    fn paint_background(&mut self, _painter: &egui::Painter, _screen: egui::Rect) {}
+    fn paint_background(&mut self, _painter: &Painter, _screen: Rect) {}
 
     /// Paints one window's decoration, below its content.
-    fn paint_decoration(&mut self, _painter: &egui::Painter, _placement: &Placement) {}
+    fn paint_decoration(&mut self, _painter: &Painter, _placement: &Placement) {}
 
     /// Whether the chrome is about to show what windows hold (an overview's
     /// live thumbnails). Asked before each [`Shell::chrome`]. While it
@@ -732,13 +708,17 @@ pub trait Shell: 'static {
 
     /// The windows of the GPUI app started with [`Compositor::gpui`], as the
     /// frames it last drew. Called every frame, right before the chrome is
-    /// built; paint a picture with [`egui::Painter::image`], and send the
+    /// built; paint a picture with [`Painter::image`], and send the
     /// app pointer and key events through `pictures.handle`.
     #[cfg(feature = "gpui")]
     fn gpui_pictures(&mut self, _pictures: &GpuiPictures) {}
 
     /// Shows the chrome above all windows. `elapsed_ms` counts from start.
-    fn chrome(&mut self, _ui: &mut egui::Ui, _elapsed_ms: u32) {}
+    fn chrome(&mut self, _canvas: &Canvas, _elapsed_ms: u32) {}
+
+    /// Paints what the agent says it is doing beside its cursor, whose tip
+    /// is `at`.
+    fn paint_agent_label(&mut self, _painter: &Painter, _at: Pos2, _label: &str) {}
 
     /// Areas to blur under the chrome this frame, bottom to top. Called right
     /// after [`Shell::chrome`], so it can report panels laid out there.

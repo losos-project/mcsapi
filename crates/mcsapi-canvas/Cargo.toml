@@ -1,0 +1,13 @@
+[package]
+name = "mcsapi-canvas"
+description = "What an mcsapi compositor's chrome is painted on: shapes, pictures, and the pointer over them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# What a screen reader is told of the chrome.
+accesskit.workspace = true
+mcsapi-theme.workspace = true

@@ -39,7 +39,7 @@ pub(crate) fn pressable(
     }
 }
 
-/// shadcn's Button, in the geometry of the egui one: 36 px high with 16 px
+/// shadcn's Button, 36 px high with 16 px
 /// of padding at the default size, whatever the variant.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
@@ -155,7 +155,7 @@ impl RenderOnce for Button {
     }
 }
 
-/// shadcn's Badge: a small pill of text, the same shape as the egui one.
+/// shadcn's Badge: a small pill of text.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Badge {
@@ -206,8 +206,7 @@ impl RenderOnce for Badge {
     }
 }
 
-/// shadcn's Toggle: a button that stays pressed, raised onto the muted fill
-/// like the egui one.
+/// shadcn's Toggle: a button that stays pressed, raised onto the muted fill.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Toggle {

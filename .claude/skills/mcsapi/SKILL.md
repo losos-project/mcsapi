@@ -18,8 +18,8 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 | Path | What it is |
 | --- | --- |
 | `crates/mcsapi` | Core policy: `Desktop`, `Workspace`, `WindowId`, `WorkspaceId`, `Layout` (`Tall`, `Monocle`), `Placement`, `widgets` (GPUI). |
-| `crates/mcsapi-ui` | What apps share whichever toolkit draws them: `controls`, `dialog`, `error`. The `egui` feature adds the shell `Theme` and `gesture` for compositor chrome. |
-| `crates/mcsapi-components` | The few egui widgets compositor chrome still draws with. |
+| `crates/mcsapi-ui` | What apps share whichever toolkit draws them: `controls`, `dialog`, `error`. |
+| `crates/mcsapi-canvas` | What compositor chrome is painted on: shapes, pictures, the pointer over them, the shell `Theme`. No text; that is GPUI's. |
 | `crates/mcsapi-components-gpui` | shadcn/ui-style GPUI components, for every app. |
 | `crates/mcsapi-runtime` | App registration and instance lifecycle; no UI dependency. |
 | `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt) from the `Theme`. |

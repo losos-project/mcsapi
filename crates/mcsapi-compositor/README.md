@@ -3,13 +3,14 @@
 A Smithay Wayland compositor host for mcsapi desktops. It owns the display,
 the Wayland socket, rendering and input; a desktop shell plugs in through the
 `Shell` trait and decides placements, shortcuts, title-bar behavior, and
-paints its wallpaper, decorations and chrome with egui.
+paints its wallpaper, decorations and chrome on a canvas
+([`mcsapi-canvas`](../mcsapi-canvas)).
 
 Windows are Wayland clients connecting to the socket, asked to use server-side
 decorations through xdg-decoration.
 
 Wayland protocols are listed under [Protocols](#protocols). The session runs nested in a window of the current X11 or Wayland session
-(Smithay's winit backend, GLES renderer, egui painted with `egui_glow`), or,
+(Smithay's winit backend, GLES renderer, and a small painter for the canvas), or,
 with the `kms` feature, on the bare seat: every connected display at its
 preferred mode through DRM/KMS and GBM, the first one the output and the
 others showing the same frame scaled to fit, displays plugged in or out
@@ -49,8 +50,8 @@ damage: a highlight under the pointer, a typed letter in the palette, a caret bl
 over a client, or over chrome that does not change under it, costs two
 cursor-sized copies, and a keystroke in a terminal redraws the few cells it
 changed. A blur within reach of the change redraws the whole blur; a window
-that moves or changes size, a texture other than the font atlas gaining
-glyphs, or a paint callback redraws the whole frame. This matters most where
+that moves or changes size, or a picture that is new
+redraws the whole frame. This matters most where
 the CPU draws (Mesa's llvmpipe), which is the bare seat's default.
 `RUST_LOG=mcsapi_compositor::frames=debug` counts the frames that only moved
 the cursor as `cursor_only`, and with `MCSAPI_PASS_TIMES=1` also prints where
@@ -81,13 +82,11 @@ decoration and the client's surfaces are stretched
 from `frame` to `shown`, nothing is laid out again, and the client and input
 stay where `frame` and `client` say. A moving window gets no blur behind it.
 
-Accessibility: the host merges the chrome's egui tree, a node per window and any `Shell::access_subtrees` (title-bar
+Accessibility: the host merges what the chrome named on its canvas, a node per window and any `Shell::access_subtrees` (title-bar
 buttons, nodes an out-of-process program registered) into one AccessKit
 tree with IDs that stay the same while an element exists. With the default
 `atspi` feature it is published over AT-SPI for screen readers, and
-screen-reader actions come back through the same paths as real input. The
-focused widget gets a visible ring (`mcsapi_ui::paint_focus_ring`) after
-keyboard or AT-SPI focus, not after a click.
+screen-reader actions come back through the same paths as real input.
 
 Computer use: `Command::Describe` returns that tree flattened
 (`a11y::Snapshot`), `Command::Capture` reads back a frame, `Command::Act`
@@ -128,8 +127,7 @@ that had the keyboard asked for, or the one a launch puts in
 Input and clipboard: `wl_data_device_manager` (clipboard and drag and drop;
 the compositor keeps a copy of each selection's text, HTML, file lists and
 one picture, and serves it once the client that copied it has gone, and
-the chrome copies and pastes with Ctrl+C, Ctrl+X and
-Ctrl+V like any client),
+the chrome copies and pastes like any client),
 `zwp_primary_selection_device_manager_v1` (middle-click paste),
 `zwp_pointer_gestures_v1`, `zwp_text_input_manager_v3` (see
 `Shell::text_input`), `zwp_relative_pointer_manager_v1` and
@@ -149,7 +147,7 @@ candidate popup is drawn under the field's cursor, above everything but a
 session lock. One input method is connected at a time.
 
 Cursors: `wp_cursor_shape_manager_v1` and cursor surfaces. Named shapes, and
-the shapes egui asks for over the chrome, come from the
+the arrow over the chrome, come from the
 XCursor theme in `XCURSOR_THEME` at `XCURSOR_SIZE`; the compositor paints its
 own arrow when there is no theme.
 
@@ -290,7 +288,7 @@ let compositor = Compositor::new(shell).gpui(|cx| {
 ```
 
 Every frame, before the chrome is built, the shell is handed
-`Shell::gpui_pictures`: each window as an egui texture to paint with
+`Shell::gpui_pictures`: each window as a picture to paint with
 `Painter::image`, and a `Handle` to send the app pointer events, key events,
 resizes and closes. Claim the pointer over the picture with
 `Shell::chrome_wants_pointer`, as for any chrome. The app's frames wake the
@@ -299,8 +297,7 @@ compositor themselves, so a shell whose chrome is only GPUI can return
 
 `cargo run -p mcsapi-compositor --features gpui --example gpui_bar -- foot`
 shows a clickable GPUI bar over a Wayland client. Not done yet: the cursor
-shape the app asks for, and textures for the per-window decoration and
-wallpaper painters (only the chrome's painter has them).
+shape the app asks for.
 
 ## GPUI runtime clients
 
