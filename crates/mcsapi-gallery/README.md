@@ -1,9 +1,8 @@
 # mcsapi-gallery
 
 A live gallery of every widget mcsapi apps can use: the shell widgets in
-`mcsapi::widgets` and every component in `mcsapi-components`, each drawn in its
-variants and states (sizes, disabled, checked, open, ...). The window is drawn
-with GPUI through `mcsapi-components-gpui`. Every control is interactive, and
+`mcsapi::widgets` and every component in `mcsapi-components-gpui`, each drawn in
+its variants and states (sizes, disabled, checked, open, ...). Every control is interactive, and
 the theme select in the header redraws everything under the desktop theme, a
 light theme, or a violet one.
 
@@ -15,9 +14,8 @@ $ cargo run -p mcsapi-gallery --features gpui -- "Alert Dialog"
 
 The window is behind the `gpui` feature so CI and library users do not build
 windowing crates; it needs the same system libraries as `mcsapi`'s `gpui`
-feature and a Wayland session. Without the feature the crate still builds the
-egui `Gallery`, an ordinary `mcsapi_ui::App` that draws the egui versions of
-the same specimens, which the tests render headlessly.
+feature and a Wayland session. Without the feature the crate is only the
+list of specimens.
 
 ![Actions](screenshots/actions.png)
 ![Forms, light theme](screenshots/forms-light.png)
@@ -26,16 +24,11 @@ the same specimens, which the tests render headlessly.
 
 ## Adding a component
 
-1. Write a `fn(&mut Ui, &mut State)` in the matching module under
-   `src/specimens/` that draws the egui component in each variant and state,
-   using `row` for labeled rows and `disabled_row` for the disabled state. Keep
-   any state the demo mutates in that module's `State`.
-2. Add a `Specimen` to the module's `SPECIMENS` slice, listing the public items
-   it shows in `api`.
-3. Add a renderer for the GPUI version to `RENDERERS` in `src/gpui_gallery.rs`,
-   keyed by the specimen's name, using `row` and `rows` the same way.
+1. Add a `Specimen` to the matching module under `src/specimens/`, listing the
+   public items it shows in `api`.
+2. Add its renderer to `RENDERERS` in `src/gpui_gallery.rs`, keyed by the
+   specimen's name. Draw each variant and state, using `row` and `rows` for
+   labeled rows.
 
-`cargo test -p mcsapi-gallery` fails while `mcsapi-components` exports an item
-that no specimen lists, and it renders every specimen under every theme. With
-`--features gpui` it also fails while a specimen has no GPUI renderer or
-`mcsapi-components-gpui` exports an item that no specimen lists.
+`cargo test -p mcsapi-gallery --features gpui` fails while a specimen has no
+renderer or `mcsapi-components-gpui` exports an item that no specimen lists.

@@ -104,8 +104,8 @@ jobs:
           ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
           -- -D warnings
 
-  # The egui toolkit also runs in a browser (derisk's web demo builds the
-  # core apps for wasm32), so it has to keep building without Smithay.
+  # Derisk's web demo builds the core apps for wasm32, so what they share has
+  # to keep building without Smithay.
   wasm:
     name: Toolkit on wasm32
     needs: [changes]
@@ -122,7 +122,7 @@ jobs:
       - name: Clippy
         run: >-
           cargo clippy --locked --target wasm32-unknown-unknown
-          -p mcsapi-ui -p mcsapi-components -p mcsapi-runtime -p mcsapi-theme
+          -p mcsapi-ui -p mcsapi-runtime -p mcsapi-theme
           -- -D warnings
 
   test:

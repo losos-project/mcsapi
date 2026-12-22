@@ -18,8 +18,7 @@
 //!   The host copies the common types of each new selection ([`KEPT`]) as
 //!   soon as it is set, and offers that copy itself once its owner is gone.
 //!   Only an explicit clear (a client setting no selection) empties it.
-//! - **The in-process apps and the chrome take part.** They are egui, which
-//!   learns of copying and pasting from `Copy`, `Cut` and `Paste` events,
+//! - **The chrome takes part.** It is egui, which learns of copying and pasting from `Copy`, `Cut` and `Paste` events,
 //!   not from keys: Ctrl+C, Ctrl+X and Ctrl+V (and Ctrl+Insert, Shift+Delete
 //!   and Shift+Insert) become those events, and a paste reads whoever holds
 //!   the selection, a machine's window included, without blocking the
@@ -40,7 +39,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use mcsapi::WindowId;
 use smithay::{
     input::Seat,
     reexports::{
@@ -88,7 +86,7 @@ const KEPT: &[&str] = &[
     "x-special/gnome-copied-files",
 ];
 
-/// The text types, best first, that a paste into an in-process app reads.
+/// The text types, best first, that a paste into the chrome reads.
 const TEXT: &[&str] = &[
     "text/plain;charset=utf-8",
     "UTF8_STRING",
@@ -127,8 +125,7 @@ impl Drop for SelectionTransferGuard {
     }
 }
 
-/// A selection the host serves itself: what an in-process app or the chrome
-/// copied, or the kept copy of a client's.
+/// A selection the host serves itself: what the chrome copied, or the kept copy of a client's.
 #[derive(Debug, Default)]
 pub struct Clip {
     types: Vec<(String, Arc<[u8]>)>,
@@ -154,7 +151,7 @@ impl Clip {
         self.types.iter().find(|(m, _)| m == mime).map(|(_, b)| b)
     }
 
-    /// The best text it has, for a paste into an in-process app.
+    /// The best text it has, for a paste into the chrome.
     fn as_text(&self) -> Option<String> {
         TEXT.iter()
             .find_map(|mime| self.get(mime))
@@ -166,21 +163,12 @@ impl Clip {
     }
 }
 
-/// Where a paste into the host's own egui goes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum PasteTarget {
-    /// The shell's chrome (the palette, the overview's fields).
-    Chrome,
-    /// An in-process app's window.
-    Window(WindowId),
-}
-
 /// What a transfer thread hands back to the session.
 enum Done {
     /// The copy of the selection set in `generation`.
     Kept { generation: u64, clip: Clip },
-    /// Text for a paste into the host's own egui.
-    Paste { target: PasteTarget, text: String },
+    /// Text for a paste into the chrome.
+    Paste(String),
 }
 
 pub(super) struct Clipboard<S: Shell + 'static> {
@@ -224,12 +212,6 @@ impl<S: Shell + 'static> Clipboard<S> {
 }
 
 impl<S: Shell + 'static> Clipboard<S> {
-    /// Text the host serves itself, for a caller holding other parts of
-    /// the host (an in-process app's window) borrowed.
-    pub(super) fn serve_text(&mut self, dh: &DisplayHandle, seat: &Seat<Host<S>>, text: String) {
-        self.serve(dh, seat, Arc::new(Clip::text(text)));
-    }
-
     fn serve(&mut self, dh: &DisplayHandle, seat: &Seat<Host<S>>, clip: Arc<Clip>) {
         self.generation += 1;
         self.offered.clear();
@@ -240,10 +222,11 @@ impl<S: Shell + 'static> Clipboard<S> {
 }
 
 impl<S: Shell + 'static> Host<S> {
-    /// The host's own selection, which it serves itself: what an in-process
-    /// app or the chrome copied.
+    /// The host's own selection, which it serves itself: what the
+    /// chrome copied.
     pub(super) fn set_clipboard_text(&mut self, text: String) {
-        self.clipboard.serve_text(&self.display, &self.seat, text);
+        self.clipboard
+            .serve(&self.display, &self.seat, Arc::new(Clip::text(text)));
     }
 
     /// A client set the clipboard, or cleared it. Smithay calls this before
@@ -335,7 +318,7 @@ impl<S: Shell + 'static> Host<S> {
                     self.clipboard_owner_check();
                 }
             }
-            Done::Paste { target, text } => self.paste_text(target, text),
+            Done::Paste(text) => self.paste_text(text),
         }
     }
 
@@ -385,13 +368,13 @@ impl<S: Shell + 'static> Host<S> {
 
     /// A paste into the host's own egui: the host's selection at once,
     /// a client's once it has written it.
-    pub(super) fn paste_into(&mut self, target: PasteTarget) {
+    pub(super) fn paste_into_chrome(&mut self) {
         let own = current_data_device_selection_userdata(&self.seat)
             .map(|clip| clip.as_text())
             .or_else(|| self.clipboard.kept.as_ref().map(|clip| clip.as_text()));
         if let Some(own) = own {
             if let Some(text) = own {
-                self.paste_text(target, text);
+                self.paste_text(text);
             }
             return;
         }
@@ -420,7 +403,7 @@ impl<S: Shell + 'static> Host<S> {
                     read_all(vec![(mime, read)], SELECTION_READ_TIMEOUT, MAX_KEPT_BYTES).pop()
                 {
                     let text = String::from_utf8_lossy(&bytes).into_owned();
-                    let _ = done.send(Done::Paste { target, text });
+                    let _ = done.send(Done::Paste(text));
                 }
             });
         if let Err(error) = spawned {
@@ -428,18 +411,12 @@ impl<S: Shell + 'static> Host<S> {
         }
     }
 
-    fn paste_text(&mut self, target: PasteTarget, text: String) {
+    fn paste_text(&mut self, text: String) {
         if text.is_empty() {
             return;
         }
-        let events = match target {
-            PasteTarget::Chrome => Some(&mut self.chrome_events),
-            PasteTarget::Window(window) => self.internal_events(Some(window)),
-        };
-        if let Some(events) = events {
-            events.push(egui::Event::Paste(text));
-            self.dirty = true;
-        }
+        self.chrome_events.push(egui::Event::Paste(text));
+        self.dirty = true;
     }
 }
 

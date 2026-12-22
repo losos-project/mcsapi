@@ -38,7 +38,7 @@ use smithay::{
     },
 };
 
-use super::{ClientState, Content, Host};
+use super::{ClientState, Host};
 use crate::Shell;
 
 pub(super) struct Timing {
@@ -120,10 +120,7 @@ impl<S: Shell + 'static> Host<S> {
         let windows = self
             .windows
             .values()
-            .filter_map(|c| match c {
-                Content::Wayland(w) => w.toplevel(),
-                _ => None,
-            })
+            .filter_map(|w| w.toplevel())
             .chain(self.unmanaged.iter().filter_map(|w| w.toplevel()))
             .chain(self.layers.iter().filter_map(|l| l.window.toplevel()))
             .map(|t| t.wl_surface().clone());
