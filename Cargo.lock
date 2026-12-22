@@ -4238,7 +4238,6 @@ dependencies = [
  "glow",
  "libc",
  "mcsapi",
- "mcsapi-runtime",
  "mcsapi-ui",
  "smithay",
  "smithay-gpui",

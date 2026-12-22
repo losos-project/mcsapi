@@ -8,9 +8,6 @@
 //!
 //! - **Wayland clients** (foot, GTK, Qt, ...) connecting to the socket. They
 //!   are asked to use server-side decorations.
-//! - **In-process apps** registered with [`mcsapi_runtime`] and drawn with
-//!   [`mcsapi_ui::App`], through an [`Apps`] provider. They get the same
-//!   title bars, tiling and focus as Wayland clients.
 //! - **Runtime clients** ([`RuntimeClient`]): programs the compositor starts
 //!   itself on a private connection, usually GPUI apps. Because the
 //!   compositor made the connection, it trusts the [`Role`] it gave them, so
@@ -103,8 +100,7 @@ use std::time::Duration;
 
 pub use accesskit;
 use mcsapi::{Geometry, WindowId};
-pub use mcsapi_runtime::{AppId, InstanceId};
-pub use mcsapi_ui::{App, GestureEvent, Theme, egui};
+pub use mcsapi_ui::{GestureEvent, Theme, egui};
 pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
@@ -392,11 +388,10 @@ pub enum KeyRoute {
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum Command {
-    /// Launch an app: an in-process app if the [`Apps`] provider resolves
-    /// the name, otherwise the program from [`Shell::spawn_argv`] with
+    /// Launch an app: the program from [`Shell::spawn_argv`] with
     /// `WAYLAND_DISPLAY` pointing at this session.
     Launch(String),
-    /// Ask a window to close (in-process apps are stopped).
+    /// Ask a window to close.
     Close(WindowId),
     /// Start a runtime client (see [`RuntimeClient`]).
     Runtime(RuntimeClient),
@@ -545,7 +540,7 @@ pub enum Input {
         mods: Modifiers,
     },
     /// Type text. Characters the keyboard layout has are typed as key
-    /// presses; others reach in-process apps and the chrome directly and
+    /// presses; others reach the chrome directly and
     /// are skipped for Wayland clients.
     Text(String),
 }
@@ -711,7 +706,7 @@ pub trait Shell: 'static {
     /// A client asked to change its window state.
     fn client_request(&mut self, _window: WindowId, _request: ClientRequest) {}
 
-    /// Colors for in-process apps.
+    /// Colors for what the host draws itself, such as the focus ring.
     fn theme(&self) -> Theme {
         Theme::default()
     }
@@ -879,29 +874,9 @@ pub trait Shell: 'static {
     fn skydive_stopped(&mut self, _reason: StopReason) {}
 }
 
-/// In-process apps the compositor can launch, usually backed by an
-/// [`mcsapi_runtime::Runtime`].
-pub trait Apps {
-    /// The app a launch name refers to (an app ID, or a friendly name).
-    fn resolve(&self, name: &str) -> Option<AppId>;
-
-    /// Starts an instance.
-    fn launch(&mut self, app: &AppId) -> Result<InstanceId, mcsapi_runtime::Error>;
-
-    /// Stops an instance.
-    fn stop(&mut self, instance: InstanceId);
-
-    /// A running app.
-    fn app_mut(&mut self, instance: InstanceId) -> Option<&mut dyn App>;
-
-    /// Styles an app's egui context before each frame (visuals, zoom).
-    fn prepare(&mut self, _ctx: &egui::Context, _theme: &Theme) {}
-}
-
 /// Session configuration and entry point.
 pub struct Compositor<S> {
     shell: S,
-    apps: Option<Box<dyn Apps>>,
     size: (i32, i32),
     title: String,
     vrr: bool,
@@ -921,7 +896,6 @@ impl<S: Shell + 'static> Compositor<S> {
     pub fn new(shell: S) -> Self {
         Self {
             shell,
-            apps: None,
             size: (1280, 800),
             title: "mcsapi".into(),
             vrr: false,
@@ -935,12 +909,6 @@ impl<S: Shell + 'static> Compositor<S> {
             skydive_overlay: None,
             skydive_hotkey: None,
         }
-    }
-
-    /// Provides in-process apps.
-    pub fn apps(mut self, apps: impl Apps + 'static) -> Self {
-        self.apps = Some(Box::new(apps));
-        self
     }
 
     /// Window size when nested.

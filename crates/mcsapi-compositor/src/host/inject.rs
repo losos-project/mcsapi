@@ -165,20 +165,13 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// Types a character the keymap lacks into the egui context that would
-    /// receive keys: the chrome if it has keyboard focus, else the focused
-    /// in-process app. Wayland clients only take keys, so they miss it.
+    /// Types a character the keymap lacks into the chrome, if it has keyboard
+    /// focus. Wayland clients only take keys, so they miss it.
     pub(super) fn type_into_egui(&mut self, c: char) {
         let chrome = self.chrome.ctx.egui_wants_keyboard_input()
             || self.chrome.ctx.memory(|m| m.focused()).is_some();
-        let focused = self.shell.focused();
-        let events = if chrome {
-            Some(&mut self.chrome_events)
-        } else {
-            self.internal_events(focused)
-        };
-        if let Some(events) = events {
-            events.push(egui::Event::Text(c.to_string()));
+        if chrome {
+            self.chrome_events.push(egui::Event::Text(c.to_string()));
         }
     }
 }
