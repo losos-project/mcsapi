@@ -18,9 +18,8 @@
 //!   The host copies the common types of each new selection ([`KEPT`]) as
 //!   soon as it is set, and offers that copy itself once its owner is gone.
 //!   Only an explicit clear (a client setting no selection) empties it.
-//! - **The chrome takes part.** It is egui, which learns of copying and pasting from `Copy`, `Cut` and `Paste` events,
-//!   not from keys: Ctrl+C, Ctrl+X and Ctrl+V (and Ctrl+Insert, Shift+Delete
-//!   and Shift+Insert) become those events, and a paste reads whoever holds
+//! - **The chrome takes part.** What its GPUI app copies is served here. Ctrl+V and
+//!   Shift+Insert become a `Pasted` event for it; a paste reads whoever holds
 //!   the selection, a machine's window included, without blocking the
 //!   session.
 //! - **Nothing a client does can stall the session.** Every read and write
@@ -59,7 +58,8 @@ use smithay::{
 use tracing::{debug, warn};
 
 use super::Host;
-use crate::{Shell, egui};
+use crate::{KeyInput, Keysym, Shell};
+use mcsapi_canvas::Event;
 
 pub(super) const MAX_SELECTION_TRANSFERS: usize = 4;
 const SELECTION_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
@@ -366,7 +366,7 @@ impl<S: Shell + 'static> Host<S> {
         )
     }
 
-    /// A paste into the host's own egui: the host's selection at once,
+    /// A paste into the chrome: the host's selection at once,
     /// a client's once it has written it.
     pub(super) fn paste_into_chrome(&mut self) {
         let own = current_data_device_selection_userdata(&self.seat)
@@ -415,39 +415,24 @@ impl<S: Shell + 'static> Host<S> {
         if text.is_empty() {
             return;
         }
-        self.chrome_events.push(egui::Event::Paste(text));
+        self.chrome_events.push(Event::Pasted(text));
         self.dirty = true;
     }
 }
 
-/// What a clipboard key means to egui, which takes copying and pasting as
-/// events of their own rather than keys: Ctrl+C and Ctrl+Insert copy,
-/// Ctrl+X and Shift+Delete cut, Ctrl+V and Shift+Insert paste, as
-/// egui-winit has them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ClipboardKey {
-    Copy,
-    Cut,
-    Paste,
-}
-
-impl ClipboardKey {
-    pub(super) fn of(key: egui::Key, mods: egui::Modifiers) -> Option<Self> {
-        use egui::Key;
-        let ctrl = mods.ctrl && !mods.alt;
-        let shift = mods.shift && !mods.ctrl && !mods.alt;
-        match key {
-            Key::C if ctrl && !mods.shift => Some(Self::Copy),
-            Key::X if ctrl && !mods.shift => Some(Self::Cut),
-            Key::V if ctrl && !mods.shift => Some(Self::Paste),
-            Key::Insert if ctrl && !mods.shift => Some(Self::Copy),
-            Key::Delete if shift => Some(Self::Cut),
-            Key::Insert if shift => Some(Self::Paste),
-            Key::Copy => Some(Self::Copy),
-            Key::Cut => Some(Self::Cut),
-            Key::Paste => Some(Self::Paste),
-            _ => None,
-        }
+impl KeyInput {
+    /// Whether it is the press that pastes: Ctrl+V, Shift+Insert or a key
+    /// of its own.
+    pub(super) fn pastes(&self) -> bool {
+        let mods = self.mods;
+        let (ctrl, shift) = (mods.ctrl && !mods.alt, mods.shift && !mods.alt);
+        self.pressed
+            && match self.sym {
+                Keysym::v | Keysym::V => ctrl && !shift,
+                Keysym::Insert => shift && !ctrl,
+                Keysym::XF86_Paste => true,
+                _ => false,
+            }
     }
 }
 
@@ -736,28 +721,26 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_keys_are_egui_winits() {
-        let ctrl = egui::Modifiers::CTRL;
-        let shift = egui::Modifiers::SHIFT;
-        assert_eq!(
-            ClipboardKey::of(egui::Key::C, ctrl),
-            Some(ClipboardKey::Copy)
-        );
-        assert_eq!(
-            ClipboardKey::of(egui::Key::V, ctrl),
-            Some(ClipboardKey::Paste)
-        );
-        assert_eq!(
-            ClipboardKey::of(egui::Key::Insert, shift),
-            Some(ClipboardKey::Paste)
-        );
-        assert_eq!(
-            ClipboardKey::of(egui::Key::Delete, shift),
-            Some(ClipboardKey::Cut)
-        );
-        // Ctrl+Shift+C stays a key: a terminal's copy, which egui leaves to
-        // the app.
-        assert_eq!(ClipboardKey::of(egui::Key::C, ctrl | shift), None);
-        assert_eq!(ClipboardKey::of(egui::Key::C, egui::Modifiers::NONE), None);
+    fn ctrl_v_and_shift_insert_paste() {
+        let key = |sym, ctrl, shift| KeyInput {
+            sym,
+            text: None,
+            pressed: true,
+            mods: crate::Modifiers {
+                ctrl,
+                shift,
+                ..Default::default()
+            },
+        };
+        assert!(key(Keysym::v, true, false).pastes());
+        assert!(key(Keysym::Insert, false, true).pastes());
+        assert!(!key(Keysym::v, false, false).pastes());
+        // A terminal's own, which it keeps.
+        assert!(!key(Keysym::V, true, true).pastes());
+        let released = KeyInput {
+            pressed: false,
+            ..key(Keysym::v, true, false)
+        };
+        assert!(!released.pastes());
     }
 }

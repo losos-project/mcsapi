@@ -4,8 +4,11 @@
 use std::time::Instant;
 
 use super::{Host, Pass};
-use crate::skydive::{AgentCursorState, KillSwitchAction, StopReason, paint_agent_cursor};
-use crate::{Command, KeyInput, Shell, egui};
+use crate::skydive::{AgentCursorState, KillSwitchAction, StopReason};
+use crate::{Command, KeyInput, Shell};
+#[cfg(feature = "gpui")]
+use mcsapi_canvas::Color32;
+use mcsapi_canvas::{Pos2, Rect};
 
 #[cfg(feature = "gpui")]
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, gpui};
@@ -50,7 +53,7 @@ impl<S: Shell> Host<S> {
         } = command
         {
             self.agent_cursor = AgentCursorState {
-                pos: egui::pos2(x as f32, y as f32),
+                pos: Pos2::new(x as f32, y as f32),
                 clicking,
                 label,
                 active,
@@ -59,13 +62,13 @@ impl<S: Shell> Host<S> {
     }
 
     /// Where the person's own pointer is, whatever the agent does.
-    fn human_pos(&self) -> egui::Pos2 {
-        egui::pos2(self.human_pointer.x as f32, self.human_pointer.y as f32)
+    fn human_pos(&self) -> Pos2 {
+        Pos2::new(self.human_pointer.x as f32, self.human_pointer.y as f32)
     }
 
     /// Where the person's cursor is drawn: `pointer`, except while Skydive
     /// moves that and draws a cursor of its own.
-    pub(super) fn shown_cursor_pos(&self, pointer: egui::Pos2) -> egui::Pos2 {
+    pub(super) fn shown_cursor_pos(&self, pointer: Pos2) -> Pos2 {
         if self.skydive_active {
             self.human_pos()
         } else {
@@ -74,7 +77,7 @@ impl<S: Shell> Host<S> {
     }
 
     /// Hands motion over the overlay's controls to it; `true` if it took it.
-    pub(super) fn skydive_takes_motion(&mut self, pos: egui::Pos2) -> bool {
+    pub(super) fn skydive_takes_motion(&mut self, pos: Pos2) -> bool {
         if !self.skydive_active || self.synthetic {
             return false;
         }
@@ -93,7 +96,7 @@ impl<S: Shell> Host<S> {
     pub(super) fn skydive_takes_button(&mut self, button: u32, pressed: bool) -> bool {
         if !self.skydive_active
             || self.synthetic
-            || !self.skydive_hit_regions.contains(self.egui_pos())
+            || !self.skydive_hit_regions.contains(self.canvas_pos())
         {
             return false;
         }
@@ -145,7 +148,7 @@ impl<S: Shell> Host<S> {
 
     /// The overlay and the agent's cursor, above windows, fullscreen apps
     /// and the chrome; empty while Skydive is off.
-    pub(super) fn paint_skydive(&mut self, screen: egui::Rect, time: f64) -> Pass {
+    pub(super) fn paint_skydive(&mut self, screen: Rect, time: f64) -> Pass {
         let active = self.skydive_active;
         let cursor = self.agent_cursor.clone();
         #[cfg(feature = "gpui")]
@@ -156,17 +159,22 @@ impl<S: Shell> Host<S> {
             .map(gpui::Layer::pictures)
             .map(|p| p.windows)
             .unwrap_or_default();
-        self.paint_only(screen, time, |_, painter| {
+        self.paint_only(screen, time, |shell, painter| {
             if !active {
                 return;
             }
             #[cfg(feature = "gpui")]
             for pic in &windows {
-                let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, pic.size);
-                let uv = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
-                painter.image(pic.texture, rect, uv, egui::Color32::WHITE);
+                let rect = Rect::from_min_size(Pos2::ZERO, pic.size);
+                painter.image(pic.texture, rect, Rect::WHOLE, Color32::WHITE);
             }
-            paint_agent_cursor(painter, &cursor);
+            if !cursor.active {
+                return;
+            }
+            cursor.paint(painter);
+            if let Some(label) = cursor.label.as_deref().filter(|label| !label.is_empty()) {
+                shell.paint_agent_label(painter, cursor.pos, label);
+            }
         })
     }
 }

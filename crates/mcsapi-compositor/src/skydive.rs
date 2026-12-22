@@ -7,7 +7,7 @@ mod hit_regions;
 mod kill_switch;
 
 pub use cursor::AgentCursorState;
-pub(crate) use cursor::paint_agent_cursor;
+pub(crate) use cursor::Arrow;
 pub use hit_regions::HitRegions;
 pub use kill_switch::{DOUBLE_ESC_WINDOW, KillSwitch, KillSwitchAction};
 

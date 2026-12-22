@@ -6,10 +6,11 @@ use std::{
 };
 
 use mcsapi::WindowId;
+use mcsapi_canvas::{Canvas, Painter, Pos2, Rect};
 
 use crate::{
     Blur, Capture, ClientRequest, Command, KeyInput, KeyRoute, OutputTiming, Placement, Press,
-    Shell, TextField, Theme, WindowHint, WindowPictures, WorkspaceInfo, a11y, accesskit, egui,
+    Shell, TextField, WindowHint, WindowPictures, WorkspaceInfo, a11y, accesskit,
 };
 
 /// Calls a shell method through Subsecond's jump table when the `hotpatch`
@@ -155,16 +156,16 @@ impl<S: Shell> Shell for Hot<S> {
         hot!(S::client_request, &mut self.0, window, request)
     }
 
-    fn theme(&self) -> Theme {
-        hot!(S::theme, &self.0)
-    }
-
-    fn paint_background(&mut self, painter: &egui::Painter, screen: egui::Rect) {
+    fn paint_background(&mut self, painter: &Painter, screen: Rect) {
         hot!(S::paint_background, &mut self.0, painter, screen)
     }
 
-    fn paint_decoration(&mut self, painter: &egui::Painter, placement: &Placement) {
+    fn paint_decoration(&mut self, painter: &Painter, placement: &Placement) {
         hot!(S::paint_decoration, &mut self.0, painter, placement)
+    }
+
+    fn paint_agent_label(&mut self, painter: &Painter, at: Pos2, label: &str) {
+        hot!(S::paint_agent_label, &mut self.0, painter, at, label);
     }
 
     fn wants_window_pictures(&self) -> bool {
@@ -175,8 +176,8 @@ impl<S: Shell> Shell for Hot<S> {
         hot!(S::window_pictures, &mut self.0, pictures)
     }
 
-    fn chrome(&mut self, ui: &mut egui::Ui, elapsed_ms: u32) {
-        hot!(S::chrome, &mut self.0, ui, elapsed_ms)
+    fn chrome(&mut self, canvas: &Canvas, elapsed_ms: u32) {
+        hot!(S::chrome, &mut self.0, canvas, elapsed_ms)
     }
 
     fn blur_regions(&self) -> Vec<Blur> {
@@ -277,6 +278,7 @@ pub(crate) fn connect() {}
 mod tests {
     use super::*;
 
+    #[derive(Default)]
     struct TestShell {
         blurs: Vec<Blur>,
         interval: Duration,
@@ -340,15 +342,11 @@ mod tests {
 
     #[test]
     fn forwards_window_pictures() {
-        let mut shell = Hot(TestShell {
-            blurs: Vec::new(),
-            interval: Duration::ZERO,
-            pictures: None,
-        });
+        let mut shell = Hot(TestShell::default());
         assert!(shell.wants_window_pictures());
         let pictures = WindowPictures {
-            texture: egui::TextureId::User(3),
-            size: egui::vec2(1920.0, 1080.0),
+            texture: mcsapi_canvas::TextureId::unique(),
+            size: mcsapi_canvas::Vec2::ZERO,
         };
         shell.window_pictures(Some(pictures));
         assert_eq!(shell.pictures, Some(pictures));

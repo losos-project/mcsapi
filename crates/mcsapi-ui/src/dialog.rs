@@ -1,8 +1,7 @@
 //! What a dialog is, apart from how a toolkit draws it: the window it is
 //! modal to and the actions in its button row. `NativeDialog` in
-//! mcsapi-components (egui) and mcsapi-components-gpui take these, so a
-//! dialog described once, such as an xdg-desktop-portal prompt, reads the
-//! same in either.
+//! mcsapi-components-gpui takes these, so a dialog can be described, as an
+//! xdg-desktop-portal prompt is, by code that draws nothing.
 //!
 //! ```
 //! use mcsapi_ui::dialog::{ActionRole, DialogAction, ParentWindow};

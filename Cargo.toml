@@ -14,16 +14,11 @@ mcsapi = { path = "crates/mcsapi", version = "0.1.0" }
 mcsapi-ui = { path = "crates/mcsapi-ui", version = "0.1.0" }
 mcsapi-theme = { path = "crates/mcsapi-theme", version = "0.1.0" }
 mcsapi-runtime = { path = "crates/mcsapi-runtime", version = "0.1.0" }
-mcsapi-components = { path = "crates/mcsapi-components", version = "0.1.0" }
 mcsapi-components-gpui = { path = "crates/mcsapi-components-gpui", version = "0.1.0" }
 smithay-gpui = { path = "crates/smithay-gpui", version = "0.1.0" }
+mcsapi-canvas = { path = "crates/mcsapi-canvas", version = "0.1.0" }
 mcsapi-compositor = { path = "crates/mcsapi-compositor", version = "0.1.0" }
 mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
-egui = "0.36.2"
-# The system's font list, for egui apps to draw the theme's families
-# (mcsapi-components' `install_fonts`). The same release cosmic-text reads it
-# with under GPUI, so the lockfile holds one copy.
-fontdb = "0.24"
 serde_json = "1"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # Zed's in-tree GPUI, not the crates.io release: Zed's `ui` components
@@ -50,6 +45,7 @@ mcsapi-zed-menu = { path = "crates/mcsapi-zed-menu", version = "0.1.0" }
 mcsapi-zed-theme = { path = "crates/mcsapi-zed-theme", version = "0.1.0" }
 mcsapi-zed-ui = { path = "crates/mcsapi-zed-ui", version = "0.1.0" }
 mcsapi-zed-ui-macros = { path = "crates/mcsapi-zed-ui-macros", version = "0.1.0" }
+accesskit = "0.24.1"
 libc = "0.2"
 # Libraries emit `tracing` events and leave where they go to the binary that
 # links them; binaries install a `tracing-subscriber` writing to stderr.

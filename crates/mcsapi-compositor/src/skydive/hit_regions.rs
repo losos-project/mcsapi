@@ -2,7 +2,7 @@
 
 use mcsapi::Geometry;
 
-use crate::egui;
+use mcsapi_canvas::{Pos2, Rect, Vec2};
 
 /// Interactive rectangles reported by the topmost Skydive overlay.
 ///
@@ -11,13 +11,13 @@ use crate::egui;
 /// pass straight through to underlying windows and shell chrome.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HitRegions {
-    rects: Vec<egui::Rect>,
+    rects: Vec<Rect>,
 }
 
 impl HitRegions {
     /// Creates a new hit-region set from logical rectangles.
     #[must_use]
-    pub fn new(rects: Vec<egui::Rect>) -> Self {
+    pub fn new(rects: Vec<Rect>) -> Self {
         Self { rects }
     }
 
@@ -28,9 +28,9 @@ impl HitRegions {
             .iter()
             .filter(|g| g.size.w > 0 && g.size.h > 0)
             .map(|g| {
-                egui::Rect::from_min_size(
-                    egui::pos2(g.loc.x as f32, g.loc.y as f32),
-                    egui::vec2(g.size.w as f32, g.size.h as f32),
+                Rect::from_min_size(
+                    Pos2::new(g.loc.x as f32, g.loc.y as f32),
+                    Vec2::new(g.size.w as f32, g.size.h as f32),
                 )
             })
             .collect();
@@ -38,7 +38,7 @@ impl HitRegions {
     }
 
     /// Replaces the current interactive rectangles.
-    pub fn set(&mut self, rects: Vec<egui::Rect>) {
+    pub fn set(&mut self, rects: Vec<Rect>) {
         self.rects = rects;
     }
 
@@ -49,13 +49,13 @@ impl HitRegions {
 
     /// Whether `pos` falls inside an interactive overlay rectangle.
     #[must_use]
-    pub fn contains(&self, pos: egui::Pos2) -> bool {
+    pub fn contains(&self, pos: Pos2) -> bool {
         self.rects.iter().any(|rect| rect.contains(pos))
     }
 
     /// The current interactive rectangles.
     #[must_use]
-    pub fn rects(&self) -> &[egui::Rect] {
+    pub fn rects(&self) -> &[Rect] {
         &self.rects
     }
 
@@ -72,18 +72,18 @@ mod tests {
 
     #[test]
     fn hit_regions_route_inside_and_pass_through_outside() {
-        let pill = egui::Rect::from_min_size(egui::pos2(500.0, 20.0), egui::vec2(200.0, 44.0));
-        let stop = egui::Rect::from_min_size(egui::pos2(710.0, 20.0), egui::vec2(80.0, 44.0));
+        let pill = Rect::from_min_size(Pos2::new(500.0, 20.0), Vec2::new(200.0, 44.0));
+        let stop = Rect::from_min_size(Pos2::new(710.0, 20.0), Vec2::new(80.0, 44.0));
         let mut regions = HitRegions::new(vec![pill, stop]);
 
-        assert!(regions.contains(egui::pos2(550.0, 40.0)));
-        assert!(regions.contains(egui::pos2(750.0, 30.0)));
-        assert!(!regions.contains(egui::pos2(100.0, 100.0)));
-        assert!(!regions.contains(egui::pos2(705.0, 40.0)));
+        assert!(regions.contains(Pos2::new(550.0, 40.0)));
+        assert!(regions.contains(Pos2::new(750.0, 30.0)));
+        assert!(!regions.contains(Pos2::new(100.0, 100.0)));
+        assert!(!regions.contains(Pos2::new(705.0, 40.0)));
 
         regions.clear();
         assert!(regions.is_empty());
-        assert!(!regions.contains(egui::pos2(550.0, 40.0)));
+        assert!(!regions.contains(Pos2::new(550.0, 40.0)));
     }
 
     #[test]
@@ -94,7 +94,7 @@ mod tests {
             Geometry::new((0, 0).into(), (50, 0).into()),
         ]);
         assert_eq!(regions.rects().len(), 1);
-        assert!(regions.contains(egui::pos2(50.0, 40.0)));
-        assert!(!regions.contains(egui::pos2(5.0, 5.0)));
+        assert!(regions.contains(Pos2::new(50.0, 40.0)));
+        assert!(!regions.contains(Pos2::new(5.0, 5.0)));
     }
 }
