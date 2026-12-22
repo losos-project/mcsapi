@@ -1,12 +1,5 @@
-use mcsapi_ui::egui::Color32;
-use x2mcsapi::{Style, Theme, Tokens};
-
-fn lime_theme() -> Theme {
-    Theme {
-        accent: Color32::from_rgb(0x12, 0x34, 0x56),
-        ..Theme::default()
-    }
-}
+use mcsapi_theme::Color;
+use x2mcsapi::{Style, Theme};
 
 #[test]
 fn every_target_uses_the_shell_theme() {
@@ -23,21 +16,21 @@ fn every_target_uses_the_shell_theme() {
 
 #[test]
 fn a_theme_change_reaches_every_target() {
-    let style = Style::from_theme(&lime_theme());
-    assert_ne!(style.tokens, Tokens::default());
-    assert!(x2mcsapi::web_css(&style).contains("--x2mcsapi-primary: #123456;"));
-    assert!(x2mcsapi::inject_script(&style).contains("#123456"));
+    let style = Style::from_spec(&Theme::dark().with_accent(Color::rgb(0x12, 0xb4, 0x56)));
+    assert_ne!(style.tokens, Theme::dark().tokens());
+    assert!(x2mcsapi::web_css(&style).contains("--x2mcsapi-primary: #12b456;"));
+    assert!(x2mcsapi::inject_script(&style).contains("#12b456"));
     assert!(
-        x2mcsapi::gtk_css(&style).contains("@define-color accent_bg_color rgba(18, 52, 86, 1);")
+        x2mcsapi::gtk_css(&style).contains("@define-color accent_bg_color rgba(18, 180, 86, 1);")
     );
-    assert!(x2mcsapi::qt_stylesheet(&style).contains("rgba(18, 52, 86, 1)"));
+    assert!(x2mcsapi::qt_stylesheet(&style).contains("rgba(18, 180, 86, 1)"));
 }
 
 #[test]
 fn style_is_read_from_the_components() {
     let style = Style::default();
-    assert_eq!(style.tokens, Tokens::default());
-    // Measured from mcsapi-components' Button, Input and Card.
+    assert_eq!(style.tokens, Theme::dark().tokens());
+    // The sizes mcsapi-components-gpui's button, field and card have.
     let g = style.geometry;
     assert_eq!((g.control_height, g.control_padding_x), (36.0, 16.0));
     assert_eq!((g.small_control_height, g.small_padding_x), (32.0, 12.0));
@@ -45,9 +38,8 @@ fn style_is_read_from_the_components() {
     assert_eq!(g.card_padding, 16.0);
     assert_eq!((g.control_radius, g.card_radius), (6.0, 8.0));
     assert_eq!((g.border_width, g.ring_width), (1.0, 2.0));
-    // egui's embedded Ubuntu-Light and Hack, as installed family names.
-    assert_eq!(style.fonts.proportional[0], "Ubuntu");
-    assert_eq!(style.fonts.weight, 300);
+    assert_eq!(style.fonts.proportional[0], "Inter");
+    assert_eq!(style.fonts.weight, 400);
     assert_eq!(style.fonts.monospace[0], "Hack");
     assert_eq!(style.fonts.body_size, 14.0);
     assert!(style.fonts.proportional.contains(&"Noto Emoji".to_owned()));
@@ -56,9 +48,9 @@ fn style_is_read_from_the_components() {
 
 #[test]
 fn a_token_change_reaches_every_target() {
-    let style = Style::from_tokens(Tokens {
+    let style = Style::from_spec(&Theme {
         radius: 9,
-        ..Tokens::default()
+        ..Theme::dark()
     });
     assert_eq!(style.geometry.card_radius, 11.0);
     assert!(x2mcsapi::web_css(&style).contains("--x2mcsapi-radius: 9px;"));
@@ -76,7 +68,7 @@ fn script_embeds_css_as_a_safe_string() {
         .expect("css literal");
     assert!(line.trim_end().ends_with("\";"));
     assert!(!script.contains("</"));
-    assert!(line.contains(r#"\"Ubuntu\""#));
+    assert!(line.contains(r#"\"Inter\""#));
 }
 
 #[test]

@@ -6,7 +6,7 @@ use gpui::{
 
 use crate::Tokens;
 
-pub use mcsapi_components::AlertVariant;
+pub use mcsapi_ui::controls::AlertVariant;
 
 /// shadcn's Alert: a callout with a title and an optional description.
 #[derive(IntoElement)]

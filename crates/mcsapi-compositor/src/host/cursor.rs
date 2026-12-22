@@ -1,6 +1,6 @@
 //! The pointer's image: what the client under it asked for (a surface of
 //! its own, a named shape through `wp_cursor_shape_manager_v1`, or none),
-//! or over the chrome and in-process apps the shape egui asked for. Named
+//! or over the chrome the shape egui asked for. Named
 //! shapes come from the XCursor theme in `XCURSOR_THEME` at
 //! `XCURSOR_SIZE` (Adwaita-style `default` and 24 when unset), animated
 //! where the theme animates them; without a theme, or for a shape it lacks,
@@ -57,7 +57,7 @@ pub(super) struct Cursors {
     _shape: CursorShapeManagerState,
     /// What the client under the pointer last asked for.
     pub(super) client: CursorImageStatus,
-    /// The shape the chrome or the in-process app under the pointer wants.
+    /// The shape the chrome under the pointer wants.
     pub(super) egui: CursorIcon,
     theme: xcursor::CursorTheme,
     size: u32,

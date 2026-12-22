@@ -1,6 +1,6 @@
 [package]
 name = "mcsapi"
-description = "Simple tiling desktop policy and toolkit selection for Smithay compositors"
+description = "Simple tiling desktop policy for Smithay compositors"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,6 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-egui.workspace = true
 mcsapi-theme.workspace = true
 gpui = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
@@ -16,7 +15,7 @@ miette.workspace = true
 thiserror.workspace = true
 
 # The desktop policy's geometry comes from Smithay, which needs a Unix
-# kernel; a wasm32 build is the toolkit alone (see the crate docs).
+# kernel; a wasm32 build is the theme alone (see the crate docs).
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 smithay.workspace = true
 
