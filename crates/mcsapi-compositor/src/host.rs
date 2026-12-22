@@ -1587,7 +1587,7 @@ impl<S: Shell> Host<S> {
             InputEvent::PointerButton { event } => {
                 self.pointer_button(event.button_code(), event.state(), Event::time_msec(&event));
             }
-            // A touchscreen (a phone, or a laptop's screen) drives the pointer
+            // A touchscreen (a tablet's or a laptop's) drives the pointer
             // with its first finger: down presses the primary button where it
             // lands, motion drags, and up or cancel releases. The chrome, the
             // shell's own hit testing and in-process apps then work by touch

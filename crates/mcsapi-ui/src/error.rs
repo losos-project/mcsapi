@@ -257,9 +257,9 @@ impl<E: std::error::Error> Diagnostic for Plain<E> {}
 /// heading on it.
 ///
 /// Pages are named as the documentation's source files are, without `.md`
-/// (`halium` for `docs/halium.md`), and headings by their anchor, the
-/// heading in lower case with spaces as dashes (`which-devices` for
-/// "## Which devices"): the names the published site and its offline copy
+/// (`users` for `docs/users.md`), and headings by their anchor, the
+/// heading in lower case with spaces as dashes (`switch-user` for
+/// "## Switch user"): the names the published site and its offline copy
 /// both use.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct DocLink {
@@ -453,52 +453,49 @@ mod tests {
 
     #[test]
     fn parses_docs_urls_only() {
-        assert_eq!(DocLink::parse("docs:halium"), Some(DocLink::new("halium")));
+        assert_eq!(DocLink::parse("docs:users"), Some(DocLink::new("users")));
         assert_eq!(
-            DocLink::parse("docs:halium#which-devices"),
-            Some(DocLink::new("halium").section("which-devices"))
+            DocLink::parse("docs:users#switch-user"),
+            Some(DocLink::new("users").section("switch-user"))
         );
-        assert_eq!(DocLink::parse("https://example.org/halium"), None);
+        assert_eq!(DocLink::parse("https://example.org/users"), None);
         assert_eq!(DocLink::parse("docs:../etc/passwd"), None);
         assert_eq!(DocLink::parse("docs:a/b"), None);
         assert_eq!(DocLink::parse("docs:"), None);
-        assert_eq!(DocLink::parse("docs:halium#"), None);
+        assert_eq!(DocLink::parse("docs:users#"), None);
     }
 
     #[test]
     fn online_urls_follow_the_site() {
         let docs = Docs::new(None, Some("https://example.org/site/".into()));
         assert_eq!(
-            docs.url(&DocLink::new("halium").section("which-devices"))
+            docs.url(&DocLink::new("users").section("switch-user"))
                 .as_deref(),
-            Some("https://example.org/site/halium#which-devices")
+            Some("https://example.org/site/users#switch-user")
         );
         assert_eq!(
             docs.url(&DocLink::new("index")).as_deref(),
             Some("https://example.org/site/")
         );
-        assert_eq!(Docs::default().url(&DocLink::new("halium")), None);
+        assert_eq!(Docs::default().url(&DocLink::new("users")), None);
     }
 
     #[test]
     fn offline_copy_comes_first_and_falls_back_to_the_page() {
         let dir = std::env::temp_dir().join(format!("mcsapi-docs-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("sections/halium")).unwrap();
-        std::fs::write(dir.join("sections/halium.html"), "").unwrap();
-        std::fs::write(dir.join("sections/halium/which-devices.html"), "").unwrap();
+        std::fs::create_dir_all(dir.join("sections/users")).unwrap();
+        std::fs::write(dir.join("sections/users.html"), "").unwrap();
+        std::fs::write(dir.join("sections/users/switch-user.html"), "").unwrap();
         let docs = Docs::new(Some(dir.clone()), Some("https://example.org".into()));
 
         let section = docs
-            .url(&DocLink::new("halium").section("which-devices"))
+            .url(&DocLink::new("users").section("switch-user"))
             .unwrap();
         assert!(
-            section.starts_with("file://")
-                && section.ends_with("/sections/halium/which-devices.html")
+            section.starts_with("file://") && section.ends_with("/sections/users/switch-user.html")
         );
-        let gone = docs
-            .url(&DocLink::new("halium").section("renamed"))
-            .unwrap();
-        assert!(gone.ends_with("/sections/halium.html"));
+        let gone = docs.url(&DocLink::new("users").section("renamed")).unwrap();
+        assert!(gone.ends_with("/sections/users.html"));
         // A page the copy does not have yet is read online.
         assert_eq!(
             docs.url(&DocLink::new("newer")).as_deref(),
