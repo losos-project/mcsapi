@@ -8,7 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-accesskit.workspace = true
+# `enumn` names a role of the version GPUI uses in the one used here.
+accesskit = { workspace = true, features = ["enumn"] }
 # Publishes the accessibility tree over AT-SPI (D-Bus) for screen readers.
 accesskit_unix = { version = "0.24.2", optional = true }
 dioxus-devtools = { version = "0.7.10", optional = true }

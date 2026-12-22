@@ -1,6 +1,8 @@
 //! A window the app opened, drawn offscreen.
 
+mod access;
 mod callbacks;
+mod handle;
 mod host;
 mod platform_window;
 mod pointer;
@@ -12,7 +14,7 @@ use std::sync::Arc;
 
 use gpui::{
     Modifiers, Pixels, PlatformAtlas, PlatformDisplay, PlatformInputHandler, Size,
-    WindowBackgroundAppearance,
+    WindowBackgroundAppearance, accesskit::TreeUpdate,
 };
 
 use crate::link::Link;
@@ -21,7 +23,7 @@ use callbacks::Callbacks;
 use pointer::Pointer;
 use surface::Surface;
 
-pub(crate) use platform_window::OffscreenWindow;
+pub(crate) use handle::OffscreenWindow;
 
 /// Size and scale of a window.
 #[derive(Clone, Copy)]
@@ -60,6 +62,8 @@ pub(crate) struct WindowState {
     hovered: Cell<bool>,
     fullscreen: Cell<bool>,
     background: Cell<WindowBackgroundAppearance>,
+    /// What the compositor was last told is in it.
+    described: RefCell<Option<TreeUpdate>>,
 }
 
 impl WindowState {
@@ -92,6 +96,7 @@ impl WindowState {
             hovered: Cell::new(false),
             fullscreen: Cell::new(false),
             background: Cell::new(WindowBackgroundAppearance::Opaque),
+            described: RefCell::default(),
         });
         state.link.emit(Event::Opened {
             window: id,
