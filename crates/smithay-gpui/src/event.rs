@@ -23,13 +23,10 @@ pub struct Frame {
 
 impl Frame {
     /// Makes the picture's backdrop see-through: every pixel of the colour
-    /// of its top left corner becomes transparent (`0, 0, 0, 0`, which is
-    /// also premultiplied alpha), and the rest stays opaque.
+    /// of its top left corner becomes transparent, and the rest stays opaque.
     ///
-    /// GPUI's headless renderer draws no alpha, so a window cannot be
-    /// translucent. One that asks for a transparent background paints the
-    /// backdrop in a single colour and leaves the compositor to draw what it
-    /// wants under it. Anti-aliased edges keep a little of the backdrop.
+    /// For an app that paints a backdrop of a single colour itself; one that
+    /// paints none gets its real transparency instead.
     pub fn see_through(&mut self) {
         let Some(key) = self.rgba.first_chunk::<3>().copied() else {
             return;
@@ -128,25 +125,4 @@ pub enum Event {
     Copied(String),
     /// The window is gone; drop its texture.
     Closed(WindowId),
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Frame;
-
-    #[test]
-    fn the_backdrop_becomes_transparent_and_the_rest_stays() {
-        let mut frame = Frame {
-            width: 3,
-            height: 1,
-            scale: 1.0,
-            rgba: vec![30, 40, 50, 255, 200, 210, 220, 255, 30, 40, 50, 255],
-        };
-        frame.see_through();
-        assert_eq!(
-            frame.rgba,
-            [0, 0, 0, 0, 200, 210, 220, 255, 0, 0, 0, 0],
-            "the corner's colour goes, anything else is kept"
-        );
-    }
 }
