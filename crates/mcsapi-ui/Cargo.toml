@@ -8,21 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-egui = { workspace = true, optional = true }
 mcsapi-theme.workspace = true
 miette.workspace = true
 
 [dev-dependencies]
 thiserror.workspace = true
-
-[features]
-# What chrome drawn with egui needs on top.
-egui = ["dep:egui"]
-
-[[test]]
-name = "click"
-required-features = ["egui"]
-
-[[test]]
-name = "gesture"
-required-features = ["egui"]

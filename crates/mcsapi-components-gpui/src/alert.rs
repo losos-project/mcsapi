@@ -1,4 +1,4 @@
-//! shadcn's Alert, in the geometry of the egui one.
+//! shadcn's Alert.
 
 use gpui::{
     App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,

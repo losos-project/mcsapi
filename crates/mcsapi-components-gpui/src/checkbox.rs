@@ -1,4 +1,4 @@
-//! shadcn's Checkbox, in the geometry of the egui one.
+//! shadcn's Checkbox, in a row as high as a line of text.
 
 use std::rc::Rc;
 
@@ -61,7 +61,7 @@ impl RenderOnce for Checkbox {
                 handler(&!checked, window, cx);
             }) as Handler<ClickEvent>
         });
-        // The box is 16 px, as egui draws it, and the row 17 px high.
+        // The box is 16 px and the row 17 px high.
         let control = div()
             .flex()
             .items_center()

@@ -9,7 +9,8 @@ use smithay::{
 use tracing::warn;
 
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host};
-use crate::{Input, Modifiers, MouseButton, Shell, egui};
+use crate::{Input, KeyInput, Modifiers, MouseButton, Shell};
+use mcsapi_canvas::Pos2;
 
 impl<S: Shell> Host<S> {
     /// Feeds injected input through the same paths as the seat's.
@@ -24,7 +25,7 @@ impl<S: Shell> Host<S> {
         match input {
             Input::Move { x, y } => {
                 if self.skydive_active {
-                    self.agent_cursor.move_to(egui::pos2(x as f32, y as f32));
+                    self.agent_cursor.move_to(Pos2::new(x as f32, y as f32));
                 }
                 self.move_pointer(x, y, time);
             }
@@ -41,7 +42,7 @@ impl<S: Shell> Host<S> {
             }
             Input::Click { x, y, button } => {
                 if self.skydive_active {
-                    self.agent_cursor.move_to(egui::pos2(x as f32, y as f32));
+                    self.agent_cursor.move_to(Pos2::new(x as f32, y as f32));
                     self.agent_cursor.set_clicking(true);
                 }
                 self.move_pointer(x, y, time);
@@ -72,7 +73,7 @@ impl<S: Shell> Host<S> {
                         c => Keysym::from_char(c),
                     };
                     if !self.press_key(sym, Modifiers::default(), time) {
-                        self.type_into_egui(c);
+                        self.type_into_shell(c);
                     }
                 }
             }
@@ -165,13 +166,19 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// Types a character the keymap lacks into the chrome, if it has keyboard
-    /// focus. Wayland clients only take keys, so they miss it.
-    pub(super) fn type_into_egui(&mut self, c: char) {
-        let chrome = self.chrome.ctx.egui_wants_keyboard_input()
-            || self.chrome.ctx.memory(|m| m.focused()).is_some();
-        if chrome {
-            self.chrome_events.push(egui::Event::Text(c.to_string()));
+    /// Offers a character the keymap lacks to the shell, which may have a
+    /// field for it. Wayland clients only take keys, so they miss it.
+    pub(super) fn type_into_shell(&mut self, c: char) {
+        if self.lock.locked {
+            return;
+        }
+        for pressed in [true, false] {
+            let _ = self.shell.key(&KeyInput {
+                sym: Keysym::from_char(c),
+                text: Some(c),
+                pressed,
+                mods: Modifiers::default(),
+            });
         }
     }
 }

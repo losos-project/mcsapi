@@ -45,7 +45,7 @@ use std::time::Duration;
 use tracing::warn;
 
 use super::{Host, Layer, Route, effects, security::unsandboxed};
-use crate::{Blur, Reserved, Role, Shell, egui};
+use crate::{Blur, Reserved, Role, Shell};
 
 pub(super) struct LayerShell {
     state: WlrLayerShellState,
@@ -109,14 +109,14 @@ impl<S: Shell + 'static> Host<S> {
         if self.lock.locked {
             return true;
         }
-        let popup = || egui::Popup::is_any_open(&self.chrome.ctx);
+        let floats = self.chrome.wants_pointer(self.canvas_pos());
         match self.layer_hit() {
             Some(Hit::InputPopup) => true,
             Some(Hit::Runtime(layer)) if layer.role == Role::Overlay => true,
             Some(Hit::Wlr(_, WlrLayer::Overlay)) => true,
-            Some(Hit::Runtime(_) | Hit::Wlr(_, WlrLayer::Top)) => !popup(),
-            // Under the windows: only where there is none and the shell
-            // leaves the pointer alone.
+            // Under what floats over the chrome, as a menu does.
+            Some(Hit::Runtime(_) | Hit::Wlr(_, WlrLayer::Top)) => !floats,
+            // Under the windows: where neither one nor the chrome is.
             Some(Hit::Wlr(..)) => {
                 self.space.element_under(self.pointer).is_none() && !self.chrome_wants_pointer()
             }

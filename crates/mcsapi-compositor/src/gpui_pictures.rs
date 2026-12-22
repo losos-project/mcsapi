@@ -1,6 +1,6 @@
 //! GPUI windows as pictures for the shell's chrome.
 
-use crate::egui;
+use mcsapi_canvas::{TextureId, Vec2};
 
 /// A window of the GPUI app, as the last frame the app drew.
 #[derive(Clone, Debug, PartialEq)]
@@ -10,11 +10,11 @@ pub struct GpuiPicture {
     /// What the app calls the window, which tells its windows apart. Empty
     /// when it named none.
     pub title: String,
-    /// Paints the picture with [`egui::Painter::image`] and the full uv
+    /// Paints the picture with [`Painter::image`](mcsapi_canvas::Painter::image) and the full uv
     /// rectangle.
-    pub texture: egui::TextureId,
+    pub texture: TextureId,
     /// The window's size in logical pixels.
-    pub size: egui::Vec2,
+    pub size: Vec2,
     /// Set when the window hangs from another, like a menu under a button:
     /// the shell paints it at its parent's position plus the offset.
     pub popup: Option<smithay_gpui::Popup>,

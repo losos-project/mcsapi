@@ -23,7 +23,8 @@ use std::{collections::BTreeMap, time::Duration};
 use mcsapi::{Desktop, Geometry, WindowId, WorkspaceId};
 use mcsapi_compositor::{
     Blur, Command, Compositor, Hot, KeyInput, KeyRoute, Keysym, OutputTiming, Placement, Shell,
-    Theme, WindowHint, WorkspaceInfo, egui,
+    WindowHint, WorkspaceInfo,
+    canvas::{Canvas, Order, Painter, Pos2, Rect, Stroke, StrokeKind, Theme, Vec2},
 };
 
 const TITLE_BAR: i32 = 26;
@@ -201,72 +202,50 @@ impl Shell for Tiling {
         KeyRoute::Consume
     }
 
-    fn theme(&self) -> Theme {
-        self.theme
+    fn paint_background(&mut self, painter: &Painter, screen: Rect) {
+        painter.rect_filled(screen, 0.0, self.theme.background);
     }
 
-    fn paint_background(&mut self, painter: &egui::Painter, screen: egui::Rect) {
-        painter.rect_filled(screen, 0, self.theme.background);
-    }
-
-    fn paint_decoration(&mut self, painter: &egui::Painter, p: &Placement) {
+    fn paint_decoration(&mut self, painter: &Painter, p: &Placement) {
         let g = p.frame;
-        let frame = egui::Rect::from_min_size(
-            egui::pos2(g.loc.x as f32, g.loc.y as f32),
-            egui::vec2(g.size.w as f32, g.size.h as f32),
+        let frame = Rect::from_min_size(
+            Pos2::new(g.loc.x as f32, g.loc.y as f32),
+            Vec2::new(g.size.w as f32, g.size.h as f32),
         );
-        let bar = egui::Rect::from_min_size(frame.min, egui::vec2(frame.width(), TITLE_BAR as f32));
+        let bar = Rect::from_min_size(frame.min, Vec2::new(frame.width(), TITLE_BAR as f32));
         let accent = if p.focused {
             self.theme.accent
         } else {
             self.theme.border
         };
-        painter.rect_filled(bar, 6, self.theme.surface);
-        painter.rect_stroke(
-            frame,
-            6,
-            egui::Stroke::new(1.0, accent),
-            egui::StrokeKind::Inside,
-        );
-        painter.text(
-            bar.center(),
-            egui::Align2::CENTER_CENTER,
-            self.titles.get(&p.window).map_or("", String::as_str),
-            egui::FontId::proportional(13.0),
-            self.theme.foreground,
-        );
+        painter.rect_filled(bar, 6.0, self.theme.surface);
+        painter.rect_stroke(frame, 6.0, Stroke::new(1.0, accent), StrokeKind::Inside);
     }
 
-    fn chrome(&mut self, ui: &mut egui::Ui, _elapsed_ms: u32) {
+    fn chrome(&mut self, canvas: &Canvas, _elapsed_ms: u32) {
         let g = self.dock();
-        let dock = egui::Rect::from_min_size(
-            egui::pos2(g.loc.x as f32, g.loc.y as f32),
-            egui::vec2(g.size.w as f32, g.size.h as f32),
+        let dock = Rect::from_min_size(
+            Pos2::new(g.loc.x as f32, g.loc.y as f32),
+            Vec2::new(g.size.w as f32, g.size.h as f32),
         );
         // A translucent fill over the blurred backdrop.
-        let painter = ui.painter();
-        painter.rect_filled(dock, 16, self.theme.surface.gamma_multiply(0.55));
+        let painter = canvas.painter(Order::Background);
+        painter.rect_filled(dock, 16.0, self.theme.surface.gamma_multiply(0.55));
         painter.rect_stroke(
             dock,
-            16,
-            egui::Stroke::new(1.0, self.theme.border),
-            egui::StrokeKind::Inside,
+            16.0,
+            Stroke::new(1.0, self.theme.border),
+            StrokeKind::Inside,
         );
-        painter.text(
-            dock.center(),
-            egui::Align2::CENTER_CENTER,
-            format!(
-                "blur {} · {}",
-                if self.blur { "on" } else { "off" },
-                if self.low_power {
-                    "low power, ≤30 fps"
-                } else {
-                    "full frame rate"
-                }
-            ),
-            egui::FontId::proportional(15.0),
-            self.theme.foreground,
-        );
+        // Text is GPUI's (see the `gpui_bar` example), so a lamp each for the
+        // blur and for full speed.
+        for (at, on) in [(-20.0, self.blur), (20.0, !self.low_power)] {
+            let lamp = dock.center() + Vec2::new(at, 0.0);
+            if on {
+                painter.circle_filled(lamp, 8.0, self.theme.accent);
+            }
+            painter.circle_stroke(lamp, 8.0, Stroke::new(1.0, self.theme.foreground));
+        }
     }
 
     fn blur_regions(&self) -> Vec<Blur> {

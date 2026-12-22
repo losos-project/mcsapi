@@ -5,7 +5,7 @@
 //! [`Fonts`], [`Icons`] and a corner radius. Everything that draws reads it,
 //! whatever toolkit it uses:
 //!
-//! - egui and GPUI components derive their colors from [`Theme::tokens`],
+//! - GPUI components derive their colors from [`Theme::tokens`],
 //!   shadcn/ui-style roles such as `primary` and `muted`;
 //! - `x2mcsapi` turns it into CSS, GTK and Qt style sheets;
 //! - [`export`] turns it into what other consumers already read: the
@@ -101,8 +101,7 @@ pub struct Palette {
 /// Font families and sizes. Sizes are logical pixels.
 ///
 /// Families are names of installed fonts, which GPUI, GTK, Qt and web content
-/// resolve through fontconfig. egui draws with the fonts embedded in it unless
-/// the app installs the families with mcsapi-components' `install_fonts`.
+/// resolve through fontconfig.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fonts {
     /// Family for interface text.
@@ -122,7 +121,7 @@ pub struct Fonts {
 impl Default for Fonts {
     /// The LosOS web interface's letters: Inter at its regular weight, which
     /// that interface's screenshots and the machines it is tested on draw
-    /// its system font stack with. The monospace family stays egui's Hack,
+    /// its system font stack with. The monospace family is Hack,
     /// which the desktop's terminal draws in its Nerd Font build.
     fn default() -> Self {
         Self {

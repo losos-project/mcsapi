@@ -1,12 +1,12 @@
 //! One accessibility tree for the whole desktop.
 //!
-//! egui builds an [AccessKit](accesskit) tree for the chrome. Wayland clients publish their own trees
-//! on the AT-SPI bus, and the shell can add nodes egui never sees, such as
+//! The chrome names what is on its canvas in an [AccessKit](accesskit) tree for the chrome. Wayland clients publish their own trees
+//! on the AT-SPI bus, and the shell can add nodes the canvas never sees, such as
 //! the buttons it paints on title bars or a subtree an out-of-process
 //! program registered ([`Shell::access_subtrees`](crate::Shell::access_subtrees)).
 //!
 //! The host's `Merger` joins them under one root, one node per window, with node IDs
-//! of its own: egui IDs are hashes that two contexts could share, and an
+//! of its own: a name on the canvas is a hash that two trees could share, and an
 //! agent needs an ID that stays put while the element exists. The merged
 //! tree goes to screen readers over AT-SPI (feature `atspi`) and, flattened
 //! into a [`Snapshot`], to the shell for agents.
@@ -368,7 +368,7 @@ impl Merger {
 
 fn tree_root(update: &TreeUpdate) -> NodeId {
     update.tree.as_ref().map_or(
-        // egui always sends the tree; fall back to its first node.
+        // The canvas always sends the tree; fall back to its first node.
         update.nodes.first().map_or(NodeId(0), |(id, _)| *id),
         |t| t.root,
     )
@@ -497,7 +497,7 @@ const ACTIONS: [Action; 10] = [
 mod tests {
     use super::*;
 
-    fn egui_like(root: u64, nodes: &[(u64, Role, &str, &[u64])], focus: u64) -> TreeUpdate {
+    fn chrome_like(root: u64, nodes: &[(u64, Role, &str, &[u64])], focus: u64) -> TreeUpdate {
         TreeUpdate {
             nodes: nodes
                 .iter()
@@ -532,7 +532,7 @@ mod tests {
 
     #[test]
     fn chrome_widgets_get_stable_ids_and_the_focus() {
-        let chrome = egui_like(
+        let chrome = chrome_like(
             1,
             &[
                 (1, Role::GenericContainer, "", &[7]),
@@ -561,7 +561,7 @@ mod tests {
 
     #[test]
     fn unnamed_containers_are_flattened_and_windows_listed_topmost_first() {
-        let chrome = egui_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
+        let chrome = chrome_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
         let mut merger = Merger::new("desktop");
         let windows = [window(1, "Bottom", false), window(2, "Top", false)];
         let update = merger.build(Some(&chrome), &windows, &[]);
@@ -648,7 +648,7 @@ mod tests {
 
     #[test]
     fn vanished_nodes_are_forgotten_and_cycles_do_not_hang() {
-        let looped = egui_like(
+        let looped = chrome_like(
             1,
             &[
                 (1, Role::GenericContainer, "", &[2]),
@@ -659,7 +659,7 @@ mod tests {
         let mut merger = Merger::new("desktop");
         let update = merger.build(Some(&looped), &[], &[]);
         assert_eq!(snapshot(&merger, &update).elements.len(), 2);
-        let empty = egui_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
+        let empty = chrome_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
         merger.build(Some(&empty), &[], &[]);
         assert_eq!(merger.ids.len(), 1, "only the root is left");
     }
