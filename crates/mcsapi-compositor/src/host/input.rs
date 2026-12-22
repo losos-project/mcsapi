@@ -16,7 +16,7 @@
 //!   [`Shell::idle_inhibited`].
 //! - `zwp_tablet_manager_v2`: pens and their tablets on the bare seat
 //!   (libinput). Over a client's surface a pen speaks the tablet protocol;
-//!   over the chrome it moves and clicks like the pointer, since egui knows no pens.
+//!   over the chrome it moves and clicks like the pointer, since the canvas knows no pens.
 
 use smithay::{
     backend::input::{

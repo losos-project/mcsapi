@@ -11,7 +11,7 @@ use std::{
         unix::{net::UnixStream, process::CommandExt},
     },
     process::{Child, Command as Process},
-    sync::{Arc, Mutex},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -30,12 +30,16 @@ mod input_method;
 mod layer_shell;
 mod lock;
 mod output_config;
+mod paint;
+mod pass;
 mod pictures;
 mod popups;
 mod readback;
+mod repaint;
 mod responding;
 mod security;
 mod skydive;
+mod textures;
 mod timing;
 #[cfg(feature = "kms")]
 pub(crate) use timing::refresh;
@@ -69,7 +73,7 @@ use smithay::{
     desktop::{PopupKind, PopupManager, Space, Window, utils::send_frames_surface_tree},
     input::{
         Seat, SeatHandler, SeatState,
-        keyboard::{FilterResult, Keysym, KeysymHandle, ModifiersState, XkbConfig},
+        keyboard::{FilterResult, KeysymHandle, ModifiersState, XkbConfig},
         pointer::{self, AxisFrame, ButtonEvent, CursorImageStatus, MotionEvent},
     },
     output::{Mode as OutputMode, Output, PhysicalProperties, Subpixel},
@@ -138,13 +142,15 @@ use smithay::{
 use self::input::TabletInput;
 use self::pictures::{Pictures, copy_windows};
 use crate::frames::FrameStats;
-use crate::skydive::{AgentCursorState, CaptureRequest, HitRegions, KillSwitch};
+use crate::skydive::{AgentCursorState, Arrow, CaptureRequest, HitRegions, KillSwitch};
 use crate::{
     AfterExit, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Job, KeyInput,
     KeyRoute, Modifiers, Motion, OutputTiming, Placement, Press, Reserved, Role, RuntimeClient,
-    Shell, WindowPictures, a11y, accesskit, blur, egui, text_input::TextInputs,
+    Shell, WindowPictures, a11y, accesskit, blur, text_input::TextInputs,
 };
-use mcsapi_ui::gesture::EguiBridge;
+use mcsapi_canvas::{Button, Canvas, Color32, Event as Happened, Id as Name, Input as Told};
+use mcsapi_canvas::{Order, Painter, Pos2, Rect, TextureChange, Vec2};
+use pass::{Fingerprint, FrameHasher, Pass};
 use readback::FrameCaptures;
 use smithay::wayland::shell::wlr_layer::Layer as WlrLayer;
 use tracing::warn;
@@ -154,66 +160,6 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
 const BTN_MIDDLE: u32 = 0x112;
-/// An egui context plus its GL painter (created once GL is available).
-struct Egui {
-    ctx: egui::Context,
-    painter: Option<egui_glow::Painter>,
-}
-
-impl Egui {
-    /// A context whose requests to be drawn again go to `repaint`.
-    fn new(repaint: &Repaint) -> Self {
-        let ctx = egui::Context::default();
-        repaint.watch(&ctx);
-        Self { ctx, painter: None }
-    }
-
-    /// A context that also builds an AccessKit tree each frame.
-    fn accessible(repaint: &Repaint) -> Self {
-        let egui = Self::new(repaint);
-        egui.ctx.enable_accesskit();
-        egui
-    }
-}
-
-/// When the soonest of the host's egui contexts wants to be drawn again.
-/// egui asks from inside a pass, for an animation's next step or a
-/// tooltip's delay, and from other threads, as an app does when work it
-/// waited on finishes; each context's repaint callback brings both here.
-#[derive(Clone, Default)]
-struct Repaint(Arc<Mutex<Option<Instant>>>);
-
-impl Repaint {
-    fn watch(&self, ctx: &egui::Context) {
-        let due = self.0.clone();
-        ctx.set_request_repaint_callback(move |info| {
-            // `Duration::MAX` and its like mean never.
-            let Some(at) = Instant::now().checked_add(info.delay) else {
-                return;
-            };
-            let mut due = due.lock().unwrap_or_else(|e| e.into_inner());
-            *due = Some(due.map_or(at, |d| d.min(at)));
-        });
-    }
-
-    /// Whether a context wants drawing by `by`; if so the request is spent.
-    /// One further off stays for its own tick.
-    fn take_due(&self, by: Instant) -> bool {
-        let mut due = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let ready = due.is_some_and(|at| at <= by);
-        if ready {
-            *due = None;
-        }
-        ready
-    }
-}
-
-/// Tessellated egui output with the texture updates it needs.
-struct Pass {
-    primitives: Vec<egui::ClippedPrimitive>,
-    textures: egui::TexturesDelta,
-}
-
 /// A running [`RuntimeClient`].
 struct RuntimeChild {
     client: RuntimeClient,
@@ -354,13 +300,19 @@ pub(crate) struct Host<S: Shell> {
     unmanaged: Vec<Window>,
     keyboard_focus: Option<WindowId>,
 
-    chrome: Egui,
-    decorations: Egui,
-    /// Shared by every egui context's repaint callback.
-    repaint: Repaint,
+    /// What the shell shows over all windows.
+    chrome: Canvas,
+    /// What is under them, and the cursors.
+    decorations: Canvas,
+    /// Draws both, once GL is available.
+    painter: Option<paint::Painter>,
+    /// What to do with pictures before the next frame is drawn.
+    textures: Vec<TextureChange>,
+    /// Where both canvases ask for a frame.
+    repaint: repaint::Repaint,
     /// Something on screen may have changed since the last frame: input
     /// arrived, a client sent a request, a job or command ran. A tick draws
-    /// only when this holds, egui asked for a frame, or the shell needs one
+    /// only when this holds, a canvas asked for a frame, or the shell needs one
     /// ([`Shell::needs_frame`]).
     dirty: bool,
     /// The pointer moved since the last frame. Unlike [`Host::dirty`] it
@@ -375,9 +327,7 @@ pub(crate) struct Host<S: Shell> {
     requested: bool,
     /// Each surface as the scene last drew it, to tell what changed since.
     seen: HashMap<Id, Seen>,
-    chrome_events: Vec<egui::Event>,
-    /// When the chrome's queued presses and releases happened.
-    chrome_clicks: mcsapi_ui::ClickTiming,
+    chrome_events: Vec<Happened>,
     /// The chrome's accessibility tree from its last frame.
     chrome_access: Option<accesskit::TreeUpdate>,
     merger: a11y::Merger,
@@ -385,8 +335,7 @@ pub(crate) struct Host<S: Shell> {
     atspi: Option<crate::atspi::Bridge>,
     /// Pending frame capture requests waiting for the next frame.
     captures: Vec<CaptureRequest>,
-    /// Agent commands, carried out one per frame: egui sees only one click
-    /// per frame, and a tree or capture taken right after input should show
+    /// Agent commands, carried out one per frame: a tree or capture taken right after input should show
     /// its result.
     agent_queue: VecDeque<Command>,
     /// Frames to wait after injected input before reading the tree or the
@@ -403,9 +352,7 @@ pub(crate) struct Host<S: Shell> {
     /// A content press was cut off by [`Host::cancel_pointer_route`]; its
     /// releases still go to Smithay so its pressed-button state clears.
     cancelled_press: bool,
-    egui_mods: egui::Modifiers,
     gesture: Option<GestureRoute>,
-    gesture_bridge: EguiBridge,
     /// The touch point driving the pointer, from its down to its up.
     touch: Option<TouchSlot>,
     /// Keys whose press the shell consumed; their release is consumed too.
@@ -668,7 +615,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     };
 
     let primary_selection_state = PrimarySelectionState::new::<Host<S>>(&dh);
-    let repaint = Repaint::default();
+    let repaint = repaint::Repaint::default();
     let mut host = Host {
         start: Instant::now(),
         display: dh.clone(),
@@ -757,15 +704,16 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         windows: HashMap::new(),
         unmanaged: Vec::new(),
         keyboard_focus: None,
-        chrome: Egui::accessible(&repaint),
-        decorations: Egui::new(&repaint),
+        chrome: repaint.canvas(),
+        decorations: repaint.canvas(),
+        painter: None,
+        textures: Vec::new(),
         repaint,
         dirty: true,
         moved: false,
         requested: false,
         seen: HashMap::new(),
         chrome_events: Vec::new(),
-        chrome_clicks: Default::default(),
         chrome_access: None,
         merger,
         #[cfg(feature = "atspi")]
@@ -779,9 +727,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         route: None,
         buttons: 0,
         cancelled_press: false,
-        egui_mods: egui::Modifiers::default(),
         gesture: None,
-        gesture_bridge: EguiBridge::default(),
         touch: None,
         consumed_keys: HashSet::new(),
         children: Vec::new(),
@@ -1377,14 +1323,13 @@ impl<S: Shell> Host<S> {
         (self.pointer.x as i32, self.pointer.y as i32)
     }
 
-    fn egui_pos(&self) -> egui::Pos2 {
-        egui::pos2(self.pointer.x as f32, self.pointer.y as f32)
+    fn canvas_pos(&self) -> Pos2 {
+        Pos2::new(self.pointer.x as f32, self.pointer.y as f32)
     }
 
     fn chrome_wants_pointer(&self) -> bool {
         self.shell.chrome_wants_pointer(self.point())
-            || self.chrome.ctx.egui_wants_pointer_input()
-            || egui::Popup::is_any_open(&self.chrome.ctx)
+            || self.chrome.wants_pointer(self.canvas_pos())
     }
 
     /// The topmost window whose content is under the pointer.
@@ -1509,7 +1454,7 @@ impl<S: Shell> Host<S> {
             ),
             InputEvent::GestureSwipeUpdate { event } => self.gesture(
                 GestureEvent::SwipeUpdate {
-                    delta: egui::vec2(event.delta_x() as f32, event.delta_y() as f32),
+                    delta: Vec2::new(event.delta_x() as f32, event.delta_y() as f32),
                 },
                 Event::time_msec(&event),
             ),
@@ -1527,7 +1472,7 @@ impl<S: Shell> Host<S> {
             ),
             InputEvent::GesturePinchUpdate { event } => self.gesture(
                 GestureEvent::PinchUpdate {
-                    delta: egui::vec2(event.delta_x() as f32, event.delta_y() as f32),
+                    delta: Vec2::new(event.delta_x() as f32, event.delta_y() as f32),
                     scale: event.scale() as f32,
                     rotation: (event.rotation() as f32).to_radians(),
                 },
@@ -1686,40 +1631,11 @@ impl<S: Shell> Host<S> {
             }
             Source::Chrome(node) => node,
         };
-        let request = |action, data| {
-            egui::Event::AccessKitActionRequest(accesskit::ActionRequest {
-                action,
-                target_tree: accesskit::TreeId::ROOT,
-                target_node: target,
-                data,
-            })
-        };
-        let events = if action == accesskit::Action::SetValue {
-            // Focus the field, select everything in it and type over it;
-            // egui applies the focus before the field reads the keys.
-            let select_all = egui::Modifiers::COMMAND;
-            vec![
-                request(accesskit::Action::Focus, None),
-                egui::Event::Key {
-                    key: egui::Key::A,
-                    physical_key: Some(egui::Key::A),
-                    pressed: true,
-                    repeat: false,
-                    modifiers: select_all,
-                },
-                egui::Event::Key {
-                    key: egui::Key::A,
-                    physical_key: Some(egui::Key::A),
-                    pressed: false,
-                    repeat: false,
-                    modifiers: select_all,
-                },
-                egui::Event::Text(value.unwrap_or_default()),
-            ]
-        } else {
-            vec![request(action, None)]
-        };
-        self.chrome_events.extend(events);
+        // Everything named on the canvas is there to be clicked.
+        if action == accesskit::Action::Click {
+            self.chrome_events
+                .push(Happened::Clicked(Name::from_value(target.0)));
+        }
     }
 
     pub(crate) fn text_inputs_mut(&mut self) -> &mut TextInputs {
@@ -1742,12 +1658,8 @@ impl<S: Shell> Host<S> {
         // libinput ends finger scrolling with an empty event.
         let stop = fingers && h == 0.0 && v == 0.0;
         if !self.pointer_on_layer_at_press() && self.chrome_wants_pointer() {
-            self.chrome_events.push(egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: egui::vec2(-h as f32, -v as f32),
-                phase: egui::TouchPhase::Move,
-                modifiers: self.egui_mods,
-            });
+            self.chrome_events
+                .push(Happened::Scrolled(Vec2::new(-h as f32, -v as f32)));
             return;
         }
         let mut frame = AxisFrame::new(time).source(source);
@@ -1771,7 +1683,6 @@ impl<S: Shell> Host<S> {
     /// stays there until it ends.
     fn gesture(&mut self, event: GestureEvent, time: u32) {
         if event.is_begin() {
-            self.gesture_bridge = EguiBridge::default();
             self.gesture = Some(if self.lock.locked {
                 GestureRoute::Client
             } else if self.shell.gesture(&event) {
@@ -1795,8 +1706,11 @@ impl<S: Shell> Host<S> {
                 }
             }
             GestureRoute::Chrome => {
-                let events = self.gesture_bridge.events(event, self.egui_mods);
-                self.chrome_events.extend(events);
+                if let GestureEvent::SwipeUpdate { delta }
+                | GestureEvent::PinchUpdate { delta, .. } = event
+                {
+                    self.chrome_events.push(Happened::Scrolled(delta));
+                }
             }
             GestureRoute::Client => self.client_gesture(event, time),
         }
@@ -1809,7 +1723,7 @@ impl<S: Shell> Host<S> {
             return;
         };
         let serial = SERIAL_COUNTER.next_serial();
-        let delta = |d: egui::Vec2| Point::from((f64::from(d.x), f64::from(d.y)));
+        let delta = |d: Vec2| Point::from((f64::from(d.x), f64::from(d.y)));
         match event {
             GestureEvent::SwipeBegin { fingers } => handle.gesture_swipe_begin(
                 self,
@@ -1879,7 +1793,6 @@ impl<S: Shell> Host<S> {
                     cancelled,
                 },
             ),
-            _ => {}
         }
     }
 
@@ -1887,12 +1800,12 @@ impl<S: Shell> Host<S> {
         if !self.synthetic {
             self.human_pointer = self.pointer;
         }
-        let pos = self.egui_pos();
+        let pos = self.canvas_pos();
         if self.skydive_takes_motion(pos) {
             return;
         }
         if self.route == Some(Route::Layer) || (self.route.is_none() && self.pointer_on_layer()) {
-            self.chrome_events.push(egui::Event::PointerGone);
+            self.chrome_events.push(Happened::Left);
             let focus = self.surface_under();
             if let Some(pointer) = self.seat.get_pointer() {
                 pointer.motion(
@@ -1909,7 +1822,7 @@ impl<S: Shell> Host<S> {
             self.activate_constraint();
             return;
         }
-        self.chrome_events.push(egui::Event::PointerMoved(pos));
+        self.chrome_events.push(Happened::Moved(pos));
         let route = self.route.unwrap_or(if self.chrome_wants_pointer() {
             Route::Chrome
         } else {
@@ -1948,10 +1861,10 @@ impl<S: Shell> Host<S> {
         } else {
             self.buttons = self.buttons.saturating_sub(1);
         }
-        let egui_button = match button {
-            BTN_LEFT => Some(egui::PointerButton::Primary),
-            BTN_RIGHT => Some(egui::PointerButton::Secondary),
-            BTN_MIDDLE => Some(egui::PointerButton::Middle),
+        let canvas_button = match button {
+            BTN_LEFT => Some(Button::Left),
+            BTN_RIGHT => Some(Button::Right),
+            BTN_MIDDLE => Some(Button::Middle),
             _ => None,
         };
         if pressed && self.route.is_none() {
@@ -1979,11 +1892,11 @@ impl<S: Shell> Host<S> {
                 Route::Content(self.content_under())
             });
         }
-        let pointer_event = egui_button.map(|button| egui::Event::PointerButton {
-            pos: self.egui_pos(),
+        let pointer_event = canvas_button.map(|button| Happened::Button {
+            at: self.canvas_pos(),
             button,
             pressed,
-            modifiers: self.egui_mods,
+            time_ms: time,
         });
         match self.route.unwrap_or(Route::Content(None)) {
             Route::Layer => {
@@ -2001,9 +1914,6 @@ impl<S: Shell> Host<S> {
                 }
             }
             Route::Chrome => {
-                if pointer_event.is_some() {
-                    self.chrome_clicks.button(pressed, time);
-                }
                 self.chrome_events.extend(pointer_event);
                 // The cancelled press's client lost focus, so this reaches
                 // no surface; it only keeps Smithay's pressed buttons in
@@ -2073,19 +1983,12 @@ impl<S: Shell> Host<S> {
         time: Option<u32>,
     ) -> FilterResult<()> {
         let consumed_release = !pressed && self.consumed_keys.remove(&keycode);
-        self.egui_mods = egui::Modifiers {
-            alt: modifiers.alt,
-            ctrl: modifiers.ctrl,
-            shift: modifiers.shift,
-            mac_cmd: false,
-            command: modifiers.ctrl,
-        };
         let modified = handle.modified_sym();
         // Ctrl+Alt+F1–F12 on the bare seat: nothing else switches VTs once
         // the compositor owns the keyboard.
         #[cfg(feature = "kms")]
         if let Backend::Kms(k) = &mut self.backend {
-            let first = Keysym::XF86_Switch_VT_1.raw();
+            let first = crate::Keysym::XF86_Switch_VT_1.raw();
             let raw = modified.raw();
             if (first..first + 12).contains(&raw) {
                 if pressed {
@@ -2142,7 +2045,6 @@ impl<S: Shell> Host<S> {
                 _ => forward(self),
             };
         }
-        let chrome_focus = self.chrome.ctx.memory(|m| m.focused());
         // A client holding the shortcuts (a VM viewer, a remote desktop)
         // gets keys the shell would take; releases of presses the shell
         // took before still go to the shell.
@@ -2151,58 +2053,20 @@ impl<S: Shell> Host<S> {
         } else {
             shell_key_route(&mut self.shell, &key, consumed_release)
         };
-        let route = match shell_route {
-            // A chrome widget focused from the keyboard (Tab) or by a
-            // screen reader keeps the keys until Escape hands them back.
-            KeyRoute::Client if chrome_focus.is_some() && pressed && sym == Keysym::Escape => {
-                if let Some(id) = chrome_focus {
-                    self.chrome.ctx.memory_mut(|m| m.surrender_focus(id));
-                }
-                self.consumed_keys.insert(keycode);
-                return FilterResult::Intercept(());
-            }
-            KeyRoute::Client
-                if self.chrome.ctx.egui_wants_keyboard_input() || chrome_focus.is_some() =>
-            {
-                KeyRoute::Chrome
-            }
-            route => route,
-        };
-        let mods = self.egui_mods;
-        let events = match route {
+        match shell_route {
             KeyRoute::Consume => {
                 if pressed {
                     self.consumed_keys.insert(keycode);
                 }
-                return FilterResult::Intercept(());
             }
-            KeyRoute::Chrome => &mut self.chrome_events,
-            KeyRoute::Client => return forward(self),
-        };
-        // Copying and pasting are events of their own to egui, as
-        // egui-winit sends them, and replace the key.
-        let clipboard_key = egui_key(sym).and_then(|key| clipboard::ClipboardKey::of(key, mods));
-        if let Some(clipboard_key) = clipboard_key {
-            if pressed {
-                match clipboard_key {
-                    clipboard::ClipboardKey::Copy => events.push(egui::Event::Copy),
-                    clipboard::ClipboardKey::Cut => events.push(egui::Event::Cut),
-                    clipboard::ClipboardKey::Paste => self.paste_into_chrome(),
+            // The chrome reads its keys in the shell; only what is pasted
+            // comes to it from here.
+            KeyRoute::Chrome => {
+                if key.pastes() {
+                    self.paste_into_chrome();
                 }
             }
-            return FilterResult::Intercept(());
-        }
-        if let Some(egui_key) = egui_key(sym) {
-            events.push(egui::Event::Key {
-                key: egui_key,
-                physical_key: Some(egui_key),
-                pressed,
-                repeat: false,
-                modifiers: mods,
-            });
-        }
-        if pressed && let Some(c) = text {
-            events.push(egui::Event::Text(c.to_string()));
+            KeyRoute::Client => return forward(self),
         }
         FilterResult::Intercept(())
     }
@@ -2252,8 +2116,8 @@ impl<S: Shell> Host<S> {
 
     /// Whether this tick builds a frame (see [`Host::dirty`]), and if so
     /// whether it must draw the scene again whatever the frame holds: a
-    /// client, the shell or the agent changed something egui's passes do
-    /// not show.
+    /// client, the shell or the agent changed something the passes do not
+    /// show.
     fn frame_wanted(&mut self) -> Option<bool> {
         // Asked every tick, not only when nothing else wants a frame, so
         // the shell can keep track of what it last showed.
@@ -2261,12 +2125,12 @@ impl<S: Shell> Host<S> {
         // A request due before the tick after this one is drawn now; that
         // tick would come later than it asked for.
         let by = Instant::now() + self.frame_interval() / 2;
-        let egui = self.repaint.take_due(by);
+        let asked = self.repaint.take_due(by);
         // The agent's queue moves one command per frame, and its reads wait
         // for the frames that show what came before them.
         let agent = !self.agent_queue.is_empty() || self.settle > 0 || !self.captures.is_empty();
         let forced = self.dirty || shell || agent;
-        (forced || egui || self.moved || self.requested).then_some(forced)
+        (forced || asked || self.moved || self.requested).then_some(forced)
     }
 
     /// Draws one frame: background, then per window its decoration and
@@ -2293,20 +2157,11 @@ impl<S: Shell> Host<S> {
         self.moved = false;
         self.requested = false;
         let size = self.backend.size();
-        let screen =
-            egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size.w as f32, size.h as f32));
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.w as f32, size.h as f32));
         let elapsed = self.now_ms();
         let time = self.start.elapsed().as_secs_f64();
 
-        let input = egui::RawInput {
-            screen_rect: Some(screen),
-            events: std::mem::take(&mut self.chrome_events),
-            time: Some(time),
-            focused: true,
-            ..Default::default()
-        };
-        let pointer = self.egui_pos();
-        let accent = self.shell.theme().accent;
+        let pointer = self.canvas_pos();
         // The texture is filled by draw() below, after the windows and
         // before the chrome, so the chrome built now shows this frame's.
         self.wants_pictures = self.shell.wants_window_pictures();
@@ -2327,32 +2182,30 @@ impl<S: Shell> Host<S> {
         if let Some(layer) = &self.skydive_gpui {
             self.shell.skydive_overlay_pictures(&layer.pictures());
         }
-        self.chrome_clicks.frame(&self.chrome.ctx, time);
-        let shell = &mut self.shell;
-        let mut output = self.chrome.ctx.run_ui(input, |root| {
-            shell.chrome(root, elapsed);
-            mcsapi_ui::paint_focus_ring(root.ctx(), accent);
-        });
-        self.chrome_access = output.platform_output.accesskit_update.take();
-        // The palette's and the overview's fields copy like an app's.
-        for command in std::mem::take(&mut output.platform_output.commands) {
-            if let egui::OutputCommand::CopyText(text) = command {
-                self.set_clipboard_text(text);
-            }
-        }
-        let chrome_cursor = output.platform_output.cursor_icon;
-        let chrome = Pass {
-            primitives: self
-                .chrome
-                .ctx
-                .tessellate(output.shapes, output.pixels_per_point),
-            textures: output.textures_delta,
+        let input = Told {
+            screen,
+            events: std::mem::take(&mut self.chrome_events),
+            time,
+            ..Told::default()
         };
+        let shell = &mut self.shell;
+        let mut drawn = (self.chrome).run(input, |canvas| shell.chrome(canvas, elapsed));
+        self.textures.append(&mut drawn.textures);
+        #[cfg(feature = "gpui")]
+        self.chrome_copies();
+        self.chrome_access = Some(drawn.access.clone());
+        let chrome = Pass::from(drawn);
 
         let skydive_overlay = self.paint_skydive(screen, time);
         // Its own pass, so it stays above overlays drawn after the chrome.
         let cursor_pos = self.shown_cursor_pos(pointer);
-        let cursor = self.paint_only(screen, time, |_, painter| paint_cursor(painter, cursor_pos));
+        let cursor = self.paint_only(screen, time, |_, painter| {
+            let arrow = Arrow {
+                tip: cursor_pos,
+                fill: Color32::BLACK,
+            };
+            arrow.paint(painter);
+        });
         let blurs = self.shell.blur_regions();
         let placements = self.shell.placements();
         let background = self.paint_only(screen, time, |shell, painter| {
@@ -2364,11 +2217,6 @@ impl<S: Shell> Host<S> {
                 shell.paint_decoration(painter, p)
             }));
         }
-        self.cursors.egui = cursor::from_egui(if self.chrome_wants_pointer() {
-            chrome_cursor
-        } else {
-            egui::CursorIcon::default()
-        });
         let on_client = self
             .seat
             .get_pointer()
@@ -2381,15 +2229,17 @@ impl<S: Shell> Host<S> {
         );
 
         // The cursor goes into the scene where the scene is the screen (a
-        // window drawn into directly), where egui paints it (the screen is
-        // turned the other way up from egui's GL; see `kms.rs`), and where
+        // window drawn into directly), where the canvas paints it (the screen is
+        // turned the other way up from it; see `kms.rs`), and where
         // a capture wants it; then the scene cannot be shown again with the
         // cursor elsewhere.
         let in_scene = !self.backend.offscreen()
             || matches!(cursor_drawn, cursor::Drawn::Painted)
             || !self.captures.is_empty()
             || self.screen_capture.wants(true, |id| self.drawn_alone(id));
+        // New pictures may be what meshes drawn before them show.
         let fingerprint = (!in_scene
+            && self.textures.is_empty()
             && !self.wants_pictures
             && !self.screen_capture.wants(false, |id| self.drawn_alone(id)))
         .then(|| {
@@ -2400,12 +2250,10 @@ impl<S: Shell> Host<S> {
                 [&background, &chrome, &skydive_overlay]
                     .into_iter()
                     .chain(&decorations),
-                &cursor,
             )
-        })
-        .flatten();
+        });
         // Unless something else changed, the scene is drawn again only
-        // where surfaces changed or egui's meshes differ from the scene
+        // where surfaces changed or the meshes differ from the scene
         // already drawn, and copied to the screen only there and where the
         // cursor moved.
         let partial = match (&fingerprint, &self.fingerprint) {
@@ -2429,7 +2277,7 @@ impl<S: Shell> Host<S> {
         self.fingerprint = fingerprint.filter(|_| drawn.is_ok());
         let outcome = drawn.as_ref().map_or(Scene::Drawn, |(_, outcome)| *outcome);
         if outcome == Scene::Unchanged {
-            // egui ran for a move or an animation, or a client committed
+            // The frame was built for a move or an animation, or a client committed
             // nothing new, and nothing on screen changed.
             self.release_barriers();
             self.send_frames();
@@ -2479,27 +2327,21 @@ impl<S: Shell> Host<S> {
 
     fn paint_only(
         &mut self,
-        screen: egui::Rect,
+        screen: Rect,
         time: f64,
-        mut paint: impl FnMut(&mut S, &egui::Painter),
+        paint: impl FnOnce(&mut S, &Painter),
     ) -> Pass {
-        let input = egui::RawInput {
-            screen_rect: Some(screen),
-            time: Some(time),
-            ..Default::default()
+        let input = Told {
+            screen,
+            time,
+            ..Told::default()
         };
         let shell = &mut self.shell;
-        let output = self
-            .decorations
-            .ctx
-            .run_ui(input, |root| paint(shell, root.painter()));
-        Pass {
-            primitives: self
-                .decorations
-                .ctx
-                .tessellate(output.shapes, output.pixels_per_point),
-            textures: output.textures_delta,
-        }
+        let mut drawn = self.decorations.run(input, |canvas| {
+            paint(shell, &canvas.painter(Order::Background));
+        });
+        self.textures.append(&mut drawn.textures);
+        drawn.into()
     }
 
     #[allow(clippy::too_many_arguments)] // one per layer of the frame
@@ -2566,22 +2408,23 @@ impl<S: Shell> Host<S> {
             }
         };
         renderer.with_context(|_| {
-            #[cfg(feature = "gpui")]
-            for (layer, painter) in [
-                (&mut self.gpui, &mut self.chrome.painter),
-                (&mut self.skydive_gpui, &mut self.decorations.painter),
-            ] {
-                self.dirty |= gpui::Layer::refresh(layer, &gl, painter);
+            if self.painter.is_none() {
+                // SAFETY: the renderer's context is current inside
+                // with_context, and nothing is painted outside a frame.
+                self.painter = Some(unsafe { paint::Painter::new(gl.clone()) }?);
             }
-        })?;
-        let new_painter =
-            || egui_glow::Painter::new(gl.clone(), "", None, false).map_err(|e| e.to_string());
-        if self.chrome.painter.is_none() {
-            self.chrome.painter = Some(new_painter()?);
-        }
-        if self.decorations.painter.is_none() {
-            self.decorations.painter = Some(new_painter()?);
-        }
+            if let Some(painter) = &mut self.painter {
+                painter.update(self.textures.drain(..));
+                #[cfg(feature = "gpui")]
+                for layer in [&mut self.gpui, &mut self.skydive_gpui]
+                    .into_iter()
+                    .flatten()
+                {
+                    self.dirty |= layer.upload(&gl, painter);
+                }
+            }
+            Ok::<_, String>(())
+        })??;
         // Import client buffers before starting the frame.
         // With each window, what its client asked to blur behind it.
         let mut surfaces: Vec<(Vec<Blur>, Vec<WaylandSurfaceRenderElement<GlesRenderer>>)> =
@@ -2655,7 +2498,7 @@ impl<S: Shell> Host<S> {
                 .flatten(),
             scale,
         );
-        // `partial` is the box egui's meshes changed in (itself none when
+        // `partial` is the box the meshes changed in (itself none when
         // they did not), where the frame may be drawn in part at all.
         let area = if let Some(meshes) = partial {
             match changed
@@ -2739,15 +2582,20 @@ impl<S: Shell> Host<S> {
             }
         }
         if !covered.is_empty() {
-            clip_pass(&mut background, &full.subtract_rects(covered));
+            background.keep(&full.subtract_rects(covered));
         }
 
         let mut frame = renderer.render(&mut framebuffer, size, Transform::Flipped180)?;
         let mut laps = crate::frames::Laps::start(&gl);
         frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
         laps.lap(&gl, "clear");
-        let deco = self.decorations.painter.as_mut().expect("created above");
-        paint_in(&gl, deco, screen_px, &mut background, area);
+        let painter = self.painter.as_mut().expect("created above");
+        let layers = Layers {
+            gl: &gl,
+            screen: screen_px,
+            area,
+        };
+        layers.draw(painter, &mut background);
         laps.lap(&gl, "wallpaper");
         for (behind, elements) in &wlr_below {
             blur_behind(
@@ -2763,11 +2611,10 @@ impl<S: Shell> Host<S> {
             placements.iter().zip(decorations).zip(&surfaces)
         {
             let motion = p.motion.map(|m| (p.frame, m));
-            let deco = self.decorations.painter.as_mut().expect("created above");
             if let Some((frame, m)) = motion {
-                move_pass(&mut decoration, frame, m);
+                decoration.follow(frame, m);
             }
-            paint_in(&gl, deco, screen_px, &mut decoration, area);
+            layers.draw(painter, &mut decoration);
             // What a client blurs behind it is where it will be; while it
             // moves there is nothing steady to blur.
             if motion.is_none() {
@@ -2784,11 +2631,10 @@ impl<S: Shell> Host<S> {
         }
         // The windows as they are now, before the chrome's blur and panels
         // cover them.
-        let chrome_painter = self.chrome.painter.as_mut().expect("created above");
         if self.wants_pictures {
-            copy_windows(&gl, chrome_painter, &mut self.pictures, screen_px)?;
+            copy_windows(&gl, painter, &mut self.pictures, screen_px)?;
         } else if let Some(pictures) = self.pictures.take() {
-            chrome_painter.free_texture(pictures.id);
+            painter.free(pictures.id);
         }
         blur_behind(
             &mut self.blurrer,
@@ -2811,8 +2657,7 @@ impl<S: Shell> Host<S> {
             );
             draw_surfaces(&mut frame, elements, scale, area)?;
         }
-        let chrome_painter = self.chrome.painter.as_mut().expect("created above");
-        paint_in(&gl, chrome_painter, screen_px, &mut chrome, area);
+        layers.draw(painter, &mut chrome);
         laps.lap(&gl, "chrome");
         for elements in &overlays {
             draw_surfaces(&mut frame, elements, scale, area)?;
@@ -2829,8 +2674,7 @@ impl<S: Shell> Host<S> {
         }
         // An input method's candidates go over everything but the lock.
         draw_surfaces(&mut frame, &input_popups, scale, area)?;
-        // Locked: the session is drawn as usual, so egui's passes keep
-        // their textures in step, then covered.
+        // Locked: the session is drawn as usual, then covered.
         if locked {
             frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
             draw_surfaces(&mut frame, &lock_elements, scale, area)?;
@@ -2844,16 +2688,13 @@ impl<S: Shell> Host<S> {
         // clean capture readback so agent screenshots never see their own
         // annotations or cursor.
         if locked {
-            skydive_overlay.primitives.clear();
+            skydive_overlay.0.clear();
         }
-        let deco = self.decorations.painter.as_mut().expect("created above");
-        paint_in(&gl, deco, screen_px, &mut skydive_overlay, area);
-        // The arrow's pass also carries texture updates for the shared
-        // decorations context, so it is painted, empty, when unused.
-        if !matches!(cursor_drawn, cursor::Drawn::Painted) {
-            cursor.primitives.clear();
+        layers.draw(painter, &mut skydive_overlay);
+        if matches!(cursor_drawn, cursor::Drawn::Painted) {
+            layers.draw(painter, &mut cursor);
         }
-        paint_in(&gl, deco, screen_px, &mut cursor, area);
+        painter.forget();
         // Held with the frame's other client buffers below.
         let mut cursor_elements = Vec::new();
         let mut over = None;
@@ -3120,168 +2961,6 @@ pub(crate) fn draw_cursor(
 /// buffering's three, a buffer that old is copied in full anyway.
 const PRESENTED_FRAMES: usize = 4;
 
-/// A mesh's hash, and the pixels its vertices cover.
-type MeshFingerprint = (u64, Option<Rectangle<i32, Physical>>);
-
-/// What a scene was drawn from that egui builds each frame: the screen's
-/// size, the windows' placements and the blurs, as one hash, and each
-/// pass's meshes, one hash and one box apiece, so a later frame can say
-/// where it differs. A scene that cannot be compared has none (see
-/// [`Fingerprint::of`]).
-struct Fingerprint {
-    layout: u64,
-    passes: Vec<Vec<MeshFingerprint>>,
-}
-
-impl Fingerprint {
-    /// `None` when the passes cannot stand for the scene: one carries a
-    /// texture update that changes what meshes drawn before it show, or a
-    /// paint callback, whose drawing no mesh shows. The font atlas gaining
-    /// glyphs changes no mesh already drawn, so it is let through. The
-    /// cursor's own pass counts only for its texture updates; its mesh
-    /// follows the pointer and is not in the scene.
-    fn of<'a>(
-        (size, locked): (Size<i32, Physical>, bool),
-        placements: &[Placement],
-        blurs: &[Blur],
-        passes: impl IntoIterator<Item = &'a Pass>,
-        cursor: &Pass,
-    ) -> Option<Self> {
-        let mut hasher = FrameHasher::default();
-        (size.w, size.h, locked).hash(&mut hasher);
-        for p in placements {
-            format!("{p:?}").hash(&mut hasher);
-        }
-        for b in blurs {
-            format!("{b:?}").hash(&mut hasher);
-        }
-        let font_atlas_grew = |pass: &Pass| {
-            pass.textures.free.is_empty()
-                && pass.textures.set.iter().all(|(id, deltas)| {
-                    *id == egui::TextureId::Managed(0) && deltas.iter().all(|d| d.pos.is_some())
-                })
-        };
-        if !(cursor.textures.set.is_empty() && cursor.textures.free.is_empty()) {
-            return None;
-        }
-        let mut fingerprints = Vec::new();
-        for pass in passes {
-            if !font_atlas_grew(pass) {
-                return None;
-            }
-            let mut meshes = Vec::with_capacity(pass.primitives.len());
-            for clipped in &pass.primitives {
-                let egui::epaint::Primitive::Mesh(mesh) = &clipped.primitive else {
-                    return None;
-                };
-                let mut hasher = FrameHasher::default();
-                let r = clipped.clip_rect;
-                for v in [r.min.x, r.min.y, r.max.x, r.max.y] {
-                    hasher.write_u32(v.to_bits());
-                }
-                mesh.texture_id.hash(&mut hasher);
-                hasher.write_u64(mesh.indices.len() as u64);
-                for &i in &mesh.indices {
-                    hasher.write_u32(i);
-                }
-                let mut bounds = egui::Rect::NOTHING;
-                for v in &mesh.vertices {
-                    bounds.extend_with(v.pos);
-                    hasher.write_u32(v.pos.x.to_bits());
-                    hasher.write_u32(v.pos.y.to_bits());
-                    hasher.write_u32(v.uv.x.to_bits());
-                    hasher.write_u32(v.uv.y.to_bits());
-                    hasher.write_u32(u32::from_le_bytes(v.color.to_array()));
-                }
-                meshes.push((hasher.finish(), pixel_box(bounds.intersect(r))));
-            }
-            fingerprints.push(meshes);
-        }
-        Some(Self {
-            layout: hasher.finish(),
-            passes: fingerprints,
-        })
-    }
-
-    /// Where the meshes differ from those of `before`, for a frame that
-    /// differs from it in nothing else: `Some(None)` when nowhere,
-    /// `Some(Some(area))` when only in `area` (the box round the meshes that
-    /// went and the ones that came), and `None` when the whole scene may
-    /// differ, as when a window moved.
-    ///
-    /// A pass's meshes are drawn in order, so what is the same at the start
-    /// and at the end of the list is the same on screen outside the box
-    /// round the ones between; the box is then drawn again with everything
-    /// in it, from the background up.
-    fn changed_since(&self, before: &Self) -> Option<Option<Rectangle<i32, Physical>>> {
-        if self.layout != before.layout || self.passes.len() != before.passes.len() {
-            return None;
-        }
-        let mut area: Option<Rectangle<i32, Physical>> = None;
-        for (now, then) in self.passes.iter().zip(&before.passes) {
-            let same_at_start = now.iter().zip(then).take_while(|(a, b)| a.0 == b.0).count();
-            let same_at_end = now[same_at_start..]
-                .iter()
-                .rev()
-                .zip(then[same_at_start..].iter().rev())
-                .take_while(|(a, b)| a.0 == b.0)
-                .count();
-            for (_, bounds) in now[same_at_start..now.len() - same_at_end]
-                .iter()
-                .chain(&then[same_at_start..then.len() - same_at_end])
-            {
-                // A mesh that draws nothing has no box and changes nothing.
-                if let Some(bounds) = bounds {
-                    area = Some(area.map_or(*bounds, |a| a.merge(*bounds)));
-                }
-            }
-        }
-        Some(area)
-    }
-}
-
-/// The pixels a box of egui points covers, rounded out, or none if it
-/// holds no pixel.
-fn pixel_box(rect: egui::Rect) -> Option<Rectangle<i32, Physical>> {
-    if !rect.is_positive() {
-        return None;
-    }
-    let (x0, y0) = (rect.min.x.floor() as i32, rect.min.y.floor() as i32);
-    let (x1, y1) = (rect.max.x.ceil() as i32, rect.max.y.ceil() as i32);
-    Some(Rectangle::new(
-        (x0, y0).into(),
-        ((x1 - x0).max(1), (y1 - y0).max(1)).into(),
-    ))
-}
-
-/// A fast hash for [`Fingerprint`], which reads every vertex of every frame:
-/// FxHash's multiply and rotate, one word at a time. Only compared with the
-/// key of the frame before, so collisions are as rare as they need to be.
-#[derive(Default)]
-struct FrameHasher(u64);
-
-impl Hasher for FrameHasher {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-
-    fn write(&mut self, bytes: &[u8]) {
-        for chunk in bytes.chunks(8) {
-            let mut word = [0; 8];
-            word[..chunk.len()].copy_from_slice(chunk);
-            self.write_u64(u64::from_le_bytes(word));
-        }
-    }
-
-    fn write_u32(&mut self, i: u32) {
-        self.write_u64(u64::from(i));
-    }
-
-    fn write_u64(&mut self, i: u64) {
-        self.0 = (self.0.rotate_left(5) ^ i).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
-    }
-}
-
 fn draw_surfaces(
     frame: &mut GlesFrame<'_, '_>,
     elements: &[WaylandSurfaceRenderElement<GlesRenderer>],
@@ -3338,94 +3017,23 @@ fn moved_rect(
     Rectangle::new((x0, y0).into(), ((x1 - x0).max(0), (y1 - y0).max(0)).into())
 }
 
-/// Moves an egui pass drawn at `window`'s frame to where `m` draws it, and
-/// fades it by `m`'s opacity: every vertex and clip is mapped, so the
-/// shapes are stretched rather than laid out again.
-fn move_pass(pass: &mut Pass, window: Geometry, m: Motion) {
-    let map = |p: egui::Pos2| {
-        let (x, y) = m.map(window, (p.x, p.y));
-        egui::pos2(x, y)
-    };
-    let fade = f32::from(m.opacity) / 255.0;
-    for clipped in &mut pass.primitives {
-        clipped.clip_rect =
-            egui::Rect::from_min_max(map(clipped.clip_rect.min), map(clipped.clip_rect.max));
-        if let egui::epaint::Primitive::Mesh(mesh) = &mut clipped.primitive {
-            for v in &mut mesh.vertices {
-                v.pos = map(v.pos);
-                // Colours are premultiplied, so every channel fades.
-                v.color = v.color.gamma_multiply(fade);
-            }
-        }
-    }
-}
-
-/// Keeps `pass` to `areas`: each primitive is drawn once for every area it
-/// overlaps, scissored to it, and not at all outside them. Its texture
-/// updates stay, so the textures are kept up to date either way.
-fn clip_pass(pass: &mut Pass, areas: &[Rectangle<i32, Physical>]) {
-    let areas: Vec<egui::Rect> = areas
-        .iter()
-        .map(|a| {
-            egui::Rect::from_min_size(
-                egui::pos2(a.loc.x as f32, a.loc.y as f32),
-                egui::vec2(a.size.w as f32, a.size.h as f32),
-            )
-        })
-        .collect();
-    pass.primitives = std::mem::take(&mut pass.primitives)
-        .into_iter()
-        .flat_map(|p| {
-            areas
-                .iter()
-                .map(|area| p.clip_rect.intersect(*area))
-                .filter(|clip| clip.is_positive())
-                .map(|clip_rect| egui::ClippedPrimitive {
-                    clip_rect,
-                    primitive: p.primitive.clone(),
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
-}
-
-/// Draws the pointer, which the frame paints last (the nested window hides
-/// the host's).
-fn paint_cursor(painter: &egui::Painter, at: egui::Pos2) {
-    let points = [
-        (0.0, 0.0),
-        (0.0, 17.0),
-        (4.5, 13.0),
-        (7.5, 19.5),
-        (10.0, 18.5),
-        (7.0, 12.0),
-        (12.5, 12.0),
-    ]
-    .map(|(x, y)| at + egui::vec2(x, y))
-    .to_vec();
-    painter.add(egui::Shape::convex_polygon(
-        points.clone(),
-        egui::Color32::BLACK,
-        egui::Stroke::NONE,
-    ));
-    painter.add(egui::Shape::closed_line(
-        points,
-        egui::Stroke::new(1.5, egui::Color32::WHITE),
-    ));
-}
-
-/// Paints an egui pass as [`paint`] does, only within `area` when given.
-fn paint_in(
-    gl: &glow::Context,
-    painter: &mut egui_glow::Painter,
+/// How the layers of a frame are drawn into it.
+struct Layers<'a> {
+    gl: &'a glow::Context,
     screen: [u32; 2],
-    pass: &mut Pass,
+    /// Only within this, when given.
     area: Option<Rectangle<i32, Physical>>,
-) {
-    if let Some(area) = area {
-        clip_pass(pass, &[area]);
+}
+
+impl Layers<'_> {
+    /// Draws one, then restores the GL state Smithay's renderer relies on.
+    fn draw(&self, painter: &paint::Painter, pass: &mut Pass) {
+        if let Some(area) = self.area {
+            pass.keep(&[area]);
+        }
+        painter.draw(self.screen, pass);
+        reset_gl(self.gl, self.screen);
     }
-    paint(gl, painter, screen, pass);
 }
 
 /// What [`Host::draw`] did with the scene.
@@ -3541,14 +3149,6 @@ fn blur_rect(blur: &Blur) -> Rectangle<i32, Physical> {
     Rectangle::new((g.loc.x, g.loc.y).into(), (g.size.w, g.size.h).into())
 }
 
-/// Paints an egui pass into the bound framebuffer, then restores the GL
-/// state Smithay's renderer relies on.
-fn paint(gl: &glow::Context, painter: &mut egui_glow::Painter, screen: [u32; 2], pass: &mut Pass) {
-    painter.paint_and_update_textures(screen, 1.0, &pass.primitives, &mut pass.textures);
-    reset_gl(gl, screen);
-}
-
-/// Restores the GL state Smithay's renderer relies on.
 /// Reads the bound framebuffer back as top-to-bottom RGBA rows.
 fn read_frame(gl: &glow::Context, [w, h]: [u32; 2]) -> Capture {
     use glow::HasContext as _;
@@ -3625,30 +3225,6 @@ fn reset_gl(gl: &glow::Context, screen: [u32; 2]) {
         gl.bind_texture(glow::TEXTURE_2D, None);
         gl.viewport(0, 0, screen[0] as i32, screen[1] as i32);
     }
-}
-
-fn egui_key(sym: Keysym) -> Option<egui::Key> {
-    use egui::Key as K;
-    Some(match sym {
-        Keysym::BackSpace => K::Backspace,
-        Keysym::Return | Keysym::KP_Enter | Keysym::Linefeed => K::Enter,
-        Keysym::Tab | Keysym::ISO_Left_Tab => K::Tab,
-        Keysym::Escape => K::Escape,
-        Keysym::Delete => K::Delete,
-        Keysym::Home => K::Home,
-        Keysym::End => K::End,
-        Keysym::Page_Up => K::PageUp,
-        Keysym::Page_Down => K::PageDown,
-        Keysym::Left => K::ArrowLeft,
-        Keysym::Right => K::ArrowRight,
-        Keysym::Up => K::ArrowUp,
-        Keysym::Down => K::ArrowDown,
-        Keysym::space => K::Space,
-        _ => {
-            let c = sym.key_char()?.to_ascii_uppercase();
-            K::from_name(&c.to_string())?
-        }
-    })
 }
 
 impl<S: Shell> BufferHandler for Host<S> {
@@ -4019,196 +3595,6 @@ mod tests {
     }
 
     #[test]
-    fn egui_repaint_requests_come_due_once() {
-        let repaint = Repaint::default();
-        let ctx = egui::Context::default();
-        repaint.watch(&ctx);
-        // A pass with nothing in it; its font atlas upload is dropped.
-        let pass = |ctx: &egui::Context| {
-            ctx.run_ui(egui::RawInput::default(), |_| {})
-                .textures_delta
-                .clear();
-        };
-        // A new context asks for its first frames itself; once it settles,
-        // a pass that asks for nothing leaves nothing due...
-        pass(&ctx);
-        let mut passes = 1;
-        while repaint.take_due(Instant::now()) {
-            pass(&ctx);
-            passes += 1;
-            assert!(passes < 10, "an empty context kept asking for frames");
-        }
-        assert!(passes > 1);
-        assert!(!repaint.take_due(Instant::now() + Duration::from_secs(3600)));
-        // ...and one asked for later comes due then, not before.
-        ctx.request_repaint_after(Duration::from_secs(10));
-        assert!(!repaint.take_due(Instant::now() + Duration::from_secs(5)));
-        assert!(repaint.take_due(Instant::now() + Duration::from_secs(11)));
-        assert!(!repaint.take_due(Instant::now() + Duration::from_secs(11)));
-        // From another thread, as an app's worker asks.
-        let other = ctx.clone();
-        std::thread::spawn(move || other.request_repaint())
-            .join()
-            .unwrap();
-        assert!(repaint.take_due(Instant::now()));
-    }
-
-    #[test]
-    fn a_clipped_pass_is_drawn_only_in_its_areas() {
-        let mesh = |n| egui::ClippedPrimitive {
-            clip_rect: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0)),
-            primitive: egui::epaint::Primitive::Mesh(egui::epaint::Mesh {
-                indices: vec![n],
-                ..Default::default()
-            }),
-        };
-        let mut pass = Pass {
-            primitives: vec![mesh(1), mesh(2)],
-            textures: Default::default(),
-        };
-        // The screen less a window over its right half, and an area
-        // outside the primitives' clip.
-        let shown = [
-            Rectangle::new((0, 0).into(), (50, 100).into()),
-            Rectangle::new((200, 0).into(), (10, 10).into()),
-        ];
-        clip_pass(&mut pass, &shown);
-        let clips: Vec<_> = pass.primitives.iter().map(|p| p.clip_rect).collect();
-        let left = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(50.0, 100.0));
-        assert_eq!(clips, [left, left]);
-    }
-
-    /// A pass of one rectangle mesh per `(x, y, w, h, colour)`.
-    fn rect_pass(rects: &[(f32, f32, f32, f32, u8)]) -> Pass {
-        let clip = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(400.0, 400.0));
-        Pass {
-            primitives: rects
-                .iter()
-                .map(|&(x, y, w, h, c)| {
-                    let mut mesh = egui::epaint::Mesh::default();
-                    mesh.add_colored_rect(
-                        egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, h)),
-                        egui::Color32::from_gray(c),
-                    );
-                    egui::ClippedPrimitive {
-                        clip_rect: clip,
-                        primitive: egui::epaint::Primitive::Mesh(mesh),
-                    }
-                })
-                .collect(),
-            textures: Default::default(),
-        }
-    }
-
-    fn fingerprint_of(passes: &[&Pass]) -> Option<Fingerprint> {
-        let size = Size::<i32, Physical>::from((400, 400));
-        Fingerprint::of(
-            (size, false),
-            &[],
-            &[],
-            passes.iter().copied(),
-            &Pass {
-                primitives: Vec::new(),
-                textures: Default::default(),
-            },
-        )
-    }
-
-    #[test]
-    fn only_the_meshes_that_changed_are_drawn_again() {
-        let boxed = |x, y, w, h| Rectangle::new((x, y).into(), (w, h).into());
-        let before = rect_pass(&[(0.0, 0.0, 400.0, 30.0, 10), (20.0, 50.0, 40.0, 10.0, 90)]);
-        let same = rect_pass(&[(0.0, 0.0, 400.0, 30.0, 10), (20.0, 50.0, 40.0, 10.0, 90)]);
-        let before = fingerprint_of(&[&before]).unwrap();
-        assert_eq!(
-            fingerprint_of(&[&same]).unwrap().changed_since(&before),
-            Some(None)
-        );
-
-        // A highlight that moved: the box round where it was and is.
-        let moved = rect_pass(&[(0.0, 0.0, 400.0, 30.0, 10), (20.0, 80.0, 40.0, 10.0, 90)]);
-        assert_eq!(
-            fingerprint_of(&[&moved]).unwrap().changed_since(&before),
-            Some(Some(boxed(20, 50, 40, 40)))
-        );
-
-        // A mesh inserted in the middle does not take the ones after it.
-        let inserted = rect_pass(&[
-            (0.0, 0.0, 400.0, 30.0, 10),
-            (300.0, 300.0, 10.0, 10.0, 200),
-            (20.0, 50.0, 40.0, 10.0, 90),
-        ]);
-        assert_eq!(
-            fingerprint_of(&[&inserted]).unwrap().changed_since(&before),
-            Some(Some(boxed(300, 300, 10, 10)))
-        );
-
-        // Each pass says its own; the boxes merge.
-        let other = rect_pass(&[(5.0, 5.0, 10.0, 10.0, 7)]);
-        let other_then = rect_pass(&[(5.0, 5.0, 10.0, 10.0, 8)]);
-        let both = fingerprint_of(&[&moved, &other_then]).unwrap();
-        let was = fingerprint_of(&[&moved, &other]).unwrap();
-        assert_eq!(both.changed_since(&was), Some(Some(boxed(5, 5, 10, 10))));
-    }
-
-    #[test]
-    fn a_change_to_the_layout_or_the_passes_redraws_everything() {
-        let pass = rect_pass(&[(0.0, 0.0, 10.0, 10.0, 1)]);
-        let before = fingerprint_of(&[&pass]).unwrap();
-        // Another number of passes: a window came or went.
-        assert_eq!(
-            fingerprint_of(&[&pass, &pass])
-                .unwrap()
-                .changed_since(&before),
-            None
-        );
-        // Another screen size.
-        let resized = Fingerprint::of(
-            (Size::from((800, 400)), false),
-            &[],
-            &[],
-            [&pass],
-            &rect_pass(&[]),
-        )
-        .unwrap();
-        assert_eq!(resized.changed_since(&before), None);
-    }
-
-    #[test]
-    fn only_a_font_atlas_gaining_glyphs_keeps_a_scene_comparable() {
-        let image = || egui::epaint::ImageDelta {
-            image: egui::ImageData::Color(std::sync::Arc::new(egui::ColorImage::filled(
-                [1, 1],
-                egui::Color32::WHITE,
-            ))),
-            options: egui::TextureOptions::LINEAR,
-            pos: None,
-        };
-        let with = |id, pos: Option<[usize; 2]>| {
-            let mut pass = rect_pass(&[(0.0, 0.0, 10.0, 10.0, 1)]);
-            pass.textures
-                .set
-                .insert(id, vec![egui::epaint::ImageDelta { pos, ..image() }].into());
-            pass
-        };
-        // egui insists its deltas are handled before they are dropped.
-        let comparable = |mut pass: Pass| {
-            let comparable = fingerprint_of(&[&pass]).is_some();
-            pass.textures.clear();
-            comparable
-        };
-        let font = egui::TextureId::Managed(0);
-        assert!(comparable(with(font, Some([4, 4]))));
-        // The atlas made again, or an image put or replaced: meshes already
-        // drawn may show something else.
-        assert!(!comparable(with(font, None)));
-        assert!(!comparable(with(egui::TextureId::User(1), Some([0, 0]))));
-        let mut freed = rect_pass(&[]);
-        freed.textures.free.insert(egui::TextureId::User(1));
-        assert!(!comparable(freed));
-    }
-
-    #[test]
     fn frames_keep_their_rate_however_long_they_take() {
         let t0 = Instant::now();
         let ms = Duration::from_millis;
@@ -4224,38 +3610,6 @@ mod tests {
         // Back from a suspend: count from now.
         let back = t0 + Duration::from_secs(30);
         assert_eq!(next_tick(t0, frame, back), back + frame);
-    }
-
-    #[test]
-    fn a_moved_pass_is_stretched_and_faded() {
-        let window = Geometry::new((100, 100).into(), (400, 200).into());
-        let m = Motion {
-            shown: Geometry::new((200, 150).into(), (200, 100).into()),
-            opacity: 0,
-        };
-        let mut mesh = egui::epaint::Mesh::default();
-        mesh.colored_vertex(egui::pos2(500.0, 300.0), egui::Color32::WHITE);
-        let mut pass = Pass {
-            primitives: vec![egui::ClippedPrimitive {
-                clip_rect: egui::Rect::from_min_max(
-                    egui::pos2(100.0, 100.0),
-                    egui::pos2(500.0, 300.0),
-                ),
-                primitive: egui::epaint::Primitive::Mesh(mesh),
-            }],
-            textures: Default::default(),
-        };
-        move_pass(&mut pass, window, m);
-        let clipped = &pass.primitives[0];
-        assert_eq!(
-            clipped.clip_rect,
-            egui::Rect::from_min_max(egui::pos2(200.0, 150.0), egui::pos2(400.0, 250.0))
-        );
-        let egui::epaint::Primitive::Mesh(mesh) = &clipped.primitive else {
-            unreachable!()
-        };
-        assert_eq!(mesh.vertices[0].pos, egui::pos2(400.0, 250.0));
-        assert_eq!(mesh.vertices[0].color, egui::Color32::TRANSPARENT);
     }
 
     #[test]
@@ -4306,7 +3660,7 @@ mod tests {
     fn consumed_key_release_reaches_shell_but_not_client() {
         let mut shell = TestShell { keys: Vec::new() };
         let key = |pressed| KeyInput {
-            sym: Keysym::Escape,
+            sym: crate::Keysym::Escape,
             text: None,
             pressed,
             mods: Modifiers::default(),

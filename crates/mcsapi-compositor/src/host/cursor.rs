@@ -1,6 +1,6 @@
 //! The pointer's image: what the client under it asked for (a surface of
 //! its own, a named shape through `wp_cursor_shape_manager_v1`, or none),
-//! or over the chrome the shape egui asked for. Named
+//! or the arrow over the chrome. Named
 //! shapes come from the XCursor theme in `XCURSOR_THEME` at
 //! `XCURSOR_SIZE` (Adwaita-style `default` and 24 when unset), animated
 //! where the theme animates them; without a theme, or for a shape it lacks,
@@ -38,7 +38,7 @@ use smithay::{
 use tracing::warn;
 
 use super::Host;
-use crate::{Shell, egui};
+use crate::Shell;
 
 /// A frame ready to draw: its texture, hotspot, size, and which frame of
 /// its animation it is.
@@ -57,8 +57,6 @@ pub(super) struct Cursors {
     _shape: CursorShapeManagerState,
     /// What the client under the pointer last asked for.
     pub(super) client: CursorImageStatus,
-    /// The shape the chrome under the pointer wants.
-    pub(super) egui: CursorIcon,
     theme: xcursor::CursorTheme,
     size: u32,
     /// Loaded shapes; `None` for one the theme lacks.
@@ -86,7 +84,7 @@ pub(crate) enum Drawn {
 
 impl Drawn {
     /// Where on screen it is drawn, if it is drawn over the scene rather
-    /// than in it; `None` when hidden or painted by egui.
+    /// than in it; `None` when hidden or painted by the host.
     pub(super) fn area(&self) -> Option<Rectangle<i32, Physical>> {
         match self {
             Self::Hidden | Self::Painted => None,
@@ -131,7 +129,6 @@ impl Cursors {
         Self {
             _shape: CursorShapeManagerState::new::<Host<S>>(dh),
             client: CursorImageStatus::default_named(),
-            egui: CursorIcon::Default,
             theme: xcursor::CursorTheme::load(&theme),
             size,
             images: HashMap::new(),
@@ -229,7 +226,7 @@ impl Cursors {
     }
 
     /// Decides what to draw at `pointer`: the client's wish while a client
-    /// has the pointer, else egui's.
+    /// has the pointer, else the arrow.
     pub(super) fn drawn(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -262,7 +259,7 @@ impl Cursors {
                 }
             }
         } else {
-            self.egui
+            CursorIcon::Default
         };
         match self.image(renderer, icon, elapsed) {
             Some((texture, hotspot, size, index)) => Drawn::Image {
@@ -277,47 +274,6 @@ impl Cursors {
             },
             None => Drawn::Painted,
         }
-    }
-}
-
-/// The cursor shape egui asked for, in the names cursor themes use.
-pub(super) fn from_egui(icon: egui::CursorIcon) -> CursorIcon {
-    use egui::CursorIcon as E;
-    match icon {
-        E::Default | E::None => CursorIcon::Default,
-        E::ContextMenu => CursorIcon::ContextMenu,
-        E::Help => CursorIcon::Help,
-        E::PointingHand => CursorIcon::Pointer,
-        E::Progress => CursorIcon::Progress,
-        E::Wait => CursorIcon::Wait,
-        E::Cell => CursorIcon::Cell,
-        E::Crosshair => CursorIcon::Crosshair,
-        E::Text => CursorIcon::Text,
-        E::VerticalText => CursorIcon::VerticalText,
-        E::Alias => CursorIcon::Alias,
-        E::Copy => CursorIcon::Copy,
-        E::Move => CursorIcon::Move,
-        E::NoDrop => CursorIcon::NoDrop,
-        E::NotAllowed => CursorIcon::NotAllowed,
-        E::Grab => CursorIcon::Grab,
-        E::Grabbing => CursorIcon::Grabbing,
-        E::AllScroll => CursorIcon::AllScroll,
-        E::ResizeHorizontal => CursorIcon::EwResize,
-        E::ResizeNeSw => CursorIcon::NeswResize,
-        E::ResizeNwSe => CursorIcon::NwseResize,
-        E::ResizeVertical => CursorIcon::NsResize,
-        E::ResizeEast => CursorIcon::EResize,
-        E::ResizeSouthEast => CursorIcon::SeResize,
-        E::ResizeSouth => CursorIcon::SResize,
-        E::ResizeSouthWest => CursorIcon::SwResize,
-        E::ResizeWest => CursorIcon::WResize,
-        E::ResizeNorthWest => CursorIcon::NwResize,
-        E::ResizeNorth => CursorIcon::NResize,
-        E::ResizeNorthEast => CursorIcon::NeResize,
-        E::ResizeColumn => CursorIcon::ColResize,
-        E::ResizeRow => CursorIcon::RowResize,
-        E::ZoomIn => CursorIcon::ZoomIn,
-        E::ZoomOut => CursorIcon::ZoomOut,
     }
 }
 

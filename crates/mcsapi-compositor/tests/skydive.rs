@@ -11,7 +11,7 @@ fn skydive_compositor_commands_and_kill_switch_api() {
     use mcsapi::Geometry;
     use mcsapi_compositor::{
         AgentCursorState, CaptureRequest, Command, Compositor, HitRegions, Keysym, KillSwitch,
-        KillSwitchAction, Modifiers, StopReason, egui,
+        KillSwitchAction, Modifiers, StopReason, canvas::Pos2,
     };
 
     let hotkey_mods = Modifiers {
@@ -55,11 +55,11 @@ fn skydive_compositor_commands_and_kill_switch_api() {
     ));
 
     let regions = HitRegions::from_geometries(&[Geometry::new((10, 10).into(), (120, 40).into())]);
-    assert!(regions.contains(egui::pos2(50.0, 25.0)));
-    assert!(!regions.contains(egui::pos2(400.0, 400.0)));
+    assert!(regions.contains(Pos2::new(50.0, 25.0)));
+    assert!(!regions.contains(Pos2::new(400.0, 400.0)));
 
     let mut cursor = AgentCursorState::default();
-    cursor.activate(egui::pos2(10.0, 20.0), Some("Agent".into()));
+    cursor.activate(Pos2::new(10.0, 20.0), Some("Agent".into()));
     assert!(cursor.active);
     cursor.deactivate();
     assert!(!cursor.active);

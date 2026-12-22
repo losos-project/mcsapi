@@ -12,8 +12,9 @@
 use std::collections::BTreeMap;
 
 use mcsapi::{Geometry, WindowId};
+use mcsapi_compositor::canvas::{self, Canvas, Color32, Order, Pos2, Rect};
 use mcsapi_compositor::smithay_gpui::{Button, Handle, Input, Request};
-use mcsapi_compositor::{Compositor, Edges, GpuiPicture, GpuiPictures, Placement, Shell, egui};
+use mcsapi_compositor::{Compositor, Edges, GpuiPicture, GpuiPictures, Placement, Shell};
 
 mod bar;
 
@@ -99,44 +100,31 @@ impl Shell for Shelf {
             .is_some_and(|(picture, _)| at.0 >= 0 && at.1 >= 0 && (at.1 as f32) < picture.size.y)
     }
 
-    fn chrome(&mut self, ui: &mut egui::Ui, _elapsed_ms: u32) {
+    fn chrome(&mut self, canvas: &Canvas, _elapsed_ms: u32) {
         let Some((picture, handle)) = &self.bar else {
             return;
         };
-        let area = egui::Rect::from_min_size(egui::Pos2::ZERO, picture.size);
-        let full = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-        ui.painter()
-            .image(picture.texture, area, full, egui::Color32::WHITE);
+        let area = Rect::from_min_size(Pos2::ZERO, picture.size);
+        canvas
+            .painter(Order::Background)
+            .image(picture.texture, area, Rect::WHOLE, Color32::WHITE);
         let window = picture.window;
         let send = |input| handle.send(Request::Input { window, input });
-        ui.input(|input| {
-            let over = input.pointer.latest_pos().filter(|at| area.contains(*at));
-            match over {
-                Some(at) => send(Input::Motion { x: at.x, y: at.y }),
-                None if self.pointer_over_bar => send(Input::Left),
-                None => {}
+        let frame = canvas.frame();
+        let over = frame.pointer.filter(|at| area.contains(*at));
+        match over {
+            Some(at) => send(Input::Motion { x: at.x, y: at.y }),
+            None if self.pointer_over_bar => send(Input::Left),
+            None => {}
+        }
+        self.pointer_over_bar = over.is_some();
+        for pressed in [true, false] {
+            let mut buttons = frame.buttons(pressed);
+            if buttons.any(|(button, at)| button == canvas::Button::Left && area.contains(at)) {
+                let button = Button::Left;
+                send(Input::Button { button, pressed });
             }
-            self.pointer_over_bar = over.is_some();
-            if over.is_some() {
-                for (pressed, taken) in [
-                    (
-                        true,
-                        input.pointer.button_pressed(egui::PointerButton::Primary),
-                    ),
-                    (
-                        false,
-                        input.pointer.button_released(egui::PointerButton::Primary),
-                    ),
-                ] {
-                    if taken {
-                        send(Input::Button {
-                            button: Button::Left,
-                            pressed,
-                        });
-                    }
-                }
-            }
-        });
+        }
     }
 }
 

@@ -56,14 +56,10 @@ impl Color {
 
     /// Mixes toward `other` by `t` (0 is `self`, 1 is `other`) per sRGB
     /// channel.
-    ///
-    /// Rounds exactly like egui's `Color32::lerp_to_gamma`, so tokens derived
-    /// here are bit-identical to the ones `mcsapi-components` derived before
-    /// the theme engine existed.
     pub fn mix(self, other: Self, t: f32) -> Self {
         let channel = |a: u8, b: u8| {
             let value = (1.0 - t) * f32::from(a) + t * f32::from(b);
-            // Same as egui's `fast_round`: the cast saturates out of range.
+            // The cast saturates out of range.
             (value + 0.5) as u8
         };
         Self::rgba(

@@ -8,10 +8,10 @@ use smithay_gpui::{Config, Event, Frame, Popup, Request, Runtime, WindowId};
 use tracing::warn;
 
 use super::Host;
-use crate::{GpuiApp, GpuiPicture, GpuiPictures, Shell, egui};
-use textures::Textures;
-
-mod textures;
+use super::paint::Painter;
+use super::textures::{Pixels, Textures};
+use crate::{GpuiApp, GpuiPicture, GpuiPictures, Shell};
+use mcsapi_canvas::{TextureId, Vec2};
 
 /// The app's thread and a texture for each window it has drawn.
 pub(super) struct Layer {
@@ -19,13 +19,14 @@ pub(super) struct Layer {
     windows: HashMap<WindowId, Picture>,
     popups: HashMap<WindowId, Popup>,
     titles: HashMap<WindowId, String>,
+    copied: Option<String>,
 }
 
 struct Picture {
     texture: glow::Texture,
-    id: egui::TextureId,
+    id: TextureId,
     pixels: [u32; 2],
-    size: egui::Vec2,
+    size: Vec2,
 }
 
 impl Layer {
@@ -48,6 +49,7 @@ impl Layer {
             windows: HashMap::new(),
             popups: HashMap::new(),
             titles: HashMap::new(),
+            copied: None,
         })
     }
 
@@ -84,23 +86,16 @@ impl Layer {
         }
     }
 
-    /// [`Layer::upload`] once there is a layer and a painter for it.
-    pub(super) fn refresh(
-        layer: &mut Option<Self>,
-        gl: &glow::Context,
-        painter: &mut Option<egui_glow::Painter>,
-    ) -> bool {
-        match (layer, painter) {
-            (Some(layer), Some(painter)) => layer.upload(gl, painter),
-            _ => false,
-        }
+    /// What was copied in the app since the last call.
+    pub(super) fn take_copied(&mut self) -> Option<String> {
+        self.copied.take()
     }
 
     /// Takes what the app said since the last frame: new pictures go into
     /// textures, and every window that wants a frame gets its vblank now.
     /// Returns whether [`Layer::pictures`] changed. The shell built this
     /// frame's chrome from the old ones, so it needs another frame.
-    fn upload(&mut self, gl: &glow::Context, painter: &mut egui_glow::Painter) -> bool {
+    pub(super) fn upload(&mut self, gl: &glow::Context, painter: &mut Painter) -> bool {
         let mut tick = false;
         let mut changed = false;
         for event in self.runtime.events().collect::<Vec<_>>() {
@@ -127,8 +122,12 @@ impl Layer {
                     self.popups.remove(&window);
                     self.titles.remove(&window);
                     if let Some(picture) = self.windows.remove(&window) {
-                        painter.free_texture(picture.id);
+                        painter.free(picture.id);
                     }
+                }
+                Event::Copied(text) => {
+                    self.copied = Some(text);
+                    changed = true;
                 }
                 _ => {}
             }
@@ -143,33 +142,33 @@ impl Layer {
     fn store(
         &mut self,
         gl: &glow::Context,
-        painter: &mut egui_glow::Painter,
+        painter: &mut Painter,
         window: WindowId,
         frame: &Frame,
     ) -> bool {
         let pixels = [frame.width, frame.height];
-        let size = egui::vec2(frame.width as f32, frame.height as f32) / frame.scale;
+        let size = Vec2::new(frame.width as f32, frame.height as f32) / frame.scale;
+        let shown = Pixels {
+            size: pixels,
+            rgba: &frame.rgba,
+        };
         if let Some(picture) = self.windows.get_mut(&window).filter(|p| p.pixels == pixels) {
             let old = std::mem::replace(&mut picture.size, size);
             // SAFETY: the frame's context is current, and the texture is its own.
-            unsafe { Textures(gl).fill(picture.texture, frame, false) };
+            unsafe { Textures(gl).fill(picture.texture, shown, false) };
             return old != size;
         }
         // SAFETY: as above.
-        let texture = match unsafe { Textures(gl).make(frame) } {
+        let texture = match unsafe { Textures(gl).make(shown, glow::CLAMP_TO_EDGE) } {
             Ok(texture) => texture,
             Err(error) => {
                 warn!(%error, "a GPUI window's texture could not be made");
                 return false;
             }
         };
-        let id = match self.windows.remove(&window) {
-            Some(old) => {
-                painter.replace_native_texture(old.id, texture);
-                old.id
-            }
-            None => painter.register_native_texture(texture),
-        };
+        let old = self.windows.remove(&window);
+        let id = old.map_or_else(TextureId::unique, |old| old.id);
+        painter.keep(id, texture);
         self.windows.insert(
             window,
             Picture {

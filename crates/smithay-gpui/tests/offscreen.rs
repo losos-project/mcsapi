@@ -5,6 +5,7 @@ mod common;
 
 use common::views::{open_field, open_growing, open_swatch, open_typed, open_with_popup};
 use common::{Compositor, key, pixel};
+use gpui::ClipboardItem;
 use smithay_gpui::{Button, Event, Input, Request};
 
 #[test]
@@ -54,6 +55,20 @@ fn a_focused_field_takes_typed_and_pasted_text() {
     assert_eq!(pixel(&compositor.frame(), 32, 16), [255, 0, 0, 255]);
     compositor.input(window, [Input::Text("i".to_owned())]);
     assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
+}
+
+#[test]
+fn what_the_app_copies_reaches_the_compositor_and_can_be_read_back() {
+    let compositor = Compositor::start(|cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string("milk".to_owned()));
+        let copied = cx.read_from_clipboard().and_then(|item| item.text());
+        cx.write_to_clipboard(ClipboardItem::new_string(format!("{copied:?}")));
+    });
+    assert_eq!(compositor.next(), Event::Copied("milk".to_owned()));
+    assert_eq!(
+        compositor.next(),
+        Event::Copied("Some(\"milk\")".to_owned())
+    );
 }
 
 #[test]

@@ -16,7 +16,7 @@
 
 use glow::HasContext as _;
 
-use crate::Blur;
+use crate::{Blur, shader};
 
 /// The most halving passes; four already blur over 16× the pixel offset.
 const MAX_PASSES: u32 = 4;
@@ -52,7 +52,7 @@ pub(crate) fn regions(blur: &Blur, screen: [u32; 2]) -> Option<(GlRect, GlRect)>
     if x1 <= x0 || bottom <= top {
         return None;
     }
-    // egui and the framebuffer disagree on which way y grows.
+    // The canvas and the framebuffer disagree on which way y grows.
     let region = GlRect {
         x: x0,
         y: sh - bottom,
@@ -201,48 +201,7 @@ impl Program {
     unsafe fn new(gl: &glow::Context, fragment: &str) -> Result<Self, String> {
         // SAFETY: the caller guarantees a current context.
         unsafe {
-            let program = gl.create_program()?;
-            let mut shaders = Vec::new();
-            for (kind, source) in [
-                (glow::VERTEX_SHADER, VERTEX),
-                (glow::FRAGMENT_SHADER, fragment),
-            ] {
-                let compiled = gl.create_shader(kind).and_then(|shader| {
-                    gl.shader_source(shader, source);
-                    gl.compile_shader(shader);
-                    if gl.get_shader_compile_status(shader) {
-                        Ok(shader)
-                    } else {
-                        let log = gl.get_shader_info_log(shader);
-                        gl.delete_shader(shader);
-                        Err(format!("blur shader: {log}"))
-                    }
-                });
-                match compiled {
-                    Ok(shader) => {
-                        gl.attach_shader(program, shader);
-                        shaders.push(shader);
-                    }
-                    Err(e) => {
-                        for shader in shaders {
-                            gl.delete_shader(shader);
-                        }
-                        gl.delete_program(program);
-                        return Err(e);
-                    }
-                }
-            }
-            gl.bind_attrib_location(program, 0, "a_pos");
-            gl.link_program(program);
-            for shader in shaders {
-                gl.detach_shader(program, shader);
-                gl.delete_shader(shader);
-            }
-            if !gl.get_program_link_status(program) {
-                let log = gl.get_program_info_log(program);
-                gl.delete_program(program);
-                return Err(format!("blur program: {log}"));
-            }
+            let program = shader::link(gl, VERTEX, fragment, &["a_pos"])?;
             let at = |name| gl.get_uniform_location(program, name);
             Ok(Self {
                 scale: at("u_scale"),
