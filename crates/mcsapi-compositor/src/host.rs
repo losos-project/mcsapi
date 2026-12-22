@@ -18,6 +18,7 @@ use std::{
 mod automation;
 mod capture;
 mod clipboard;
+mod copies;
 pub(crate) mod cursor;
 mod effects;
 mod foreign;
@@ -2334,12 +2335,7 @@ impl<S: Shell> Host<S> {
             mcsapi_ui::paint_focus_ring(root.ctx(), accent);
         });
         self.chrome_access = output.platform_output.accesskit_update.take();
-        // The palette's and the overview's fields copy like an app's.
-        for command in std::mem::take(&mut output.platform_output.commands) {
-            if let egui::OutputCommand::CopyText(text) = command {
-                self.set_clipboard_text(text);
-            }
-        }
+        self.chrome_copies(std::mem::take(&mut output.platform_output.commands));
         let chrome_cursor = output.platform_output.cursor_icon;
         let chrome = Pass {
             primitives: self

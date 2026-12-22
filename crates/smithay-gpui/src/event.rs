@@ -124,6 +124,8 @@ pub enum Event {
     },
     /// The app wants another pointer shape.
     Cursor(Cursor),
+    /// Text was copied in the app, for the desktop's clipboard.
+    Copied(String),
     /// The window is gone; drop its texture.
     Closed(WindowId),
 }

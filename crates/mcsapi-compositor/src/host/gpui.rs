@@ -19,6 +19,7 @@ pub(super) struct Layer {
     windows: HashMap<WindowId, Picture>,
     popups: HashMap<WindowId, Popup>,
     titles: HashMap<WindowId, String>,
+    copied: Option<String>,
 }
 
 struct Picture {
@@ -48,6 +49,7 @@ impl Layer {
             windows: HashMap::new(),
             popups: HashMap::new(),
             titles: HashMap::new(),
+            copied: None,
         })
     }
 
@@ -82,6 +84,11 @@ impl Layer {
                 })
                 .collect(),
         }
+    }
+
+    /// What was copied in the app since the last call.
+    pub(super) fn take_copied(&mut self) -> Option<String> {
+        self.copied.take()
     }
 
     /// [`Layer::upload`] once there is a layer and a painter for it.
@@ -129,6 +136,10 @@ impl Layer {
                     if let Some(picture) = self.windows.remove(&window) {
                         painter.free_texture(picture.id);
                     }
+                }
+                Event::Copied(text) => {
+                    self.copied = Some(text);
+                    changed = true;
                 }
                 _ => {}
             }
