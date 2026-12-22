@@ -174,10 +174,10 @@ themes written for newer versions still work.
 `mcsapi-compositor` routes gestures from begin to end: `Shell::gesture` may
 take a gesture at its begin (three-finger workspace swipes, say); otherwise it
 goes to the chrome or to the Wayland client under the pointer through
-`zwp_pointer_gestures_v1`. Egui chrome reads them as `mcsapi_ui::gesture`
-events, through `EguiBridge`. Under the nested winit backend only two-finger scrolling arrives (winit
-drops pinch and swipe events on Linux), and its end is inferred after 50 ms
-without motion; a libinput backend gets all of them through the same path.
+`zwp_pointer_gestures_v1`. The chrome gets how far the fingers moved, as
+scrolling. Under the nested winit backend only two-finger scrolling arrives
+(winit drops pinch and swipe events on Linux), and its end is inferred after
+50 ms without motion; a libinput backend gets all of them through the same path.
 
 ## TypeScript bindings
 
