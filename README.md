@@ -11,17 +11,17 @@ member:
 
 | Crate | Path | Purpose |
 | --- | --- | --- |
-| `mcsapi` | `crates/mcsapi` | Desktop policy, layouts, toolkit selection, and shell widgets (the original library; public API unchanged). |
+| `mcsapi` | `crates/mcsapi` | Desktop policy, layouts, and the GPUI workspace bar behind the `gpui` feature (the original library). |
 | `mcsapi-theme` | `crates/mcsapi-theme` | Theming engine: theme files, derived component tokens, and exports for the freedesktop appearance settings, GTK settings, cursors, Android resources and JSON. No dependencies, so any process can read the theme. |
-| `mcsapi-ui` | `crates/mcsapi-ui` | UI toolkit for apps: an `App` trait drawn with egui and the shared shell `Theme`, 1:1 touchpad gestures (`gesture`), and the `Result` apps report failures with (`error`): a miette report that names the documentation section explaining it, which `ErrorDialog` (an alert dialog) or the inline `ErrorAlert` in `mcsapi-components` and `mcsapi-components-gpui` draws with a "Learn more" button, offline copy first. |
+| `mcsapi-ui` | `crates/mcsapi-ui` | What apps share whichever toolkit draws them: control variants and sizes (`controls`), dialog buttons (`dialog`), and the `Result` apps report failures with (`error`): a miette report that names the documentation section explaining it, which `ErrorDialog` (an alert dialog) or the inline `ErrorAlert` in `mcsapi-components-gpui` draws with a "Learn more" button, offline copy first. Its `egui` feature adds what a compositor's egui chrome needs: the shell `Theme` and raw touchpad gestures (`gesture`). |
 | `mcsapi-runtime` | `crates/mcsapi-runtime` | Separate runtime for running apps: app registration and instance lifecycle. Starter. |
-| `mcsapi-components` | `crates/mcsapi-components` | Component library for mcsapi apps, drawn as native egui widgets and styled by the shell `Theme` through `Tokens`: buttons, forms, navigation, overlays, typography, and mcsapi's own error alert and dialogs. |
-| `mcsapi-components-gpui` | `crates/mcsapi-components-gpui` | The `mcsapi-components` library as native GPUI elements, behind its `gpui` feature. Buttons, toggles, badges, checkboxes, switches, alerts, separators, labels, progress bars and tooltips are drawn by Zed's `ui` components; `Assets` serves the icons they draw. |
+| `mcsapi-components` | `crates/mcsapi-components` | The few egui widgets a compositor's own chrome still draws with: `Button`, `Alert`, `Card`, `Progress`, `Spinner` and `NativeDialog`. Apps use `mcsapi-components-gpui`. |
+| `mcsapi-components-gpui` | `crates/mcsapi-components-gpui` | Component library for mcsapi apps as native GPUI elements, behind its `gpui` feature: buttons, forms, navigation, overlays, typography, and mcsapi's own error alert and dialogs. Buttons, toggles, badges, checkboxes, switches, alerts, separators, labels, progress bars and tooltips are drawn by Zed's `ui` components; `Assets` serves the icons they draw. |
 | `mcsapi-zed-ui` and friends | `crates/mcsapi-zed-*` | Zed's GPUI component stack, copied from [Sonne](https://github.com/dasmatus/sonne) under GPL-3.0-or-later with Zed's library names: `ui`, `component`, `menu`, `ui_macros`, `icons` (with the SVGs embedded) and `theme`. The theme crate has no registry or JSON themes; `theme::theme_from_mcsapi` builds Zed's `ThemeColors` from an mcsapi theme's tokens. Behind each crate's `gpui` feature. |
 | `mcsapi-gallery` | `crates/mcsapi-gallery` | Widget gallery in a GPUI window (`--features gpui`): every shell widget and component with its variants and states, under switchable themes. |
 | `x2mcsapi` | `crates/x2mcsapi` | Adapter that restyles foreign apps (web pages and Electron via an injected script, GTK 3/4, Qt Widgets) from the shell `Theme`, so they look coherent with derisk. |
 | `mcsapi-mcp` | `crates/mcsapi-mcp` | Stateless MCP server exposing desktop policy as `simulate` and `arrange` tools over Streamable HTTP. |
-| `mcsapi-compositor` | `crates/mcsapi-compositor` | Smithay Wayland compositor host: runs a desktop shell (the `Shell` trait) with Wayland clients and in-process `mcsapi-runtime` apps side by side. Nested (winit) backend, and DRM/KMS on a bare seat with the `kms` feature. |
+| `mcsapi-compositor` | `crates/mcsapi-compositor` | Smithay Wayland compositor host: runs a desktop shell (the `Shell` trait) with Wayland clients. Nested (winit) backend, and DRM/KMS on a bare seat with the `kms` feature. |
 | `smithay-gpui` | `crates/smithay-gpui` | GPUI inside a Smithay compositor, behind its `gpui` feature: a GPUI platform with no display server. A `Runtime` runs a GPUI app on a thread of its own, draws every window offscreen on the processor, and hands the compositor each picture as RGBA, taking pointer and key events back. `mcsapi-compositor`'s `gpui` feature turns the pictures into textures for the shell's chrome. |
 | `mcsapi-hardened-malloc` | `crates/mcsapi-hardened-malloc` | GrapheneOS's [hardened_malloc](https://github.com/GrapheneOS/hardened_malloc) as a `#[global_allocator]`. Links the system's `libhardened_malloc.so` (set `HARDENED_MALLOC_LIB_DIR` if the linker cannot find it), so a process the OS already preloads it into keeps one heap, and frees through `free_sized` so a wrong length aborts. |
 
@@ -41,8 +41,7 @@ toolkit and a compositor can use `mcsapi` without either starter crate.
 - Iterator-first APIs: ordered trees own state; window/workspace enumeration
   and lazy placement generation need no temporary collections. No `Vec`
   storage is used by mcsapi; upstream toolkits may use their own collections.
-- Optional GPUI integration and an always-available egui fallback context.
-- Matching native workspace bars with shared theme colors, rounded surfaces,
+- An optional GPUI workspace bar with the theme's colors, rounded surfaces,
   active labels, and keyboard activation.
 
 ## Quick start
@@ -110,7 +109,7 @@ lifetime. A useful host starting point is Smithay's
 Multi-output policy, floating windows, IPC, and session management are future
 extensions, not implemented features.
 
-## Toolkit selection and widgets
+## GPUI and widgets
 
 Enable the native Wayland GPUI integration with `--features gpui`. On
 Debian/Ubuntu its build prerequisites include `libwayland-dev`,
@@ -126,29 +125,13 @@ workspace that depends on it, so a workspace building GPUI repeats Zed's
 `cargo update -p calloop@0.14.5 --precise 0.14.3` when the resolver picks a
 newer release from crates.io.
 
-`Toolkit::initialize(capabilities, initialize_gpui)` prefers GPUI only if the
-feature is compiled, the host has verified hardware acceleration and required
-drivers, and the callback succeeds. Otherwise it supplies an egui context and a
-`FallbackReason`, retaining initialization error text. Default/unprobed
-capabilities conservatively select egui. Device files and environment variables
-alone are not capability probes.
-
-The callback returns the host's initialized GPUI handle, not a placeholder
-success value. Run it inside the host's application context and include fallible
-window/renderer setup. Panics are not caught; GPUI's `gpui_platform::application()` is not
-itself a fallible capability probe. The library does not open a second event
-loop or automatically migrate an already-running UI after a driver failure.
-
-- `widgets::gpui_workspace_bar` produces GPUI elements and sends requested IDs
-  to a host callback.
-- `widgets::egui_workspace_bar` returns an optional workspace ID; apply it with
-  `Desktop::switch_to`.
-- `widgets::Theme` supplies the shared colors. Selection has a text label, not
-  only a color change. egui uses native button focus/activation. GPUI supports
-  focus and Enter/Space activation; host-level focus traversal remains the
-  host's responsibility. `mcsapi-compositor` publishes egui chrome and apps
-  over AT-SPI; a GPUI program out of process registers its own nodes with the
-  shell (derisk's `register_tree`).
+`widgets::gpui_workspace_bar` draws the workspaces in a `mcsapi_theme::Palette`
+and sends the requested ID to a host callback; apply it with
+`Desktop::switch_to`. Selection has a text label, not only a color change.
+Focus and Enter/Space activation work; host-level focus traversal remains the
+host's responsibility. `mcsapi-compositor` publishes its chrome over AT-SPI; a
+GPUI program out of process registers its own nodes with the shell (derisk's
+`register_tree`).
 
 Visual inspiration: [React Bits](https://reactbits.dev) (card emphasis),
 [Aceternity UI](https://ui.aceternity.com) (workspace-like tabs), and
@@ -157,20 +140,12 @@ original native widgets, not copied React implementations. No decorative
 animations, pointer-following effects, or continuously ticking transitions are
 introduced.
 
-**egui is not a software renderer.** A real fallback host must feed `RawInput`
-into `Context::run_ui`, paint/tessellate shapes, handle texture upload/free,
-process platform output, and schedule requested repaints. GL/wgpu painters still
-need functioning drivers; a machine with no usable graphics backend needs a
-separately supplied software painter or a headless control path. The example
-intentionally clears texture deltas because it does not present a window.
-
 ## Theming
 
 `mcsapi-theme` describes how the desktop looks, once, for every toolkit:
 a light or dark scheme, six colors (background, surface, foreground,
 border, accent, destructive), fonts, icon and cursor themes, and a corner
-radius. egui components (`Tokens::from_spec`), GPUI components (the same
-name in `mcsapi-components-gpui`), `x2mcsapi --theme` for web, GTK and Qt,
+radius. GPUI components (`Tokens::from_spec`), `x2mcsapi --theme` for web, GTK and Qt,
 and the exports in `mcsapi_theme::export` all derive from it, so changing
 the theme changes every app.
 
@@ -196,31 +171,11 @@ themes written for newer versions still work.
 
 ## Touchpad gestures
 
-`mcsapi_ui::gesture` gives apps pan, pinch and rotate that follow the fingers
-1:1: the content point under the fingers stays under them, and when they lift
-mid-motion the content coasts and slows down. Resting fingers on the touchpad
-catch it again.
-
-```rust
-use mcsapi_ui::gesture::GestureTracker;
-
-// In the app's state:
-let mut view = GestureTracker::default();
-// In `App::ui`, once per frame:
-view.update(ui, ui.max_rect());
-let t = view.transform(); // draw content through t.apply(point)
-```
-
-`GestureSettings` tunes friction, the scale range, momentum and rotation.
-Hosts that see raw touchpad events (libinput) call `GestureTracker::handle`
-directly, or translate them for egui apps with `EguiBridge`.
-
 `mcsapi-compositor` routes gestures from begin to end: `Shell::gesture` may
 take a gesture at its begin (three-finger workspace swipes, say); otherwise it
-goes to the chrome, the in-process app under the pointer, or the Wayland
-client under it through `zwp_pointer_gestures_v1`. Finger scrolling reaches
-in-process apps with start and end phases, so two-finger panning gets momentum
-too. Under the nested winit backend only two-finger scrolling arrives (winit
+goes to the chrome or to the Wayland client under the pointer through
+`zwp_pointer_gestures_v1`. Egui chrome reads them as `mcsapi_ui::gesture`
+events, through `EguiBridge`. Under the nested winit backend only two-finger scrolling arrives (winit
 drops pinch and swipe events on Linux), and its end is inferred after 50 ms
 without motion; a libinput backend gets all of them through the same path.
 
@@ -300,8 +255,8 @@ nix flake update nixpkgs   # bump one input by name
 The root is a virtual manifest, so features are named per crate
 (`mcsapi/gpui`), or use `-p mcsapi --features gpui`.
 
-The example is headless: it prints placements and generates an egui workspace
-bar frame without requiring a GPU or display.
+The example is headless: it prints placements without requiring a GPU or
+display.
 
 ## Line limit
 

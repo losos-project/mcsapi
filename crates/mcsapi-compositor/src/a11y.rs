@@ -1,7 +1,6 @@
 //! One accessibility tree for the whole desktop.
 //!
-//! egui builds an [AccessKit](accesskit) tree for every context it runs: the
-//! chrome and each in-process app. Wayland clients publish their own trees
+//! egui builds an [AccessKit](accesskit) tree for the chrome. Wayland clients publish their own trees
 //! on the AT-SPI bus, and the shell can add nodes egui never sees, such as
 //! the buttons it paints on title bars or a subtree an out-of-process
 //! program registered ([`Shell::access_subtrees`](crate::Shell::access_subtrees)).
@@ -43,7 +42,7 @@ pub enum Origin {
     /// A window, as the compositor knows it. Its name is the window title,
     /// which the app chose.
     Window,
-    /// Content of an in-process app.
+    /// Nodes a program registered through a [`Subtree`].
     App,
     /// Nodes the shell added through a [`Subtree`] for what it draws.
     Shell,
@@ -111,8 +110,6 @@ pub(crate) struct WindowInfo<'a> {
     pub app_id: &'a str,
     pub frame: Geometry,
     pub focused: bool,
-    /// The in-process app's egui tree.
-    pub content: Option<&'a TreeUpdate>,
 }
 
 /// Which tree a merged node came from, and its ID there.
@@ -121,7 +118,6 @@ pub(crate) enum Source {
     Root,
     Chrome(NodeId),
     Window(WindowId),
-    App(WindowId, NodeId),
     Shell(WindowId, NodeId, Origin),
 }
 
@@ -198,12 +194,6 @@ impl Merger {
             node.add_action(Action::Focus);
             node.add_action(Action::Click);
             let mut children = Vec::new();
-            if let Some(content) = info.content {
-                children.extend(self.graft(content, |n| Source::App(w, n), &mut nodes, &mut seen));
-                if info.focused && content.focus != tree_root(content) {
-                    focus = focus.or_else(|| self.ids.get(&Source::App(w, content.focus)).copied());
-                }
-            }
             for subtree in subtrees.iter().filter(|s| s.window == w) {
                 children.extend(self.graft_subtree(subtree, &mut nodes, &mut seen));
             }
@@ -417,14 +407,13 @@ pub(crate) fn snapshot(merger: &Merger, update: &TreeUpdate) -> Snapshot {
         }
         let source = merger.source(id);
         let window = match source {
-            Some(Source::Window(w) | Source::App(w, _) | Source::Shell(w, ..)) => Some(w),
+            Some(Source::Window(w) | Source::Shell(w, ..)) => Some(w),
             _ => window,
         };
         let origin = match source {
             Some(Source::Root) | None => Origin::Desktop,
             Some(Source::Chrome(_)) => Origin::Chrome,
             Some(Source::Window(_)) => Origin::Window,
-            Some(Source::App(..)) => Origin::App,
             Some(Source::Shell(_, _, origin)) => origin,
         };
         let name = node
@@ -531,63 +520,42 @@ mod tests {
         }
     }
 
-    fn window<'a>(
-        n: u64,
-        title: &'static str,
-        content: Option<&'a TreeUpdate>,
-        focused: bool,
-    ) -> WindowInfo<'a> {
+    fn window(n: u64, title: &'static str, focused: bool) -> WindowInfo<'static> {
         WindowInfo {
             window: WindowId::new(n).unwrap(),
             title,
             app_id: "org.example.app",
             frame: Geometry::new((10, 20).into(), (300, 200).into()),
             focused,
-            content,
         }
     }
 
     #[test]
-    fn same_egui_ids_in_two_contexts_get_distinct_stable_ids() {
+    fn chrome_widgets_get_stable_ids_and_the_focus() {
         let chrome = egui_like(
             1,
             &[
                 (1, Role::GenericContainer, "", &[7]),
                 (7, Role::Button, "Overview", &[]),
             ],
-            1,
-        );
-        let app = egui_like(
-            1,
-            &[
-                (1, Role::GenericContainer, "", &[7]),
-                (7, Role::Button, "Save", &[]),
-            ],
             7,
         );
         let mut merger = Merger::new("desktop");
-        let windows = [window(1, "Editor", Some(&app), true)];
+        let windows = [window(1, "Editor", true)];
         let first = merger.build(Some(&chrome), &windows, &[]);
         let snap = snapshot(&merger, &first);
         let names: Vec<&str> = snap.elements.iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(names, ["desktop", "Overview", "Editor", "Save"]);
-        let save = snap.elements.iter().find(|e| e.name == "Save").unwrap();
-        let overview = snap.elements.iter().find(|e| e.name == "Overview").unwrap();
-        assert_ne!(save.id, overview.id);
-        assert_eq!(save.origin, Origin::App);
+        assert_eq!(names, ["desktop", "Overview", "Editor"]);
+        let overview = &snap.elements[1];
         assert_eq!(overview.origin, Origin::Chrome);
-        assert_eq!(
-            snap.focus,
-            Some(save.id),
-            "the focused app's focused widget"
-        );
+        assert_eq!(snap.focus, Some(overview.id), "the focused chrome widget");
 
         let rebuilt = merger.build(Some(&chrome), &windows, &[]);
         let again = snapshot(&merger, &rebuilt);
-        assert_eq!(again.get(save.id).map(|e| e.name.as_str()), Some("Save"));
+        assert_eq!(again.get(overview.id).unwrap().name, "Overview");
         assert_eq!(
-            merger.source(NodeId(save.id)),
-            Some(Source::App(WindowId::new(1).unwrap(), NodeId(7)))
+            merger.source(NodeId(overview.id)),
+            Some(Source::Chrome(NodeId(7)))
         );
     }
 
@@ -595,10 +563,7 @@ mod tests {
     fn unnamed_containers_are_flattened_and_windows_listed_topmost_first() {
         let chrome = egui_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
         let mut merger = Merger::new("desktop");
-        let windows = [
-            window(1, "Bottom", None, false),
-            window(2, "Top", None, false),
-        ];
+        let windows = [window(1, "Bottom", false), window(2, "Top", false)];
         let update = merger.build(Some(&chrome), &windows, &[]);
         let snap = snapshot(&merger, &update);
         let names: Vec<&str> = snap.elements.iter().map(|e| e.name.as_str()).collect();
@@ -624,7 +589,7 @@ mod tests {
             origin: Origin::Shell,
         };
         let mut merger = Merger::new("desktop");
-        let update = merger.build(None, &[window(3, "Term", None, true)], &[subtree]);
+        let update = merger.build(None, &[window(3, "Term", true)], &[subtree]);
         let snap = snapshot(&merger, &update);
         let close = snap.elements.iter().find(|e| e.name == "Close").unwrap();
         assert_eq!(close.origin, Origin::Shell);

@@ -5,6 +5,7 @@ use std::time::Duration;
 use gpui::App;
 use smithay_gpui::{Config, Event, Frame, Input, Request, Runtime, WindowId};
 
+pub mod field;
 pub mod views;
 
 /// The compositor's side of a test: answers every `FrameWanted` with a tick.

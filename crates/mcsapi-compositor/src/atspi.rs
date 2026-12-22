@@ -1,5 +1,5 @@
 //! Publishes the merged accessibility tree on the AT-SPI bus, so Orca and
-//! other assistive technology see the chrome and the in-process apps.
+//! other assistive technology see the chrome.
 //! Wayland clients publish their own trees there.
 
 use accesskit::{ActionHandler, ActionRequest, ActivationHandler, DeactivationHandler, TreeUpdate};

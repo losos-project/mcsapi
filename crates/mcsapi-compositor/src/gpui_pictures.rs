@@ -3,10 +3,13 @@
 use crate::egui;
 
 /// A window of the GPUI app, as the last frame the app drew.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct GpuiPicture {
     /// The window, as the app's events and requests name it.
     pub window: smithay_gpui::WindowId,
+    /// What the app calls the window, which tells its windows apart. Empty
+    /// when it named none.
+    pub title: String,
     /// Paints the picture with [`egui::Painter::image`] and the full uv
     /// rectangle.
     pub texture: egui::TextureId,

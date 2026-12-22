@@ -1,23 +1,4 @@
-use mcsapi_ui::{App, ClickTiming, Theme, egui, run_frame};
-
-/// One button filling the window, counting its clicks.
-#[derive(Default)]
-struct Button {
-    clicks: u32,
-}
-
-impl App for Button {
-    fn title(&self) -> &str {
-        "Button"
-    }
-
-    fn ui(&mut self, ui: &mut egui::Ui, _: &Theme) {
-        let size = ui.available_size();
-        if ui.add_sized(size, egui::Button::new("Press")).clicked() {
-            self.clicks += 1;
-        }
-    }
-}
+use mcsapi_ui::{ClickTiming, egui};
 
 const AT: egui::Pos2 = egui::pos2(200.0, 150.0);
 
@@ -36,7 +17,7 @@ fn button(pressed: bool) -> egui::Event {
 /// saw, with and without `ClickTiming`.
 fn click(held_ms: u32, released_at: f64, timed: bool) -> u32 {
     let context = egui::Context::default();
-    let mut app = Button::default();
+    let mut clicks = 0;
     let mut timing = ClickTiming::default();
     let mut frame = |time: f64, events: Vec<egui::Event>, timing: &mut ClickTiming| {
         if timed {
@@ -52,9 +33,11 @@ fn click(held_ms: u32, released_at: f64, timed: bool) -> u32 {
             focused: true,
             ..Default::default()
         };
-        run_frame(&mut app, &context, input, &Theme::default())
-            .textures_delta
-            .clear();
+        let mut output = context.run_ui(input, |ui| {
+            let button = egui::Button::new("Press");
+            clicks += u32::from(ui.add_sized(ui.available_size(), button).clicked());
+        });
+        output.textures_delta.clear();
     };
     frame(0.0, vec![egui::Event::PointerMoved(AT)], &mut timing);
     timing.button(true, 50_000);
@@ -67,7 +50,7 @@ fn click(held_ms: u32, released_at: f64, timed: bool) -> u32 {
         frame(1.0, vec![button(true), button(false)], &mut timing);
     }
     frame(released_at + 0.1, vec![], &mut timing);
-    app.clicks
+    clicks
 }
 
 #[test]

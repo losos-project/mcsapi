@@ -1,5 +1,4 @@
-//! Window lists for taskbars, docks and window switchers outside the shell,
-//! covering Wayland clients and in-process apps alike:
+//! Window lists for taskbars, docks and window switchers outside the shell:
 //!
 //! - `ext_foreign_toplevel_list_v1`: each window's title and app ID.
 //! - `zwlr_foreign_toplevel_manager_v1`: the same plus parent, whether the
@@ -20,6 +19,7 @@ use std::{
 
 use smithay::{
     delegate_foreign_toplevel_list,
+    desktop::Window,
     output::Output,
     reexports::{
         wayland_protocols_wlr::foreign_toplevel::v1::server::{
@@ -40,7 +40,7 @@ use smithay::{
     },
 };
 
-use super::{Content, Host, security::unsandboxed};
+use super::{Host, security::unsandboxed};
 use crate::{ClientRequest, Shell, WindowId};
 
 /// What the lists were last told about a window.
@@ -163,29 +163,26 @@ fn new_wlr<S: Shell + 'static>(
 }
 
 impl<S: Shell + 'static> Host<S> {
-    /// A window's title and app ID, whichever kind it is.
-    fn names(content: &Content) -> (String, String) {
-        match content {
-            Content::Wayland(window) => window
-                .toplevel()
-                .map(|t| {
-                    with_states(t.wl_surface(), |states| {
-                        states
-                            .data_map
-                            .get::<XdgToplevelSurfaceData>()
-                            .and_then(|d| d.lock().ok())
-                            .map(|d| {
-                                (
-                                    d.title.clone().unwrap_or_default(),
-                                    d.app_id.clone().unwrap_or_default(),
-                                )
-                            })
-                            .unwrap_or_default()
-                    })
+    /// A window's title and app ID, as its client reports them.
+    pub(super) fn names(window: &Window) -> (String, String) {
+        window
+            .toplevel()
+            .map(|t| {
+                with_states(t.wl_surface(), |states| {
+                    states
+                        .data_map
+                        .get::<XdgToplevelSurfaceData>()
+                        .and_then(|d| d.lock().ok())
+                        .map(|d| {
+                            (
+                                d.title.clone().unwrap_or_default(),
+                                d.app_id.clone().unwrap_or_default(),
+                            )
+                        })
+                        .unwrap_or_default()
                 })
-                .unwrap_or_default(),
-            Content::Internal { title, app_id, .. } => (title.clone(), app_id.clone()),
-        }
+            })
+            .unwrap_or_default()
     }
 
     /// Brings both lists up to date with the windows; called after every
@@ -196,12 +193,9 @@ impl<S: Shell + 'static> Host<S> {
         let infos: HashMap<WindowId, Info> = self
             .windows
             .iter()
-            .map(|(&id, content)| {
-                let (title, app_id) = Self::names(content);
-                let parent = match content {
-                    Content::Wayland(w) => w.toplevel().and_then(|t| self.parent_of(t)),
-                    Content::Internal { .. } => None,
-                };
+            .map(|(&id, window)| {
+                let (title, app_id) = Self::names(window);
+                let parent = window.toplevel().and_then(|t| self.parent_of(t));
                 let info = Info {
                     title,
                     app_id,

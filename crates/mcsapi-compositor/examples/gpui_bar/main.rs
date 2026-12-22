@@ -84,7 +84,7 @@ impl Shell for Shelf {
         self.bar = pictures
             .windows
             .first()
-            .map(|&picture| (picture, pictures.handle.clone()));
+            .map(|picture| (picture.clone(), pictures.handle.clone()));
     }
 
     /// The app's frames wake the compositor themselves, so a still bar costs

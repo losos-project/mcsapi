@@ -1,6 +1,6 @@
 [package]
 name = "mcsapi-gallery"
-description = "Widget gallery: every mcsapi shell widget and mcsapi-components component with its variants and states"
+description = "Widget gallery: every mcsapi shell widget and mcsapi-components-gpui component with its variants and states"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,9 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-egui.workspace = true
 mcsapi.workspace = true
-mcsapi-components.workspace = true
 mcsapi-ui.workspace = true
 gpui = { workspace = true, optional = true }
 gpui_platform = { workspace = true, optional = true }

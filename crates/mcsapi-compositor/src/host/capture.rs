@@ -14,11 +14,10 @@
 //! (XRGB, ARGB, XBGR or ABGR 8888) through a read back from the GPU, or a
 //! dma-buf (XRGB or XBGR 8888, on the GPU's render node) by the GPU itself,
 //! which is what xdg-desktop-portal-wlr hands PipeWire when it can, so a
-//! screen share costs no copy through memory. A Wayland client's window is
+//! screen share costs no copy through memory. A window is
 //! drawn on its own, its surfaces alone into a picture of its size, so
 //! nothing that covers it on screen is shared with it, and without the
-//! pointer. An in-process app's window is cut out of the frame where its
-//! content is placed, whatever covers it included. A window that is not
+//! pointer. A window that is not
 //! placed (minimized, on another workspace) waits until it is. Damage is
 //! not tracked: every frame counts as changed.
 
@@ -551,10 +550,10 @@ impl<S: Shell + 'static> Host<S> {
         self.screen_capture.sessions = alive;
     }
 
-    /// Whether a capture of window `id` draws it on its own: a Wayland
-    /// client's, whose surfaces can be drawn without the rest.
+    /// Whether a capture of window `id` draws it on its own: its
+    /// surfaces can be drawn without the rest.
     pub(super) fn drawn_alone(&self, id: WindowId) -> bool {
-        matches!(self.windows.get(&id), Some(super::Content::Wayland(_)))
+        self.windows.contains_key(&id)
     }
 
     /// Draws each capture of a window in `alone` on its own, after the

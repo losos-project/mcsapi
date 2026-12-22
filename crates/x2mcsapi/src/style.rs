@@ -1,24 +1,20 @@
-//! The style foreign apps are given, read from the current components.
+//! The style foreign apps are given, taken from the current components.
 
 use std::fmt;
 
-use mcsapi_components::{Button, ButtonSize, Card, Input, Tokens};
-use mcsapi_ui::Theme;
-use mcsapi_ui::egui::{self, Color32, FontFamily, Rect, Shape, TextStyle};
-use mcsapi_ui::theme::Scheme;
+use mcsapi_theme::{Color, Fonts as ThemeFonts, Scheme, Theme, Tokens};
+use mcsapi_ui::controls::ButtonSize;
 
 /// Everything needed to restyle a foreign app.
 ///
-/// Nothing here is a separate design: colors, radii and strokes come from
-/// [`Tokens`], sizes are measured by laying out the actual
-/// `mcsapi-components` widgets, and font families come from the egui font
-/// setup those widgets draw with. Changing a component changes every foreign
-/// app with it.
+/// Nothing here is a separate design: colors and radii come from the theme's
+/// [`Tokens`], button sizes from [`ButtonSize`], which
+/// `mcsapi-components-gpui` draws with, and font families from the theme.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Style {
-    /// Component colors by role, plus radii, strokes and font sizes.
+    /// Component colors by role, plus the corner radius.
     pub tokens: Tokens,
-    /// Sizes measured from the rendered components.
+    /// Sizes of the components.
     pub geometry: Geometry,
     /// Font families the components draw with.
     pub fonts: Fonts,
@@ -28,57 +24,23 @@ pub struct Style {
 
 impl Default for Style {
     fn default() -> Self {
-        Self::from_theme(&Theme::default())
+        Self::from_spec(&Theme::dark())
     }
 }
 
 impl Style {
-    /// Reads the style of the components drawn with `theme`.
-    pub fn from_theme(theme: &Theme) -> Self {
-        let mut style = Self::from_tokens(Tokens::from_theme(theme));
-        if theme.background.intensity() > 0.5 {
-            style.scheme = Scheme::Light;
-        }
-        style
-    }
-
-    /// Reads the style of the components drawn with a full theme from the
-    /// theming engine: its tokens and scheme, and its font families in
-    /// front of the ones egui embeds, as fallbacks.
-    pub fn from_spec(theme: &mcsapi_ui::theme::Theme) -> Self {
-        let mut style = Self::from_tokens(Tokens::from_spec(theme));
-        style.scheme = theme.scheme;
-        let f = &theme.fonts;
-        let front = |families: &mut Vec<String>, family: &str| {
-            families.retain(|known| known != family);
-            families.insert(0, family.to_owned());
-        };
-        front(&mut style.fonts.proportional, &f.sans);
-        front(&mut style.fonts.monospace, &f.monospace);
-        style.fonts.weight = f.sans_weight;
-        style.fonts.body_size = f.size;
-        style.fonts.small_size = f.small_size;
-        style.fonts.monospace_size = f.monospace_size;
-        style
-    }
-
-    /// Reads the style of the components drawn with `tokens`.
-    pub fn from_tokens(tokens: Tokens) -> Self {
-        let geometry = Geometry::measure(tokens);
-        let fonts = Fonts::from_egui(
-            &egui::FontDefinitions::default(),
-            &egui::Style::default(),
-            &tokens,
-        );
+    /// The style of the components drawn with `theme`.
+    pub fn from_spec(theme: &Theme) -> Self {
+        let tokens = theme.tokens();
         Self {
             tokens,
-            geometry,
-            fonts,
-            scheme: Scheme::Dark,
+            geometry: Geometry::of(&tokens),
+            fonts: Fonts::of(&theme.fonts),
+            scheme: theme.scheme,
         }
     }
 
-    /// Component colors as [`Rgba`], shared by every target.
+    /// Component colors by role, shared by every target.
     pub fn palette(&self) -> Palette {
         let t = &self.tokens;
         Palette {
@@ -139,19 +101,19 @@ pub struct Palette {
 /// Sizes of the rendered components, in logical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Geometry {
-    /// Height of a default [`Button`].
+    /// Height of a default button.
     pub control_height: f32,
-    /// Horizontal padding of a default [`Button`].
+    /// Horizontal padding of a default button.
     pub control_padding_x: f32,
-    /// Height of a small [`Button`], used for compact controls.
+    /// Height of a small button, used for compact controls.
     pub small_control_height: f32,
-    /// Horizontal padding of a small [`Button`].
+    /// Horizontal padding of a small button.
     pub small_padding_x: f32,
-    /// Horizontal padding inside an [`Input`].
+    /// Horizontal padding inside a text field.
     pub input_padding_x: f32,
-    /// Vertical padding inside an [`Input`].
+    /// Vertical padding inside a text field.
     pub input_padding_y: f32,
-    /// Padding inside a [`Card`].
+    /// Padding inside a card.
     pub card_padding: f32,
     /// Corner radius of controls.
     pub control_radius: f32,
@@ -164,67 +126,24 @@ pub struct Geometry {
 }
 
 impl Geometry {
-    /// Lays the components out once, off screen, and measures them.
-    pub fn measure(tokens: Tokens) -> Self {
-        let context = egui::Context::default();
-        let mut sizes = None;
-        let mut output = context.run_ui(egui::RawInput::default(), |ui| {
-            tokens.install(ui.ctx());
-            // An empty label leaves only the padding.
-            let button = ui.add(Button::new("")).rect;
-            let small = ui.add(Button::new("").size(ButtonSize::Sm)).rect;
-            let mut probe = String::from("W");
-            let input = ui.add(Input::new(&mut probe).width(200.0)).rect;
-            let card = Card::new().show(ui, |ui| ui.max_rect().min);
-            sizes = Some((button, small, input, card.response.rect.min, card.inner));
-        });
-        let text = glyph_rects(&output.shapes);
-        // No painter here; drop the font atlas upload.
-        output.textures_delta.clear();
-        let (button, small, input, card_outer, card_inner) =
-            sizes.expect("the measuring frame ran");
-        let border_width = tokens.border_stroke().width;
-        let (input_padding_x, input_padding_y) = text
-            .iter()
-            .find(|glyph| input.contains_rect(**glyph))
-            .map_or((12.0, 8.0), |glyph| {
-                (
-                    glyph.left() - input.left() - border_width,
-                    glyph.top() - input.top() - border_width,
-                )
-            });
+    /// The sizes the components have with `tokens`.
+    pub fn of(tokens: &Tokens) -> Self {
+        let (control, small) = (ButtonSize::Default, ButtonSize::Sm);
+        let radius = f32::from(tokens.radius);
         Self {
-            control_height: button.height(),
-            control_padding_x: button.width() / 2.0,
+            control_height: control.height(),
+            control_padding_x: control.padding_x(),
             small_control_height: small.height(),
-            small_padding_x: small.width() / 2.0,
-            input_padding_x: input_padding_x.round(),
-            input_padding_y: input_padding_y.round(),
-            card_padding: (card_inner.x - card_outer.x - border_width).round(),
-            control_radius: f32::from(tokens.control_radius().nw),
-            card_radius: f32::from(tokens.card_radius().nw),
-            border_width,
-            ring_width: tokens.ring_stroke().width,
+            small_padding_x: small.padding_x(),
+            input_padding_x: 12.0,
+            input_padding_y: 8.0,
+            card_padding: 16.0,
+            control_radius: radius,
+            card_radius: radius + 2.0,
+            border_width: 1.0,
+            ring_width: 2.0,
         }
     }
-}
-
-/// Layout rectangles of the text painted in `shapes`.
-fn glyph_rects(shapes: &[egui::epaint::ClippedShape]) -> Vec<Rect> {
-    fn visit(shape: &Shape, rects: &mut Vec<Rect>) {
-        match shape {
-            Shape::Text(text) if !text.galley.is_empty() => {
-                rects.push(text.galley.rect.translate(text.pos.to_vec2()));
-            }
-            Shape::Vec(shapes) => shapes.iter().for_each(|shape| visit(shape, rects)),
-            _ => {}
-        }
-    }
-    let mut rects = Vec::new();
-    for clipped in shapes {
-        visit(&clipped.shape, &mut rects);
-    }
-    rects
 }
 
 /// Font families and sizes, most preferred family first.
@@ -245,83 +164,21 @@ pub struct Fonts {
 }
 
 impl Fonts {
-    /// Maps the egui fonts the components use to installed family names.
-    ///
-    /// egui names embedded fonts like `Ubuntu-Light`; foreign apps need the
-    /// installed family (`Ubuntu`) plus its weight (300). Sizes come from the
-    /// component tokens, and the monospace size from egui's text styles.
-    pub fn from_egui(
-        definitions: &egui::FontDefinitions,
-        style: &egui::Style,
-        tokens: &Tokens,
-    ) -> Self {
-        let faces = |family: &FontFamily| {
-            definitions
-                .families
-                .get(family)
-                .into_iter()
-                .flatten()
-                .map(|name| font_face(name))
+    /// The theme's families, then an emoji font and a generic CSS family
+    /// for what those lack.
+    pub fn of(fonts: &ThemeFonts) -> Self {
+        let families = |family: &str, generic: &str| {
+            [family, "Noto Emoji", generic].map(str::to_owned).to_vec()
         };
-        fn names(faces: impl Iterator<Item = (String, Option<u16>)>, generic: &str) -> Vec<String> {
-            let mut names: Vec<String> = Vec::new();
-            for (name, _) in faces {
-                if !names.contains(&name) {
-                    names.push(name);
-                }
-            }
-            names.push(generic.to_owned());
-            names
-        }
-        let body = tokens.body_font();
-        let mut proportional = faces(&body.family).peekable();
-        let weight = proportional
-            .peek()
-            .and_then(|(_, weight)| *weight)
-            .unwrap_or(400);
         Self {
-            proportional: names(proportional, "sans-serif"),
-            weight,
-            monospace: names(faces(&FontFamily::Monospace), "monospace"),
-            body_size: body.size,
-            small_size: tokens.small_font().size,
-            monospace_size: style
-                .text_styles
-                .get(&TextStyle::Monospace)
-                .map_or(12.0, |font| font.size),
+            proportional: families(&fonts.sans, "sans-serif"),
+            weight: fonts.sans_weight,
+            monospace: families(&fonts.monospace, "monospace"),
+            body_size: fonts.size,
+            small_size: fonts.small_size,
+            monospace_size: fonts.monospace_size,
         }
     }
-}
-
-/// Splits an egui font name such as `NotoEmoji-Regular` into a family name
-/// (`Noto Emoji`) and a CSS weight.
-fn font_face(name: &str) -> (String, Option<u16>) {
-    let weight = |style: &str| match style {
-        "Thin" => Some(100),
-        "ExtraLight" => Some(200),
-        "Light" => Some(300),
-        "Regular" => Some(400),
-        "Medium" => Some(500),
-        "SemiBold" => Some(600),
-        "Bold" => Some(700),
-        "ExtraBold" => Some(800),
-        "Black" => Some(900),
-        _ => None,
-    };
-    let (base, weight) = match name.rsplit_once('-') {
-        Some((base, style)) if weight(style).is_some() => (base, weight(style)),
-        _ => return (name.to_owned(), None),
-    };
-    let mut family = String::with_capacity(base.len() + 2);
-    let mut previous_lower = false;
-    for c in base.chars() {
-        if c.is_uppercase() && previous_lower {
-            family.push(' ');
-        }
-        previous_lower = c.is_lowercase();
-        family.push(c);
-    }
-    (family, weight)
 }
 
 /// An sRGB color with alpha, formatted as `#rrggbb` or `#rrggbbaa`.
@@ -355,9 +212,9 @@ impl Rgba {
     }
 }
 
-impl From<Color32> for Rgba {
-    fn from(c: Color32) -> Self {
-        let [r, g, b, a] = c.to_srgba_unmultiplied();
+impl From<Color> for Rgba {
+    fn from(c: Color) -> Self {
+        let [r, g, b, a] = c.to_array();
         Self { r, g, b, a }
     }
 }

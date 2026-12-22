@@ -1,17 +1,15 @@
-//! The [`mcsapi-components`](mcsapi_components) library as native GPUI elements.
+//! shadcn/ui-style components for mcsapi apps, as native GPUI elements.
 //!
-//! Same components, names, variants, and colors as the egui versions, drawn by
-//! GPUI instead. Everything here needs the `gpui` feature; without it the crate
+//! Everything here needs the `gpui` feature; without it the crate
 //! is empty, so `cargo build --workspace` needs no GPUI system libraries.
 //!
-//! Colors come from `Tokens`, derived from the shell
-//! [`Theme`](mcsapi_ui::Theme) exactly like the egui tokens. Install them once
-//! as a GPUI global, then build components inside any `Render` impl:
+//! Colors come from `Tokens`, derived from the desktop
+//! [`Theme`](mcsapi_ui::theme::Theme). Install them once as a GPUI global, then build components inside any `Render` impl:
 //!
 //! ```ignore
 //! use mcsapi_components_gpui::{Button, ButtonVariant, Card, Switch, Tokens};
 //!
-//! Tokens::from_theme(&theme).install(cx);
+//! Tokens::from_spec(&theme).install(cx);
 //!
 //! Card::new().title("Notifications").child(
 //!     Switch::new("push", self.push)

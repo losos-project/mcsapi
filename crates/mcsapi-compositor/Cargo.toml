@@ -1,6 +1,6 @@
 [package]
 name = "mcsapi-compositor"
-description = "A Smithay Wayland compositor host for mcsapi desktops: Wayland clients and in-process mcsapi-ui apps"
+description = "A Smithay Wayland compositor host for mcsapi desktops: Wayland clients under a shell of your own"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,8 +16,7 @@ dioxus-devtools = { version = "0.7.10", optional = true }
 egui_glow = { version = "0.36.2", default-features = false }
 glow = "0.17"
 mcsapi.workspace = true
-mcsapi-runtime.workspace = true
-mcsapi-ui.workspace = true
+mcsapi-ui = { workspace = true, features = ["egui"] }
 libc.workspace = true
 smithay-gpui = { workspace = true, optional = true }
 smithay = { workspace = true, features = ["backend_winit", "desktop", "renderer_gl"] }
@@ -28,7 +27,7 @@ xcursor = "0.3.11"
 
 [features]
 default = ["atspi"]
-# Screen readers and other AT-SPI clients see the chrome and in-process apps.
+# Screen readers and other AT-SPI clients see the chrome.
 atspi = ["dep:accesskit_unix"]
 # Run on the bare seat when there is no session to nest in: DRM/KMS output,
 # libinput input, and the seat through libseat (logind or seatd). Needs

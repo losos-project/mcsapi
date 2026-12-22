@@ -89,6 +89,9 @@ pub enum Input {
         /// Whether this is auto-repeat.
         repeat: bool,
     },
+    /// Text for the focused field that no key typed: a paste, or the
+    /// on-screen keyboard.
+    Text(String),
     /// The held modifiers changed.
     Modifiers(Mods),
 }

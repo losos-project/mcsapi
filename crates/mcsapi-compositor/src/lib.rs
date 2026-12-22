@@ -8,9 +8,6 @@
 //!
 //! - **Wayland clients** (foot, GTK, Qt, ...) connecting to the socket. They
 //!   are asked to use server-side decorations.
-//! - **In-process apps** registered with [`mcsapi_runtime`] and drawn with
-//!   [`mcsapi_ui::App`], through an [`Apps`] provider. They get the same
-//!   title bars, tiling and focus as Wayland clients.
 //! - **Runtime clients** ([`RuntimeClient`]): programs the compositor starts
 //!   itself on a private connection, usually GPUI apps. Because the
 //!   compositor made the connection, it trusts the [`Role`] it gave them, so
@@ -91,6 +88,7 @@ mod host;
 mod hot;
 #[cfg(feature = "kms")]
 mod kms;
+mod output_timing;
 mod rasterizer;
 mod remote;
 mod renderer;
@@ -102,14 +100,14 @@ use std::time::Duration;
 
 pub use accesskit;
 use mcsapi::{Geometry, WindowId};
-pub use mcsapi_runtime::{AppId, InstanceId};
-pub use mcsapi_ui::{App, GestureEvent, Theme, egui};
+pub use mcsapi_ui::{GestureEvent, Theme, egui};
 pub use smithay::input::keyboard::Keysym;
 use smithay::reexports::calloop::channel;
 
 #[cfg(feature = "gpui")]
 pub use gpui_pictures::{GpuiApp, GpuiPicture, GpuiPictures};
 pub use hot::Hot;
+pub use output_timing::OutputTiming;
 pub use remote::{Job, Remote};
 pub use renderer::Renderer;
 pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
@@ -307,76 +305,6 @@ pub struct Blur {
     pub strength: u8,
 }
 
-/// How the output refreshes, passed to [`Shell::frame_interval`].
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct OutputTiming {
-    /// Refresh rate in millihertz (60 Hz is 60 000).
-    pub refresh_mhz: u32,
-    /// Whether the output has variable refresh rate (VRR, Adaptive-Sync), so
-    /// a frame can be shown whenever it is ready instead of on the next
-    /// fixed refresh.
-    pub vrr: bool,
-}
-
-impl Default for OutputTiming {
-    /// 60 Hz without VRR.
-    fn default() -> Self {
-        Self {
-            refresh_mhz: 60_000,
-            vrr: false,
-        }
-    }
-}
-
-impl OutputTiming {
-    /// One refresh period, the shortest useful frame interval.
-    pub fn refresh_interval(&self) -> Duration {
-        Duration::from_nanos(1_000_000_000_000 / u64::from(self.refresh_mhz.max(1_000)))
-    }
-
-    /// The frame interval for at most `fps` frames per second that this
-    /// output can show evenly. With VRR that is simply `1/fps` (never faster
-    /// than the refresh rate). Without it, frames must land on refreshes, so
-    /// it is the shortest whole number of refresh periods that stays at or
-    /// under `fps`: for 30 fps, 30 on 60 or 120 Hz, 28.8 on 144 Hz and 27.5
-    /// on 165 Hz.
-    pub fn interval_for(&self, fps: u32) -> Duration {
-        let refresh = self.refresh_interval();
-        let wanted = Duration::from_nanos(1_000_000_000 / u64::from(fps.max(1)));
-        if wanted <= refresh {
-            return refresh;
-        }
-        if self.vrr {
-            return wanted;
-        }
-        // In millihertz, so 120 Hz / 30 fps is exactly 4 refreshes.
-        let periods = self
-            .refresh_mhz
-            .max(1_000)
-            .div_ceil(fps.max(1).saturating_mul(1_000));
-        refresh * periods
-    }
-
-    /// The frame interval for the fewest frames per second this output can
-    /// show evenly that is still at least `fps`, or every refresh when the
-    /// display is no faster than that. With VRR that is simply `1/fps`.
-    /// Without it, the longest whole number of refresh periods that stays
-    /// at or over `fps`: for 60 fps, every refresh at 60 or 90 Hz, every
-    /// second at 120, 144 (72 fps) or 165 Hz (82.5 fps), every fourth at 240.
-    pub fn interval_at_least(&self, fps: u32) -> Duration {
-        let refresh = self.refresh_interval();
-        let wanted = Duration::from_nanos(1_000_000_000 / u64::from(fps.max(1)));
-        if wanted <= refresh {
-            return refresh;
-        }
-        if self.vrr {
-            return wanted;
-        }
-        let periods = (self.refresh_mhz.max(1_000) / fps.max(1).saturating_mul(1_000)).max(1);
-        refresh * periods
-    }
-}
-
 /// A set of window edges.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Edges {
@@ -460,11 +388,10 @@ pub enum KeyRoute {
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum Command {
-    /// Launch an app: an in-process app if the [`Apps`] provider resolves
-    /// the name, otherwise the program from [`Shell::spawn_argv`] with
+    /// Launch an app: the program from [`Shell::spawn_argv`] with
     /// `WAYLAND_DISPLAY` pointing at this session.
     Launch(String),
-    /// Ask a window to close (in-process apps are stopped).
+    /// Ask a window to close.
     Close(WindowId),
     /// Start a runtime client (see [`RuntimeClient`]).
     Runtime(RuntimeClient),
@@ -613,7 +540,7 @@ pub enum Input {
         mods: Modifiers,
     },
     /// Type text. Characters the keyboard layout has are typed as key
-    /// presses; others reach in-process apps and the chrome directly and
+    /// presses; others reach the chrome directly and
     /// are skipped for Wayland clients.
     Text(String),
 }
@@ -779,7 +706,7 @@ pub trait Shell: 'static {
     /// A client asked to change its window state.
     fn client_request(&mut self, _window: WindowId, _request: ClientRequest) {}
 
-    /// Colors for in-process apps.
+    /// Colors for what the host draws itself, such as the focus ring.
     fn theme(&self) -> Theme {
         Theme::default()
     }
@@ -947,29 +874,9 @@ pub trait Shell: 'static {
     fn skydive_stopped(&mut self, _reason: StopReason) {}
 }
 
-/// In-process apps the compositor can launch, usually backed by an
-/// [`mcsapi_runtime::Runtime`].
-pub trait Apps {
-    /// The app a launch name refers to (an app ID, or a friendly name).
-    fn resolve(&self, name: &str) -> Option<AppId>;
-
-    /// Starts an instance.
-    fn launch(&mut self, app: &AppId) -> Result<InstanceId, mcsapi_runtime::Error>;
-
-    /// Stops an instance.
-    fn stop(&mut self, instance: InstanceId);
-
-    /// A running app.
-    fn app_mut(&mut self, instance: InstanceId) -> Option<&mut dyn App>;
-
-    /// Styles an app's egui context before each frame (visuals, zoom).
-    fn prepare(&mut self, _ctx: &egui::Context, _theme: &Theme) {}
-}
-
 /// Session configuration and entry point.
 pub struct Compositor<S> {
     shell: S,
-    apps: Option<Box<dyn Apps>>,
     size: (i32, i32),
     title: String,
     vrr: bool,
@@ -989,7 +896,6 @@ impl<S: Shell + 'static> Compositor<S> {
     pub fn new(shell: S) -> Self {
         Self {
             shell,
-            apps: None,
             size: (1280, 800),
             title: "mcsapi".into(),
             vrr: false,
@@ -1003,12 +909,6 @@ impl<S: Shell + 'static> Compositor<S> {
             skydive_overlay: None,
             skydive_hotkey: None,
         }
-    }
-
-    /// Provides in-process apps.
-    pub fn apps(mut self, apps: impl Apps + 'static) -> Self {
-        self.apps = Some(Box::new(apps));
-        self
     }
 
     /// Window size when nested.

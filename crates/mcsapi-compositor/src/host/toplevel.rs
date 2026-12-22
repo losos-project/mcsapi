@@ -47,7 +47,7 @@ use smithay::{
     },
 };
 
-use super::{Content, Host};
+use super::Host;
 use crate::{Icon, IconImage, Shell, WindowHint};
 
 /// How long an activation token stays usable: long enough for a slow app to
@@ -103,12 +103,10 @@ impl<S: Shell + 'static> Host<S> {
     }
 
     fn window_of_xdg(&self, toplevel: &XdgToplevel) -> Option<WindowId> {
-        self.windows.iter().find_map(|(id, content)| match content {
-            Content::Wayland(w) if w.toplevel().is_some_and(|t| t.xdg_toplevel() == toplevel) => {
-                Some(*id)
-            }
-            _ => None,
-        })
+        self.windows
+            .iter()
+            .find(|(_, w)| w.toplevel().is_some_and(|t| t.xdg_toplevel() == toplevel))
+            .map(|(id, _)| *id)
     }
 
     /// Tells the shell every hint a newly mapped window already has, and

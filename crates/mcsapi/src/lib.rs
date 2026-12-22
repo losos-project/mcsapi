@@ -16,9 +16,9 @@
 //! # Ok::<(), mcsapi::Error>(())
 //! ```
 //!
-//! On `wasm32` only the toolkit half is built ([`toolkit`], [`widgets`],
-//! [`theme`]): Smithay needs a Unix kernel, and a browser tab is never a
-//! compositor, so the desktop policy and its geometry are left out there.
+//! On `wasm32` only [`theme`] is built: Smithay needs a Unix kernel, and a
+//! browser tab is never a compositor, so the desktop policy and its geometry
+//! are left out there.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -27,7 +27,7 @@
 mod desktop;
 #[cfg(not(target_family = "wasm"))]
 mod layout;
-pub mod toolkit;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod widgets;
 
 #[cfg(not(target_family = "wasm"))]

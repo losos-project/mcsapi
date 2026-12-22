@@ -1,0 +1,172 @@
+//! The Skydive session: its overlay, the agent's cursor, and the input it
+//! takes before the rest of the compositor sees it.
+
+use std::time::Instant;
+
+use super::{Host, Pass};
+use crate::skydive::{AgentCursorState, KillSwitchAction, StopReason, paint_agent_cursor};
+use crate::{Command, KeyInput, Shell, egui};
+
+#[cfg(feature = "gpui")]
+use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, gpui};
+#[cfg(feature = "gpui")]
+use smithay_gpui::{Button, Input, Request};
+
+impl<S: Shell> Host<S> {
+    /// Activates the topmost Skydive overlay and secondary agent cursor.
+    pub(super) fn start_skydive(&mut self) {
+        if self.skydive_active {
+            return;
+        }
+        self.skydive_active = true;
+        self.agent_cursor.activate(self.human_pos(), None);
+        self.dirty = true;
+        self.shell.skydive_started();
+    }
+
+    /// Immediately halts an active Skydive session, drops pending synthetic
+    /// input, clears overlay hit regions, and notifies the shell.
+    pub(super) fn stop_skydive(&mut self, reason: StopReason) {
+        self.skydive_active = false;
+        self.skydive_pointer_inside = false;
+        self.skydive_hit_regions.clear();
+        self.agent_cursor.deactivate();
+        self.kill_switch.reset();
+        self.agent_queue
+            .retain(|cmd| !matches!(cmd, Command::Input(_) | Command::Act { .. }));
+        self.set_synthetic(false);
+        self.dirty = true;
+        self.shell.skydive_stopped(reason);
+    }
+
+    /// Carries out [`Command::SetAgentCursor`].
+    pub(super) fn set_agent_cursor(&mut self, command: Command) {
+        if let Command::SetAgentCursor {
+            active,
+            x,
+            y,
+            clicking,
+            label,
+        } = command
+        {
+            self.agent_cursor = AgentCursorState {
+                pos: egui::pos2(x as f32, y as f32),
+                clicking,
+                label,
+                active,
+            };
+        }
+    }
+
+    /// Where the person's own pointer is, whatever the agent does.
+    fn human_pos(&self) -> egui::Pos2 {
+        egui::pos2(self.human_pointer.x as f32, self.human_pointer.y as f32)
+    }
+
+    /// Where the person's cursor is drawn: `pointer`, except while Skydive
+    /// moves that and draws a cursor of its own.
+    pub(super) fn shown_cursor_pos(&self, pointer: egui::Pos2) -> egui::Pos2 {
+        if self.skydive_active {
+            self.human_pos()
+        } else {
+            pointer
+        }
+    }
+
+    /// Hands motion over the overlay's controls to it; `true` if it took it.
+    pub(super) fn skydive_takes_motion(&mut self, pos: egui::Pos2) -> bool {
+        if !self.skydive_active || self.synthetic {
+            return false;
+        }
+        let inside = self.skydive_hit_regions.contains(pos);
+        #[cfg(feature = "gpui")]
+        if inside {
+            self.send_to_skydive(Input::Motion { x: pos.x, y: pos.y });
+        } else if self.skydive_pointer_inside {
+            self.send_to_skydive(Input::Left);
+        }
+        self.skydive_pointer_inside = inside;
+        inside
+    }
+
+    /// Hands a click on the overlay's controls to it; `true` if it took it.
+    pub(super) fn skydive_takes_button(&mut self, button: u32, pressed: bool) -> bool {
+        if !self.skydive_active
+            || self.synthetic
+            || !self.skydive_hit_regions.contains(self.egui_pos())
+        {
+            return false;
+        }
+        #[cfg(feature = "gpui")]
+        if let Some(button) = match button {
+            BTN_LEFT => Some(Button::Left),
+            BTN_RIGHT => Some(Button::Right),
+            BTN_MIDDLE => Some(Button::Middle),
+            _ => None,
+        } {
+            self.send_to_skydive(Input::Button { button, pressed });
+        }
+        #[cfg(not(feature = "gpui"))]
+        let _ = (button, pressed);
+        true
+    }
+
+    #[cfg(feature = "gpui")]
+    fn send_to_skydive(&self, input: Input) {
+        if let Some(layer) = &self.skydive_gpui
+            && let Some(window) = layer.primary_window()
+        {
+            layer.send(Request::Input { window, input });
+        }
+    }
+
+    /// The human-only kill-switch and toggle hotkey; `true` if `key` was one.
+    /// Runs before overlays, shortcut inhibitors and clients, so a runaway
+    /// agent can neither block nor spoof it.
+    pub(super) fn skydive_takes_key(&mut self, key: &KeyInput, keycode: u32) -> bool {
+        let action = self.kill_switch.on_key(
+            key.sym,
+            key.mods,
+            key.pressed,
+            self.synthetic,
+            self.skydive_active,
+            Instant::now(),
+        );
+        match action {
+            KillSwitchAction::None => return false,
+            KillSwitchAction::Stop(reason) => self.stop_skydive(reason),
+            KillSwitchAction::Start => self.start_skydive(),
+        }
+        if key.pressed {
+            self.consumed_keys.insert(keycode);
+        }
+        true
+    }
+
+    /// The overlay and the agent's cursor, above windows, fullscreen apps
+    /// and the chrome; empty while Skydive is off.
+    pub(super) fn paint_skydive(&mut self, screen: egui::Rect, time: f64) -> Pass {
+        let active = self.skydive_active;
+        let cursor = self.agent_cursor.clone();
+        #[cfg(feature = "gpui")]
+        let windows = self
+            .skydive_gpui
+            .as_ref()
+            .filter(|_| active)
+            .map(gpui::Layer::pictures)
+            .map(|p| p.windows)
+            .unwrap_or_default();
+        self.paint_only(screen, time, |_, painter| {
+            if !active {
+                return;
+            }
+            #[cfg(feature = "gpui")]
+            for pic in &windows {
+                let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, pic.size);
+                let uv = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+                painter.image(pic.texture, rect, uv, egui::Color32::WHITE);
+            }
+            paint_agent_cursor(painter, &cursor);
+        })
+    }
+}

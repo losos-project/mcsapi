@@ -27,7 +27,7 @@ command = ["cargo", "doc", "--workspace", "--no-deps"]
 env.RUSTDOCFLAGS = "-D warnings"
 need_stdout = false
 
-# [e] The headless desktop example: prints placements, renders an egui frame.
+# [e] The headless desktop example: prints placements.
 [jobs.example]
 command = ["cargo", "run", "-p", "mcsapi", "--example", "desktop"]
 need_stdout = true

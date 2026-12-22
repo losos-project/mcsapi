@@ -1,6 +1,6 @@
 [package]
 name = "mcsapi-components"
-description = "shadcn/ui-style component library for mcsapi apps, as native egui widgets"
+description = "The shadcn/ui-style widgets a compositor's egui chrome draws with"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,8 +9,5 @@ repository.workspace = true
 
 [dependencies]
 egui.workspace = true
-mcsapi-ui.workspace = true
-
-# A browser has no font files to read; there egui keeps its own fonts.
-[target.'cfg(not(target_family = "wasm"))'.dependencies]
+mcsapi-ui = { workspace = true, features = ["egui"] }
 fontdb.workspace = true

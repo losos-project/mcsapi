@@ -16,9 +16,9 @@ use std::{
 };
 
 use mcsapi::WindowId;
-use smithay::{utils::SERIAL_COUNTER, wayland::shell::xdg::ShellClient};
+use smithay::{desktop::Window, utils::SERIAL_COUNTER, wayland::shell::xdg::ShellClient};
 
-use super::{Content, Host};
+use super::Host;
 use crate::Shell;
 
 /// How long a pong may take. Mutter waits five seconds too; a busy app that
@@ -41,25 +41,18 @@ pub(super) struct Responding {
 }
 
 /// The Wayland windows `client` has open.
-fn windows_of(windows: &HashMap<WindowId, Content>, client: &ShellClient) -> Vec<WindowId> {
+fn windows_of(windows: &HashMap<WindowId, Window>, client: &ShellClient) -> Vec<WindowId> {
     windows
         .iter()
-        .filter_map(|(id, content)| match content {
-            Content::Wayland(window)
-                if window.toplevel().is_some_and(|t| t.client() == *client) =>
-            {
-                Some(*id)
-            }
-            _ => None,
-        })
+        .filter(|(_, w)| w.toplevel().is_some_and(|t| t.client() == *client))
+        .map(|(id, _)| *id)
         .collect()
 }
 
 impl<S: Shell> Host<S> {
-    /// Pings the client behind `window`, when it is a Wayland window and its
-    /// client has no ping pending.
+    /// Pings the client behind `window`, unless it has a ping pending.
     pub(super) fn ping(&mut self, window: Option<WindowId>) {
-        let Some(Content::Wayland(window)) = window.and_then(|id| self.windows.get(&id)) else {
+        let Some(window) = window.and_then(|id| self.windows.get(&id)) else {
             return;
         };
         let Some(toplevel) = window.toplevel() else {

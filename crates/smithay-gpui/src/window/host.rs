@@ -1,9 +1,9 @@
 //! What the compositor asks of a window.
 
 use gpui::{
-    DispatchEventResult, KeyDownEvent, KeyUpEvent, Keystroke, ModifiersChangedEvent, Pixels,
-    PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollWheelEvent, Size, TouchPhase,
-    WindowBackgroundAppearance, point, px, size,
+    DispatchEventResult, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent,
+    Pixels, PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollWheelEvent, Size,
+    TouchPhase, WindowBackgroundAppearance, point, px, size,
 };
 
 use super::{Geometry, Wanted, WindowState};
@@ -51,6 +51,10 @@ impl WindowState {
                     PlatformInput::KeyUp(KeyUpEvent { keystroke })
                 })
             }
+            Input::Text(text) => {
+                self.insert(text);
+                None
+            }
             Input::Modifiers(held) => {
                 self.modifiers.set(held.to_gpui());
                 Some(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
@@ -74,10 +78,30 @@ impl WindowState {
             _ => self.pointer.borrow_mut().event(input, modifiers),
         };
         self.track_hover(input);
-        if let Some(event) = event {
-            self.callbacks
-                .input
-                .with(|deliver| -> DispatchEventResult { deliver(event) });
+        let Some(event) = event else { return };
+        let typed = match &event {
+            PlatformInput::KeyDown(key) if modifiers.is_subset_of(&Modifiers::shift()) => {
+                key.keystroke.key_char.clone()
+            }
+            _ => None,
+        };
+        let result = self
+            .callbacks
+            .input
+            .with(|deliver| -> DispatchEventResult { deliver(event) });
+        // A key no binding took is text for the focused field.
+        if let Some(text) = typed.filter(|_| result.is_none_or(|r| r.propagate)) {
+            self.insert(&text);
+        }
+    }
+
+    /// Puts `text` into the focused field, if there is one.
+    fn insert(&self, text: &str) {
+        // Taken while it runs: it may redraw, which sets another.
+        let handler = self.handler.borrow_mut().take();
+        if let Some(mut handler) = handler {
+            handler.replace_text_in_range(None, text);
+            self.handler.borrow_mut().get_or_insert(handler);
         }
     }
 

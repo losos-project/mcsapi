@@ -64,5 +64,5 @@ is the Rust variant name (`UnknownWindow`, `DuplicateWindow`,
 `InsufficientSpace`), or `InvalidArg` for a malformed ID. A failed call leaves
 the desktop unchanged.
 
-The egui/GPUI toolkit and widget modules are not bound: they hand out Rust UI
+The GPUI widget module is not bound: it hands out Rust UI
 objects that have no meaning in a JavaScript runtime.

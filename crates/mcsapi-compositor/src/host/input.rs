@@ -16,8 +16,7 @@
 //!   [`Shell::idle_inhibited`].
 //! - `zwp_tablet_manager_v2`: pens and their tablets on the bare seat
 //!   (libinput). Over a client's surface a pen speaks the tablet protocol;
-//!   over the chrome or an in-process app it moves and clicks like the
-//!   pointer, since egui knows no pens.
+//!   over the chrome it moves and clicks like the pointer, since egui knows no pens.
 
 use smithay::{
     backend::input::{
@@ -309,12 +308,11 @@ impl<S: Shell + 'static> Host<S> {
     }
 
     /// Whether a pen at the pointer is over a client surface rather than
-    /// the chrome, an in-process app or a shell press in progress.
+    /// the chrome or a shell press in progress.
     fn pen_targets_client(&self) -> bool {
         self.route.is_none()
             && (self.pointer_on_layer()
-                || (!self.chrome_wants_pointer()
-                    && self.content_under().is_some_and(|w| !self.is_internal(w))))
+                || (!self.chrome_wants_pointer() && self.content_under().is_some()))
     }
 
     fn pen_moved<B: InputBackend>(&mut self, event: &impl TabletToolEvent<B>, time: u32) {

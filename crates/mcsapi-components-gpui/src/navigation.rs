@@ -9,7 +9,32 @@ use gpui::{
 
 use crate::{Button, ButtonSize, ButtonVariant, Handler, Tokens, actions::pressable};
 
-pub use mcsapi_components::page_window;
+/// Page numbers to show for `current` of `total` pages, with `None` as an ellipsis.
+///
+/// Always shows the first and last page and one neighbor either side of `current`.
+pub fn page_window(current: usize, total: usize) -> impl Iterator<Item = Option<usize>> {
+    // Up to seven pages fit without an ellipsis, so they all show.
+    let elided = total > 7;
+    // The pages between the ends, half-open; every page when nothing is elided.
+    let (low, high) = if elided {
+        (
+            current.saturating_sub(1).max(1),
+            (current + 1).min(total - 2) + 1,
+        )
+    } else {
+        (0, total)
+    };
+    let first = elided.then_some(Some(0));
+    let gap_before = (elided && low > 1).then_some(None);
+    let gap_after = (elided && high < total - 1).then_some(None);
+    let last = elided.then(|| Some(total - 1));
+    first
+        .into_iter()
+        .chain(gap_before)
+        .chain((low..high).map(Some))
+        .chain(gap_after)
+        .chain(last)
+}
 
 /// shadcn's Tabs: the tab list; draw the selected panel under it yourself.
 #[derive(IntoElement)]
@@ -385,5 +410,22 @@ impl RenderOnce for Table {
                     .text_color(t.muted_foreground)
                     .child(caption)
             }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::page_window;
+
+    #[test]
+    fn page_window_elides_distant_pages() {
+        let pages = |current, total| page_window(current, total).collect::<Vec<_>>();
+        assert_eq!(pages(0, 3), vec![Some(0), Some(1), Some(2)]);
+        assert_eq!(
+            pages(5, 20),
+            vec![Some(0), None, Some(4), Some(5), Some(6), None, Some(19)]
+        );
+        assert_eq!(pages(0, 20), vec![Some(0), Some(1), None, Some(19)]);
+        assert_eq!(pages(19, 20), vec![Some(0), None, Some(18), Some(19)]);
     }
 }

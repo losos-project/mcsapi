@@ -6,11 +6,10 @@
 //!   wl-paste, clipboard managers).
 //! - `zwp_virtual_keyboard_manager_v1`: keys with the tool's own keymap
 //!   (wtype, on-screen keyboards). Smithay sends them straight to the
-//!   focused client, so they reach neither the shell's shortcuts nor an
-//!   in-process app.
+//!   focused client, so they do not reach the shell's shortcuts.
 //! - `zwlr_virtual_pointer_manager_v1`: pointer motion, buttons and scrolling
 //!   (wayvnc, ydotool-like tools). These take the same path as a real mouse,
-//!   so they reach the chrome, in-process apps and clients alike, and the
+//!   so they reach the chrome and clients alike, and the
 //!   shell is told the input is synthetic (`Shell::input_source`), as with
 //!   `Command::Input`.
 

@@ -24,6 +24,7 @@ mod foreign;
 #[cfg(feature = "gpui")]
 mod gpui;
 mod hints;
+mod inject;
 mod input;
 mod input_method;
 mod layer_shell;
@@ -31,8 +32,10 @@ mod lock;
 mod output_config;
 mod pictures;
 mod popups;
+mod readback;
 mod responding;
 mod security;
+mod skydive;
 mod timing;
 #[cfg(feature = "kms")]
 pub(crate) use timing::refresh;
@@ -66,7 +69,7 @@ use smithay::{
     desktop::{PopupKind, PopupManager, Space, Window, utils::send_frames_surface_tree},
     input::{
         Seat, SeatHandler, SeatState,
-        keyboard::{FilterResult, Keycode, Keysym, KeysymHandle, ModifiersState, XkbConfig},
+        keyboard::{FilterResult, Keysym, KeysymHandle, ModifiersState, XkbConfig},
         pointer::{self, AxisFrame, ButtonEvent, CursorImageStatus, MotionEvent},
     },
     output::{Mode as OutputMode, Output, PhysicalProperties, Subpixel},
@@ -135,38 +138,22 @@ use smithay::{
 use self::input::TabletInput;
 use self::pictures::{Pictures, copy_windows};
 use crate::frames::FrameStats;
-use crate::skydive::{
-    AgentCursorState, CaptureRequest, HitRegions, KillSwitch, KillSwitchAction, StopReason,
-    paint_agent_cursor,
-};
+use crate::skydive::{AgentCursorState, CaptureRequest, HitRegions, KillSwitch};
 use crate::{
-    AfterExit, Apps, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Input,
-    InstanceId, Job, KeyInput, KeyRoute, Modifiers, Motion, MouseButton, OutputTiming, Placement,
-    Press, Reserved, Role, RuntimeClient, Shell, WindowPictures, a11y, accesskit, blur, egui,
-    text_input::TextInputs,
+    AfterExit, Blur, Capture, ClientRequest, Command, Compositor, GestureEvent, Job, KeyInput,
+    KeyRoute, Modifiers, Motion, OutputTiming, Placement, Press, Reserved, Role, RuntimeClient,
+    Shell, WindowPictures, a11y, accesskit, blur, egui, text_input::TextInputs,
 };
 use mcsapi_ui::gesture::EguiBridge;
+use readback::FrameCaptures;
 use smithay::wayland::shell::wlr_layer::Layer as WlrLayer;
-use tracing::{error, warn};
+use tracing::warn;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
-
-/// Optional frame captures read back during one render pass.
-#[derive(Default)]
-struct FrameCaptures {
-    /// Full frame including the Skydive overlay and cursors.
-    full: Option<Capture>,
-    /// Clean frame read back before compositing the Skydive overlay and agent cursor.
-    clean: Option<Capture>,
-}
 
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
 const BTN_MIDDLE: u32 = 0x112;
-/// Touchpad scrolling without stop events (nested under winit) ends after
-/// this long without motion.
-const SCROLL_IDLE_MS: u32 = 50;
-
 /// An egui context plus its GL painter (created once GL is available).
 struct Egui {
     ctx: egui::Context,
@@ -227,25 +214,6 @@ struct Pass {
     textures: egui::TexturesDelta,
 }
 
-/// Window content. Few windows exist, so the variant size gap is harmless.
-#[allow(clippy::large_enum_variant)]
-enum Content {
-    /// A Wayland client toplevel.
-    Wayland(Window),
-    /// An in-process app instance with its own egui context and input queue.
-    Internal {
-        instance: InstanceId,
-        egui: Egui,
-        events: Vec<egui::Event>,
-        /// When its queued presses and releases happened (`ClickTiming`).
-        clicks: mcsapi_ui::ClickTiming,
-        title: String,
-        app_id: String,
-        /// The app's accessibility tree from its last frame.
-        access: Option<accesskit::TreeUpdate>,
-    },
-}
-
 /// A running [`RuntimeClient`].
 struct RuntimeChild {
     client: RuntimeClient,
@@ -275,7 +243,6 @@ enum Route {
 enum GestureRoute {
     Shell,
     Chrome,
-    Internal(WindowId),
     Client,
 }
 
@@ -350,7 +317,6 @@ pub(crate) struct Host<S: Shell> {
     /// one, which after a cursor-only frame is a few cursor-sized squares.
     presented: VecDeque<Vec<Rectangle<i32, Physical>>>,
     gl: Option<Arc<glow::Context>>,
-    retired: Vec<egui_glow::Painter>,
     blurrer: Option<blur::Blurrer>,
     /// Set once creating the blurrer failed, so it isn't retried every frame.
     blur_unavailable: bool,
@@ -383,8 +349,7 @@ pub(crate) struct Host<S: Shell> {
     frames: FrameStats,
 
     shell: S,
-    apps: Option<Box<dyn Apps>>,
-    windows: HashMap<WindowId, Content>,
+    windows: HashMap<WindowId, Window>,
     /// Toplevels that have not committed yet.
     unmanaged: Vec<Window>,
     keyboard_focus: Option<WindowId>,
@@ -400,8 +365,8 @@ pub(crate) struct Host<S: Shell> {
     dirty: bool,
     /// The pointer moved since the last frame. Unlike [`Host::dirty`] it
     /// does not by itself redraw the scene: the frame is built, and drawn
-    /// only if the chrome or an in-process app shows something different
-    /// for the move, such as a highlight under the pointer.
+    /// only if the chrome shows something different for the move, such as
+    /// a highlight under the pointer.
     moved: bool,
     /// A client sent a request since the last frame, such as a commit.
     /// Like `moved` it builds a frame without redrawing all of the scene:
@@ -435,15 +400,12 @@ pub(crate) struct Host<S: Shell> {
     human_pointer: Point<f64, Logical>,
     route: Option<Route>,
     buttons: u32,
-    pointer_target: Option<WindowId>,
     /// A content press was cut off by [`Host::cancel_pointer_route`]; its
     /// releases still go to Smithay so its pressed-button state clears.
     cancelled_press: bool,
     egui_mods: egui::Modifiers,
     gesture: Option<GestureRoute>,
     gesture_bridge: EguiBridge,
-    /// The in-process app being scrolled with fingers, and when it last moved.
-    scroll: Option<(WindowId, u32)>,
     /// The touch point driving the pointer, from its down to its up.
     touch: Option<TouchSlot>,
     /// Keys whose press the shell consumed; their release is consumed too.
@@ -567,7 +529,6 @@ const OFFSCREEN_COPY: Transform = Transform::Flipped180;
 pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let Compositor {
         shell,
-        apps,
         size: (w, h),
         title,
         vrr,
@@ -769,7 +730,6 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         shown_cursor: None,
         presented: VecDeque::new(),
         gl: None,
-        retired: Vec::new(),
         blurrer: None,
         blur_unavailable: false,
         pictures: None,
@@ -794,7 +754,6 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         timing_checked: None,
         frames: FrameStats::default(),
         shell,
-        apps,
         windows: HashMap::new(),
         unmanaged: Vec::new(),
         keyboard_focus: None,
@@ -819,12 +778,10 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         human_pointer: (0.0, 0.0).into(),
         route: None,
         buttons: 0,
-        pointer_target: None,
         cancelled_press: false,
         egui_mods: egui::Modifiers::default(),
         gesture: None,
         gesture_bridge: EguiBridge::default(),
-        scroll: None,
         touch: None,
         consumed_keys: HashSet::new(),
         children: Vec::new(),
@@ -872,7 +829,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
                     k.vblank(crtc, metadata.take(), now);
                 }
             }
-            DrmEvent::Error(e) => error!(error = %e, "DRM error"),
+            DrmEvent::Error(e) => tracing::error!(error = %e, "DRM error"),
         })?;
         handle.insert_source(sources.session, |event, _, host| {
             host.dirty = true;
@@ -1025,20 +982,7 @@ impl<S: Shell> Host<S> {
                     Command::SetSkydiveHitRegions(geometries) => {
                         self.skydive_hit_regions = HitRegions::from_geometries(&geometries);
                     }
-                    Command::SetAgentCursor {
-                        active,
-                        x,
-                        y,
-                        clicking,
-                        label,
-                    } => {
-                        self.agent_cursor = AgentCursorState {
-                            pos: egui::pos2(x as f32, y as f32),
-                            clicking,
-                            label,
-                            active,
-                        };
-                    }
+                    command @ Command::SetAgentCursor { .. } => self.set_agent_cursor(command),
                     command @ (Command::Describe(_)
                     | Command::Capture(_)
                     | Command::CaptureWith { .. }) => {
@@ -1078,33 +1022,6 @@ impl<S: Shell> Host<S> {
 
     fn launch(&mut self, name: &str) {
         self.dirty = true;
-        if let Some(apps) = &mut self.apps
-            && let Some(app) = apps.resolve(name)
-        {
-            match apps.launch(&app) {
-                Ok(instance) => {
-                    let title = apps
-                        .app_mut(instance)
-                        .map(|a| a.title().to_owned())
-                        .unwrap_or_default();
-                    let id = self.shell.map_window(app.as_str(), &title);
-                    self.windows.insert(
-                        id,
-                        Content::Internal {
-                            instance,
-                            egui: Egui::accessible(&self.repaint),
-                            events: Vec::new(),
-                            clicks: Default::default(),
-                            title,
-                            app_id: app.as_str().to_owned(),
-                            access: None,
-                        },
-                    );
-                }
-                Err(e) => warn!(%name, error = %e, "cannot launch"),
-            }
-            return;
-        }
         let argv = self.shell.spawn_argv(name);
         let Some((program, args)) = argv.split_first() else {
             return;
@@ -1277,50 +1194,23 @@ impl<S: Shell> Host<S> {
     }
 
     fn close(&mut self, window: WindowId) {
-        match self.windows.get(&window) {
-            Some(Content::Wayland(w)) => {
-                if let Some(toplevel) = w.toplevel() {
-                    toplevel.send_close();
-                }
-            }
-            Some(Content::Internal { instance, .. }) => {
-                let instance = *instance;
-                if let Some(apps) = &mut self.apps {
-                    apps.stop(instance);
-                }
-                if let Some(Content::Internal {
-                    egui:
-                        Egui {
-                            painter: Some(painter),
-                            ..
-                        },
-                    ..
-                }) = self.windows.remove(&window)
-                {
-                    self.retired.push(painter);
-                }
-                self.shell.unmap_window(window);
-            }
-            None => {}
+        if let Some(toplevel) = self.windows.get(&window).and_then(|w| w.toplevel()) {
+            toplevel.send_close();
         }
     }
 
     fn wayland_window_of(&self, surface: &WlSurface) -> Option<(WindowId, &Window)> {
-        self.windows.iter().find_map(|(id, content)| match content {
-            Content::Wayland(w) if w.toplevel().is_some_and(|t| t.wl_surface() == surface) => {
-                Some((*id, w))
-            }
-            _ => None,
-        })
+        self.windows
+            .iter()
+            .find(|(_, w)| w.toplevel().is_some_and(|t| t.wl_surface() == surface))
+            .map(|(id, w)| (*id, w))
     }
 
     /// Pushes placements to toplevels and the space, and syncs keyboard focus.
     fn sync(&mut self) {
         let placements = self.shell.placements();
-        for (id, content) in &self.windows {
-            if let Content::Wayland(window) = content
-                && !placements.iter().any(|p| p.window == *id)
-            {
+        for (id, window) in &self.windows {
+            if !placements.iter().any(|p| p.window == *id) {
                 self.space.unmap_elem(window);
             }
         }
@@ -1334,7 +1224,7 @@ impl<S: Shell> Host<S> {
             self.cancel_pointer_route();
         }
         for p in &placements {
-            let Some(Content::Wayland(window)) = self.windows.get(&p.window) else {
+            let Some(window) = self.windows.get(&p.window) else {
                 continue;
             };
             if let Some(toplevel) = window.toplevel() {
@@ -1385,10 +1275,9 @@ impl<S: Shell> Host<S> {
             self.lock.keyboard()
         } else {
             layer.or_else(|| {
-                focused.and_then(|id| match self.windows.get(&id) {
-                    Some(Content::Wayland(w)) => w.toplevel().map(|t| t.wl_surface().clone()),
-                    _ => None,
-                })
+                focused
+                    .and_then(|id| self.windows.get(&id)?.toplevel())
+                    .map(|t| t.wl_surface().clone())
             })
         };
         if surface != self.keyboard_surface {
@@ -1406,15 +1295,10 @@ impl<S: Shell> Host<S> {
     }
 
     /// Ends a press that was going to content. The rest of it goes to the
-    /// chrome; Wayland clients get a leave instead of motion and a release,
-    /// and in-process apps see the pointer go.
+    /// chrome; the client gets a leave instead of motion and a release.
     fn cancel_pointer_route(&mut self) {
         self.route = Some(Route::Chrome);
         self.cancelled_press = true;
-        let target = self.pointer_target.take();
-        if let Some(events) = self.internal_events(target) {
-            events.push(egui::Event::PointerGone);
-        }
         if let Some(pointer) = self.seat.get_pointer() {
             let serial = SERIAL_COUNTER.next_serial();
             let time = self.now_ms();
@@ -1521,20 +1405,13 @@ impl<S: Shell> Host<S> {
             .map(|p| p.window)
     }
 
-    fn internal_events(&mut self, window: Option<WindowId>) -> Option<&mut Vec<egui::Event>> {
-        match self.windows.get_mut(&window?) {
-            Some(Content::Internal { events, .. }) => Some(events),
-            _ => None,
-        }
-    }
-
     /// Routes one input event. Generic so a libinput backend, which also
     /// reports touchpad gestures, can share it; winit reports none.
     fn input<B: InputBackend>(&mut self, event: InputEvent<B>) {
-        // Input shows on screen through the chrome and in-process apps,
-        // whose passes the frame compares, through the shell's placements,
-        // also compared, or through the clients it reaches, which commit;
-        // moving the pointer may change nothing but where the cursor is.
+        // Input shows on screen through the chrome, whose pass the frame
+        // compares, through the shell's placements, also compared, or
+        // through the clients it reaches, which commit; moving the pointer
+        // may change nothing but where the cursor is.
         self.moved = true;
         self.set_synthetic(false);
         self.seat_activity();
@@ -1589,10 +1466,10 @@ impl<S: Shell> Host<S> {
             }
             // A touchscreen (a tablet's or a laptop's) drives the pointer
             // with its first finger: down presses the primary button where it
-            // lands, motion drags, and up or cancel releases. The chrome, the
-            // shell's own hit testing and in-process apps then work by touch
-            // as they do by mouse. Further fingers are ignored until the first
-            // lifts. Clients get pointer events, not wl_touch.
+            // lands, motion drags, and up or cancel releases. The chrome and
+            // the shell's own hit testing then work by touch as they do by
+            // mouse. Further fingers are ignored until the first lifts.
+            // Clients get pointer events, not wl_touch.
             InputEvent::TouchDown { event } if self.touch.is_none() => {
                 let size = self.backend.size();
                 self.touch = Some(event.slot());
@@ -1741,59 +1618,12 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// Activates the topmost Skydive overlay and secondary agent cursor.
-    fn start_skydive(&mut self) {
-        if self.skydive_active {
-            return;
-        }
-        self.skydive_active = true;
-        self.agent_cursor.activate(
-            egui::pos2(self.human_pointer.x as f32, self.human_pointer.y as f32),
-            None,
-        );
-        self.dirty = true;
-        self.shell.skydive_started();
-    }
-
-    /// Immediately halts an active Skydive session, drops pending synthetic
-    /// input, clears overlay hit regions, and notifies the shell.
-    fn stop_skydive(&mut self, reason: StopReason) {
-        self.skydive_active = false;
-        self.skydive_pointer_inside = false;
-        self.skydive_hit_regions.clear();
-        self.agent_cursor.deactivate();
-        self.kill_switch.reset();
-        self.agent_queue
-            .retain(|cmd| !matches!(cmd, Command::Input(_) | Command::Act { .. }));
-        self.set_synthetic(false);
-        self.dirty = true;
-        self.shell.skydive_stopped(reason);
-    }
-
-    /// A window's title and app ID, as its client or app reports them.
+    /// A window's title and app ID, as its client reports them.
     fn window_label(&self, window: WindowId) -> (String, String) {
-        match self.windows.get(&window) {
-            Some(Content::Internal { title, app_id, .. }) => (title.clone(), app_id.clone()),
-            Some(Content::Wayland(w)) => w
-                .toplevel()
-                .map(|t| {
-                    with_states(t.wl_surface(), |states| {
-                        states
-                            .data_map
-                            .get::<XdgToplevelSurfaceData>()
-                            .and_then(|d| d.lock().ok())
-                            .map(|d| {
-                                (
-                                    d.title.clone().unwrap_or_default(),
-                                    d.app_id.clone().unwrap_or_default(),
-                                )
-                            })
-                            .unwrap_or_default()
-                    })
-                })
-                .unwrap_or_default(),
-            None => Default::default(),
-        }
+        self.windows
+            .get(&window)
+            .map(Self::names)
+            .unwrap_or_default()
     }
 
     /// The merged accessibility tree of the chrome and the visible windows.
@@ -1813,10 +1643,6 @@ impl<S: Shell> Host<S> {
                 app_id,
                 frame: p.frame,
                 focused: p.focused,
-                content: match self.windows.get(&p.window) {
-                    Some(Content::Internal { access, .. }) => access.as_ref(),
-                    _ => None,
-                },
             })
             .collect();
         self.merger
@@ -1845,7 +1671,7 @@ impl<S: Shell> Host<S> {
         let Some(source) = self.merger.source(node) else {
             return;
         };
-        let (window, target) = match source {
+        let target = match source {
             Source::Root => return,
             Source::Window(window) => {
                 if matches!(action, accesskit::Action::Focus | accesskit::Action::Click) {
@@ -1858,12 +1684,7 @@ impl<S: Shell> Host<S> {
                     .access_action(window, node, action, value.as_deref());
                 return;
             }
-            Source::Chrome(node) => (None, node),
-            Source::App(window, node) => {
-                // Keys only reach the focused app.
-                self.shell.focus(window);
-                (Some(window), node)
-            }
+            Source::Chrome(node) => node,
         };
         let request = |action, data| {
             egui::Event::AccessKitActionRequest(accesskit::ActionRequest {
@@ -1898,13 +1719,7 @@ impl<S: Shell> Host<S> {
         } else {
             vec![request(action, None)]
         };
-        let queue = match window {
-            None => Some(&mut self.chrome_events),
-            Some(w) => self.internal_events(Some(w)),
-        };
-        if let Some(queue) = queue {
-            queue.extend(events);
-        }
+        self.chrome_events.extend(events);
     }
 
     pub(crate) fn text_inputs_mut(&mut self) -> &mut TextInputs {
@@ -1920,228 +1735,19 @@ impl<S: Shell> Host<S> {
         self.update_input_method();
     }
 
-    /// Feeds injected input through the same paths as the seat's.
-    fn inject(&mut self, input: Input) {
-        self.set_synthetic(true);
-        let time = self.now_ms();
-        let code = |button| match button {
-            MouseButton::Left => BTN_LEFT,
-            MouseButton::Right => BTN_RIGHT,
-            MouseButton::Middle => BTN_MIDDLE,
-        };
-        match input {
-            Input::Move { x, y } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(egui::pos2(x as f32, y as f32));
-                }
-                self.move_pointer(x, y, time);
-            }
-            Input::Button { button, pressed } => {
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(pressed);
-                }
-                let state = if pressed {
-                    ButtonState::Pressed
-                } else {
-                    ButtonState::Released
-                };
-                self.pointer_button(code(button), state, time);
-            }
-            Input::Click { x, y, button } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(egui::pos2(x as f32, y as f32));
-                    self.agent_cursor.set_clicking(true);
-                }
-                self.move_pointer(x, y, time);
-                self.pointer_button(code(button), ButtonState::Pressed, time);
-                self.pointer_button(code(button), ButtonState::Released, time);
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(false);
-                }
-            }
-            Input::Scroll { dx, dy } => {
-                self.axis(f64::from(dx), f64::from(dy), AxisSource::Wheel, time);
-            }
-            Input::Key { sym, mods } => {
-                if !self.press_key(sym, mods, time) {
-                    warn!(?sym, "no key for this keysym in the keymap");
-                }
-            }
-            // A focused field that asked for text input gets the text as
-            // one commit; line breaks and tabs stay keys, since they
-            // usually mean "submit" or "next field" rather than text.
-            Input::Text(text)
-                if !text.contains(['\n', '\t']) && self.text_inputs.commit_string(&text) => {}
-            Input::Text(text) => {
-                for c in text.chars() {
-                    let sym = match c {
-                        '\n' => Keysym::Return,
-                        '\t' => Keysym::Tab,
-                        c => Keysym::from_char(c),
-                    };
-                    if !self.press_key(sym, Modifiers::default(), time) {
-                        self.type_into_egui(c);
-                    }
-                }
-            }
-        }
-    }
-
-    fn move_pointer(&mut self, x: i32, y: i32, time: u32) {
-        let size = self.backend.size();
-        self.pointer = (
-            f64::from(x.clamp(0, (size.w - 1).max(0))),
-            f64::from(y.clamp(0, (size.h - 1).max(0))),
-        )
-            .into();
-        self.pointer_motion(time);
-    }
-
-    /// Presses and releases the key that produces `sym`, holding `mods`
-    /// (and Shift, if the layout puts `sym` on the shifted level). Returns
-    /// `false` if the keymap has no such key.
-    fn press_key(&mut self, sym: Keysym, mods: Modifiers, time: u32) -> bool {
-        let Some((keycode, shifted)) = self.keycode_for(sym) else {
-            return false;
-        };
-        let mut held = Vec::new();
-        for (on, modifier) in [
-            (mods.ctrl, Keysym::Control_L),
-            (mods.alt, Keysym::Alt_L),
-            (mods.logo, Keysym::Super_L),
-            (mods.shift || shifted, Keysym::Shift_L),
-        ] {
-            if on && let Some((code, _)) = self.keycode_for(modifier) {
-                held.push(code);
-            }
-        }
-        for &code in &held {
-            self.key_event(code, KeyState::Pressed, time);
-        }
-        self.key_event(keycode, KeyState::Pressed, time);
-        self.key_event(keycode, KeyState::Released, time);
-        for &code in held.iter().rev() {
-            self.key_event(code, KeyState::Released, time);
-        }
-        true
-    }
-
-    /// The key producing `sym` in the active layout, and whether it needs
-    /// Shift.
-    fn keycode_for(&mut self, sym: Keysym) -> Option<(Keycode, bool)> {
-        let keyboard = self.seat.get_keyboard()?;
-        keyboard.with_xkb_state(self, |context| {
-            let xkb = context.xkb().lock().ok()?;
-            let layout = xkb.active_layout();
-            // SAFETY: the keymap is only borrowed while the lock is held.
-            let keymap = unsafe { xkb.keymap() };
-            let mut found = None;
-            keymap.key_for_each(|_, code| {
-                if found.is_some() {
-                    return;
-                }
-                for level in 0..2 {
-                    if keymap
-                        .key_get_syms_by_level(code, layout.0, level)
-                        .contains(&sym)
-                    {
-                        found = Some((code, level == 1));
-                        return;
-                    }
-                }
-            });
-            found
-        })
-    }
-
-    fn key_event(&mut self, keycode: Keycode, state: KeyState, time: u32) {
-        let Some(keyboard) = self.seat.get_keyboard() else {
-            return;
-        };
-        let pressed = state == KeyState::Pressed;
-        let raw: u32 = keycode.into();
-        keyboard.input::<(), _>(
-            self,
-            keycode,
-            state,
-            SERIAL_COUNTER.next_serial(),
-            time,
-            |host, modifiers, handle| host.filter_key(modifiers, &handle, pressed, raw, None),
-        );
-        if pressed {
-            self.ping(self.keyboard_focus);
-        }
-    }
-
-    /// Types a character the keymap lacks into the egui context that would
-    /// receive keys: the chrome if it has keyboard focus, else the focused
-    /// in-process app. Wayland clients only take keys, so they miss it.
-    fn type_into_egui(&mut self, c: char) {
-        let chrome = self.chrome.ctx.egui_wants_keyboard_input()
-            || self.chrome.ctx.memory(|m| m.focused()).is_some();
-        let focused = self.shell.focused();
-        let events = if chrome {
-            Some(&mut self.chrome_events)
-        } else {
-            self.internal_events(focused)
-        };
-        if let Some(events) = events {
-            events.push(egui::Event::Text(c.to_string()));
-        }
-    }
-
     /// Scrolls whatever is under the pointer (or the chrome), from a wheel,
     /// a touchpad or injected input.
     fn axis(&mut self, h: f64, v: f64, source: AxisSource, time: u32) {
         let fingers = matches!(source, AxisSource::Finger | AxisSource::Continuous);
         // libinput ends finger scrolling with an empty event.
         let stop = fingers && h == 0.0 && v == 0.0;
-        let modifiers = self.egui_mods;
-        let wheel = |phase| egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: egui::vec2(-h as f32, -v as f32),
-            phase,
-            modifiers,
-        };
-        let on_layer = self.pointer_on_layer_at_press();
-        if !on_layer && self.chrome_wants_pointer() {
-            self.chrome_events.push(wheel(egui::TouchPhase::Move));
-            return;
-        }
-        let under = if on_layer { None } else { self.content_under() };
-        if fingers && let Some(window) = under.filter(|w| self.is_internal(*w)) {
-            // Bracket finger scrolling in Start and End so apps can
-            // follow it 1:1 and coast (mcsapi_ui::gesture).
-            let now = self.now_ms();
-            let ongoing = self.scroll.is_some_and(|(w, _)| w == window);
-            if !ongoing {
-                self.end_scroll();
-            }
-            let mut events = Vec::with_capacity(2);
-            if !ongoing && !stop {
-                events.push(egui::Event::MouseWheel {
-                    unit: egui::MouseWheelUnit::Point,
-                    delta: egui::Vec2::ZERO,
-                    phase: egui::TouchPhase::Start,
-                    modifiers,
-                });
-            }
-            events.push(wheel(if stop {
-                egui::TouchPhase::End
-            } else {
-                egui::TouchPhase::Move
-            }));
-            self.scroll = (!stop).then_some((window, now));
-            if stop && !ongoing {
-                return;
-            }
-            self.internal_events(Some(window))
-                .expect("checked above")
-                .extend(events);
-            return;
-        }
-        if let Some(events) = self.internal_events(under) {
-            events.push(wheel(egui::TouchPhase::Move));
+        if !self.pointer_on_layer_at_press() && self.chrome_wants_pointer() {
+            self.chrome_events.push(egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(-h as f32, -v as f32),
+                phase: egui::TouchPhase::Move,
+                modifiers: self.egui_mods,
+            });
             return;
         }
         let mut frame = AxisFrame::new(time).source(source);
@@ -2160,33 +1766,11 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    fn is_internal(&self, window: WindowId) -> bool {
-        matches!(self.windows.get(&window), Some(Content::Internal { .. }))
-    }
-
-    /// Ends finger scrolling of an in-process app.
-    fn end_scroll(&mut self) {
-        let Some((window, _)) = self.scroll.take() else {
-            return;
-        };
-        self.dirty = true;
-        let modifiers = self.egui_mods;
-        if let Some(events) = self.internal_events(Some(window)) {
-            events.push(egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: egui::Vec2::ZERO,
-                phase: egui::TouchPhase::End,
-                modifiers,
-            });
-        }
-    }
-
     /// Routes a touchpad gesture: the shell may take it at its begin;
-    /// otherwise it goes to the chrome or the content under the pointer, and
+    /// otherwise it goes to the chrome or the client under the pointer, and
     /// stays there until it ends.
     fn gesture(&mut self, event: GestureEvent, time: u32) {
         if event.is_begin() {
-            self.end_scroll();
             self.gesture_bridge = EguiBridge::default();
             self.gesture = Some(if self.lock.locked {
                 GestureRoute::Client
@@ -2195,10 +1779,7 @@ impl<S: Shell> Host<S> {
             } else if self.chrome_wants_pointer() {
                 GestureRoute::Chrome
             } else {
-                match self.content_under() {
-                    Some(window) if self.is_internal(window) => GestureRoute::Internal(window),
-                    _ => GestureRoute::Client,
-                }
+                GestureRoute::Client
             });
         }
         let Some(route) = self.gesture else {
@@ -2216,12 +1797,6 @@ impl<S: Shell> Host<S> {
             GestureRoute::Chrome => {
                 let events = self.gesture_bridge.events(event, self.egui_mods);
                 self.chrome_events.extend(events);
-            }
-            GestureRoute::Internal(window) => {
-                let events = self.gesture_bridge.events(event, self.egui_mods);
-                if let Some(queue) = self.internal_events(Some(window)) {
-                    queue.extend(events);
-                }
             }
             GestureRoute::Client => self.client_gesture(event, time),
         }
@@ -2313,38 +1888,11 @@ impl<S: Shell> Host<S> {
             self.human_pointer = self.pointer;
         }
         let pos = self.egui_pos();
-        if self.skydive_active && !self.synthetic {
-            if self.skydive_hit_regions.contains(pos) {
-                self.skydive_pointer_inside = true;
-                #[cfg(feature = "gpui")]
-                if let Some(layer) = &self.skydive_gpui
-                    && let Some(window) = layer.primary_window()
-                {
-                    layer.send(smithay_gpui::Request::Input {
-                        window,
-                        input: smithay_gpui::Input::Motion { x: pos.x, y: pos.y },
-                    });
-                }
-                return;
-            } else if self.skydive_pointer_inside {
-                self.skydive_pointer_inside = false;
-                #[cfg(feature = "gpui")]
-                if let Some(layer) = &self.skydive_gpui
-                    && let Some(window) = layer.primary_window()
-                {
-                    layer.send(smithay_gpui::Request::Input {
-                        window,
-                        input: smithay_gpui::Input::Left,
-                    });
-                }
-            }
+        if self.skydive_takes_motion(pos) {
+            return;
         }
         if self.route == Some(Route::Layer) || (self.route.is_none() && self.pointer_on_layer()) {
             self.chrome_events.push(egui::Event::PointerGone);
-            let target = self.pointer_target.take();
-            if let Some(events) = self.internal_events(target) {
-                events.push(egui::Event::PointerGone);
-            }
             let focus = self.surface_under();
             if let Some(pointer) = self.seat.get_pointer() {
                 pointer.motion(
@@ -2370,37 +1918,11 @@ impl<S: Shell> Host<S> {
         if route == Route::Shell {
             self.shell.pointer_motion(self.point());
         }
-        let mut focus = None;
-        let target = match self.route {
-            Some(Route::Content(target)) => target,
-            None if route == Route::Content(None) => self.content_under(),
+        let focus = match route {
+            Route::Content(Some(id)) if !self.windows.contains_key(&id) => None,
+            Route::Content(_) => self.surface_under(),
             _ => None,
         };
-        let target = target.filter(|id| {
-            self.shell.placements().iter().any(|p| p.window == *id)
-                && matches!(self.windows.get(id), Some(Content::Internal { .. }))
-        });
-        if self.pointer_target != target {
-            if let Some(events) = self.internal_events(self.pointer_target) {
-                events.push(egui::Event::PointerGone);
-            }
-            self.pointer_target = target;
-        }
-        if let Some(events) = self.internal_events(target) {
-            events.push(egui::Event::PointerMoved(pos));
-        } else if (route == Route::Content(None)
-            || matches!(
-                route,
-                Route::Content(Some(id))
-                    if matches!(self.windows.get(&id), Some(Content::Wayland(_)))
-            ))
-            && !matches!(
-                self.content_under().and_then(|id| self.windows.get(&id)),
-                Some(Content::Internal { .. })
-            )
-        {
-            focus = self.surface_under();
-        }
         if let Some(pointer) = self.seat.get_pointer() {
             pointer.motion(
                 self,
@@ -2418,30 +1940,7 @@ impl<S: Shell> Host<S> {
 
     fn pointer_button(&mut self, button: u32, state: ButtonState, time: u32) {
         let pressed = state == ButtonState::Pressed;
-        if self.skydive_active
-            && !self.synthetic
-            && self.skydive_hit_regions.contains(self.egui_pos())
-        {
-            #[cfg(feature = "gpui")]
-            if let Some(layer) = &self.skydive_gpui
-                && let Some(window) = layer.primary_window()
-            {
-                let gpui_button = match button {
-                    BTN_LEFT => Some(smithay_gpui::Button::Left),
-                    BTN_RIGHT => Some(smithay_gpui::Button::Right),
-                    BTN_MIDDLE => Some(smithay_gpui::Button::Middle),
-                    _ => None,
-                };
-                if let Some(gpui_button) = gpui_button {
-                    layer.send(smithay_gpui::Request::Input {
-                        window,
-                        input: smithay_gpui::Input::Button {
-                            button: gpui_button,
-                            pressed,
-                        },
-                    });
-                }
-            }
+        if self.skydive_takes_button(button, pressed) {
             return;
         }
         if pressed {
@@ -2539,14 +2038,7 @@ impl<S: Shell> Host<S> {
                 if pressed {
                     self.ping(under);
                 }
-                if let Some(Content::Internal { events, clicks, .. }) =
-                    under.and_then(|w| self.windows.get_mut(&w))
-                {
-                    if pointer_event.is_some() {
-                        clicks.button(pressed, time);
-                    }
-                    events.extend(pointer_event);
-                } else if let Some(pointer) = self.seat.get_pointer() {
+                if let Some(pointer) = self.seat.get_pointer() {
                     pointer.button(
                         self,
                         &ButtonEvent {
@@ -2569,8 +2061,7 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// Routes a key: shell shortcut, chrome, an in-process app, or the
-    /// focused Wayland client.
+    /// Routes a key: shell shortcut, chrome, or the focused client.
     fn filter_key(
         &mut self,
         modifiers: &ModifiersState,
@@ -2624,34 +2115,9 @@ impl<S: Shell> Host<S> {
                 alt: modifiers.alt,
             },
         };
-        // Human-only Skydive kill-switch and toggle hotkey: evaluated before
-        // overlays, shortcut inhibitors, or clients so a runaway agent cannot
-        // block or spoof it.
-        match self.kill_switch.on_key(
-            sym,
-            key.mods,
-            pressed,
-            self.synthetic,
-            self.skydive_active,
-            Instant::now(),
-        ) {
-            KillSwitchAction::Stop(reason) => {
-                if pressed {
-                    self.consumed_keys.insert(keycode);
-                }
-                self.stop_skydive(reason);
-                return FilterResult::Intercept(());
-            }
-            KillSwitchAction::Start => {
-                if pressed {
-                    self.consumed_keys.insert(keycode);
-                }
-                self.start_skydive();
-                return FilterResult::Intercept(());
-            }
-            KillSwitchAction::None => {}
+        if self.skydive_takes_key(&key, keycode) {
+            return FilterResult::Intercept(());
         }
-
         // What would go to a Wayland client goes to an input method's
         // keyboard grab instead while it is active.
         let forward = |host: &mut Self| match time {
@@ -2703,11 +2169,6 @@ impl<S: Shell> Host<S> {
             route => route,
         };
         let mods = self.egui_mods;
-        let paste_target = match route {
-            KeyRoute::Chrome => Some(clipboard::PasteTarget::Chrome),
-            KeyRoute::Client => self.shell.focused().map(clipboard::PasteTarget::Window),
-            KeyRoute::Consume => None,
-        };
         let events = match route {
             KeyRoute::Consume => {
                 if pressed {
@@ -2716,13 +2177,7 @@ impl<S: Shell> Host<S> {
                 return FilterResult::Intercept(());
             }
             KeyRoute::Chrome => &mut self.chrome_events,
-            KeyRoute::Client => {
-                let focused = self.shell.focused();
-                match self.internal_events(focused) {
-                    Some(events) => events,
-                    None => return forward(self),
-                }
-            }
+            KeyRoute::Client => return forward(self),
         };
         // Copying and pasting are events of their own to egui, as
         // egui-winit sends them, and replace the key.
@@ -2732,11 +2187,7 @@ impl<S: Shell> Host<S> {
                 match clipboard_key {
                     clipboard::ClipboardKey::Copy => events.push(egui::Event::Copy),
                     clipboard::ClipboardKey::Cut => events.push(egui::Event::Cut),
-                    clipboard::ClipboardKey::Paste => {
-                        if let Some(target) = paste_target {
-                            self.paste_into(target);
-                        }
-                    }
+                    clipboard::ClipboardKey::Paste => self.paste_into_chrome(),
                 }
             }
             return FilterResult::Intercept(());
@@ -2829,12 +2280,6 @@ impl<S: Shell> Host<S> {
         }
         self.update_refresh();
         self.shell.tick();
-        if self
-            .scroll
-            .is_some_and(|(_, at)| self.now_ms().wrapping_sub(at) > SCROLL_IDLE_MS)
-        {
-            self.end_scroll();
-        }
         self.run_commands();
         self.agent_step();
         self.sync();
@@ -2904,39 +2349,9 @@ impl<S: Shell> Host<S> {
             textures: output.textures_delta,
         };
 
-        // Topmost Skydive overlay pass (above windows, fullscreen apps, and chrome).
-        #[cfg(feature = "gpui")]
-        let skydive_pictures = self.skydive_active.then(|| {
-            self.skydive_gpui
-                .as_ref()
-                .map(gpui::Layer::pictures)
-                .map(|p| p.windows)
-                .unwrap_or_default()
-        });
-        let agent_cursor = self.agent_cursor.clone();
-        let skydive_active = self.skydive_active;
-        let skydive_overlay = self.paint_only(screen, time, |_, painter| {
-            if !skydive_active {
-                return;
-            }
-            #[cfg(feature = "gpui")]
-            if let Some(windows) = &skydive_pictures {
-                let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-                for pic in windows {
-                    let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), pic.size);
-                    painter.image(pic.texture, rect, uv, egui::Color32::WHITE);
-                }
-            }
-            paint_agent_cursor(painter, &agent_cursor);
-        });
-        // Human cursor stays independent of synthetic agent pointer moves and
-        // always paints last on top.
-        let human_pos = egui::pos2(self.human_pointer.x as f32, self.human_pointer.y as f32);
-        let cursor_pos = if self.skydive_active {
-            human_pos
-        } else {
-            pointer
-        };
+        let skydive_overlay = self.paint_skydive(screen, time);
+        // Its own pass, so it stays above overlays drawn after the chrome.
+        let cursor_pos = self.shown_cursor_pos(pointer);
         let cursor = self.paint_only(screen, time, |_, painter| paint_cursor(painter, cursor_pos));
         let blurs = self.shell.blur_regions();
         let placements = self.shell.placements();
@@ -2944,22 +2359,15 @@ impl<S: Shell> Host<S> {
             shell.paint_background(painter, screen)
         });
         let mut decorations = Vec::with_capacity(placements.len());
-        let mut contents = Vec::with_capacity(placements.len());
-        let mut app_cursor = None;
         for p in &placements {
             decorations.push(self.paint_only(screen, time, |shell, painter| {
                 shell.paint_decoration(painter, p)
             }));
-            let (pass, cursor) = self.run_internal(p, time).unzip();
-            if self.pointer_target == Some(p.window) {
-                app_cursor = cursor;
-            }
-            contents.push(pass);
         }
         self.cursors.egui = cursor::from_egui(if self.chrome_wants_pointer() {
             chrome_cursor
         } else {
-            app_cursor.unwrap_or_default()
+            egui::CursorIcon::default()
         });
         let on_client = self
             .seat
@@ -2991,8 +2399,7 @@ impl<S: Shell> Host<S> {
                 &blurs,
                 [&background, &chrome, &skydive_overlay]
                     .into_iter()
-                    .chain(&decorations)
-                    .chain(contents.iter().flatten()),
+                    .chain(&decorations),
                 &cursor,
             )
         })
@@ -3011,7 +2418,6 @@ impl<S: Shell> Host<S> {
             &placements,
             background,
             decorations,
-            contents,
             &blurs,
             chrome,
             skydive_overlay,
@@ -3033,25 +2439,11 @@ impl<S: Shell> Host<S> {
         self.frame_drawn(drawn.is_ok());
         // A frame that failed is tried again on the next tick.
         self.dirty |= drawn.is_err();
-        let (full_capture, clean_capture) = match drawn {
-            Ok((captures, _)) => (captures.full.map(Ok), captures.clean.map(Ok)),
-            Err(e) => {
-                error!(error = %e, "render failed");
-                (Some(Err(e.to_string())), Some(Err(e.to_string())))
-            }
-        };
-        if full_capture.is_some() || clean_capture.is_some() {
-            for request in std::mem::take(&mut self.captures) {
-                let frame = if request.exclude_overlay {
-                    clean_capture.clone().or_else(|| full_capture.clone())
-                } else {
-                    full_capture.clone()
-                };
-                if let Some(frame) = frame {
-                    self.shell.captured(request.id, frame);
-                }
-            }
-        }
+        self.answer_captures(
+            drawn
+                .map(|(captures, _)| captures)
+                .map_err(|e| e.to_string()),
+        );
         #[cfg(feature = "atspi")]
         if let Some(mut atspi) = self.atspi.take()
             && atspi.update(|| self.build_tree())
@@ -3110,73 +2502,6 @@ impl<S: Shell> Host<S> {
         }
     }
 
-    /// Runs an in-process app's frame inside its content area.
-    /// Also returns the cursor shape the app wants.
-    fn run_internal(&mut self, p: &Placement, time: f64) -> Option<(Pass, egui::CursorIcon)> {
-        let theme = self.shell.theme();
-        let focused = p.focused;
-        let Some(Content::Internal {
-            instance,
-            egui,
-            events,
-            clicks,
-            title,
-            access,
-            ..
-        }) = self.windows.get_mut(&p.window)
-        else {
-            return None;
-        };
-        let apps = self.apps.as_mut()?;
-        apps.prepare(&egui.ctx, &theme);
-        let app = apps.app_mut(*instance)?;
-        let g = p.client;
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::pos2(g.loc.x as f32, g.loc.y as f32),
-                egui::vec2(g.size.w as f32, g.size.h as f32),
-            )),
-            events: std::mem::take(events),
-            time: Some(time),
-            focused,
-            ..Default::default()
-        };
-        clicks.frame(&egui.ctx, time);
-        let mut output = mcsapi_ui::run_frame(app, &egui.ctx, input, &theme);
-        *access = output.platform_output.accesskit_update.take();
-        for command in std::mem::take(&mut output.platform_output.commands) {
-            if let egui::OutputCommand::CopyText(text) = command {
-                self.clipboard.serve_text(&self.display, &self.seat, text);
-            }
-        }
-        // Fill the whole content area, not only what the app laid out,
-        // unless the app's own opaque panels already cover it: most do, and
-        // filling under them filled every window twice each frame.
-        let area = egui::Rect::from_min_size(
-            egui::pos2(g.loc.x as f32, g.loc.y as f32),
-            egui::vec2(g.size.w as f32, g.size.h as f32),
-        );
-        if !covers(&output.shapes, g) {
-            output.shapes.insert(
-                0,
-                egui::epaint::ClippedShape {
-                    clip_rect: area,
-                    shape: egui::Shape::rect_filled(area, 0, theme.background),
-                },
-            );
-        }
-        let new_title = (app.title() != title.as_str()).then(|| app.title().to_owned());
-        let pass = Pass {
-            primitives: egui.ctx.tessellate(output.shapes, output.pixels_per_point),
-            textures: output.textures_delta,
-        };
-        if let Some(new_title) = new_title {
-            title.clone_from(&new_title);
-            self.shell.set_title(p.window, &new_title);
-        }
-        Some((pass, output.platform_output.cursor_icon))
-    }
-
     #[allow(clippy::too_many_arguments)] // one per layer of the frame
     fn draw(
         &mut self,
@@ -3184,7 +2509,6 @@ impl<S: Shell> Host<S> {
         placements: &[Placement],
         mut background: Pass,
         decorations: Vec<Pass>,
-        contents: Vec<Option<Pass>>,
         blurs: &[Blur],
         mut chrome: Pass,
         mut skydive_overlay: Pass,
@@ -3242,9 +2566,6 @@ impl<S: Shell> Host<S> {
             }
         };
         renderer.with_context(|_| {
-            for mut painter in self.retired.drain(..) {
-                painter.destroy();
-            }
             #[cfg(feature = "gpui")]
             if let (Some(layer), Some(painter)) = (&mut self.gpui, &mut self.chrome.painter) {
                 layer.upload(&gl, painter);
@@ -3264,39 +2585,29 @@ impl<S: Shell> Host<S> {
         if self.decorations.painter.is_none() {
             self.decorations.painter = Some(new_painter()?);
         }
-        for content in self.windows.values_mut() {
-            if let Content::Internal { egui, .. } = content
-                && egui.painter.is_none()
-            {
-                egui.painter = Some(new_painter()?);
-            }
-        }
-
         // Import client buffers before starting the frame.
         // With each window, what its client asked to blur behind it.
         let mut surfaces: Vec<(Vec<Blur>, Vec<WaylandSurfaceRenderElement<GlesRenderer>>)> =
             Vec::new();
         for p in placements {
-            let elements = match self.windows.get(&p.window) {
-                Some(Content::Wayland(w)) => self
-                    .space
-                    .element_location(w)
-                    .map(|loc| {
-                        let blurs = w
-                            .toplevel()
-                            .map(|t| effects::surface_blurs(t.wl_surface(), loc, p.client))
-                            .unwrap_or_default();
-                        let elements = w.render_elements(
-                            renderer,
-                            loc.to_physical_precise_round(scale),
-                            scale,
-                            p.motion.map_or(1.0, |m| f32::from(m.opacity) / 255.0),
-                        );
-                        (blurs, elements)
-                    })
-                    .unwrap_or_default(),
-                _ => Default::default(),
-            };
+            let elements = self
+                .windows
+                .get(&p.window)
+                .and_then(|w| Some((w, self.space.element_location(w)?)))
+                .map(|(w, loc)| {
+                    let blurs = w
+                        .toplevel()
+                        .map(|t| effects::surface_blurs(t.wl_surface(), loc, p.client))
+                        .unwrap_or_default();
+                    let elements = w.render_elements(
+                        renderer,
+                        loc.to_physical_precise_round(scale),
+                        scale,
+                        p.motion.map_or(1.0, |m| f32::from(m.opacity) / 255.0),
+                    );
+                    (blurs, elements)
+                })
+                .unwrap_or_default();
             surfaces.push(elements);
         }
         // Panels go under the chrome, so its popups can overlap them;
@@ -3412,32 +2723,22 @@ impl<S: Shell> Host<S> {
         // The background is drawn only where no opaque window covers it.
         // Under two tiled windows the wallpaper was filled in full every
         // frame and almost none of it seen; on a GPU at its lowest clock it
-        // was the costliest layer of the frame. In-process apps are opaque
-        // over their content area, which is filled with the theme's
-        // background, and clients say where they are opaque. A moving
+        // was the costliest layer of the frame. Clients say where they
+        // are opaque. A moving
         // window is drawn elsewhere, so it covers nothing.
-        let opaque_apps = self.shell.theme().background.is_opaque();
         let mut covered = Vec::new();
-        for (i, p) in placements.iter().enumerate() {
+        for (p, (_, elements)) in placements.iter().zip(&surfaces) {
             if p.motion.is_some() {
                 continue;
             }
-            match self.windows.get(&p.window) {
-                Some(Content::Internal { .. }) if opaque_apps && contents[i].is_some() => {
-                    covered.push(p.client.to_physical(1));
-                }
-                Some(Content::Wayland(_)) => {
-                    for element in &surfaces[i].1 {
-                        let at = element.geometry(scale).loc;
-                        covered.extend(
-                            element
-                                .opaque_regions(scale)
-                                .iter()
-                                .map(|r| Rectangle::new(r.loc + at, r.size)),
-                        );
-                    }
-                }
-                _ => {}
+            for element in elements {
+                let at = element.geometry(scale).loc;
+                covered.extend(
+                    element
+                        .opaque_regions(scale)
+                        .iter()
+                        .map(|r| Rectangle::new(r.loc + at, r.size)),
+                );
             }
         }
         if !covered.is_empty() {
@@ -3461,11 +2762,8 @@ impl<S: Shell> Host<S> {
             );
             draw_surfaces(&mut frame, elements, scale, area)?;
         }
-        for (((p, mut decoration), content), (behind, elements)) in placements
-            .iter()
-            .zip(decorations)
-            .zip(contents)
-            .zip(&surfaces)
+        for ((p, mut decoration), (behind, elements)) in
+            placements.iter().zip(decorations).zip(&surfaces)
         {
             let motion = p.motion.map(|m| (p.frame, m));
             let deco = self.decorations.painter.as_mut().expect("created above");
@@ -3473,15 +2771,6 @@ impl<S: Shell> Host<S> {
                 move_pass(&mut decoration, frame, m);
             }
             paint_in(&gl, deco, screen_px, &mut decoration, area);
-            if let (Some(mut pass), Some(Content::Internal { egui, .. })) =
-                (content, self.windows.get_mut(&p.window))
-            {
-                if let Some((frame, m)) = motion {
-                    move_pass(&mut pass, frame, m);
-                }
-                let painter = egui.painter.as_mut().expect("created above");
-                paint_in(&gl, painter, screen_px, &mut pass, area);
-            }
             // What a client blurs behind it is where it will be; while it
             // moves there is nothing steady to blur.
             if motion.is_none() {
@@ -3775,7 +3064,7 @@ impl<S: Shell> Host<S> {
         {
             self.shell.window_process(id, pid);
         }
-        self.windows.insert(id, Content::Wayland(window));
+        self.windows.insert(id, window);
         self.window_mapped(id, &toplevel);
         self.sync();
         if !toplevel.is_initial_configure_sent() {
@@ -4072,31 +3361,6 @@ fn move_pass(pass: &mut Pass, window: Geometry, m: Motion) {
             }
         }
     }
-}
-
-/// Whether `shapes` paint all of `area` opaquely with plain square
-/// rectangles, such as an app's panels, so nothing under them shows.
-fn covers(shapes: &[egui::epaint::ClippedShape], area: Geometry) -> bool {
-    let opaque = shapes.iter().filter_map(|clipped| match &clipped.shape {
-        egui::Shape::Rect(r)
-            if r.fill.is_opaque()
-                && r.corner_radius == egui::CornerRadius::ZERO
-                && r.brush.is_none()
-                && r.blur_width == 0.0 =>
-        {
-            // Only whole pixels the rectangle fills count.
-            let rect = r.rect.intersect(clipped.clip_rect);
-            let (min, max) = (rect.min.ceil(), rect.max.floor());
-            (max.x > min.x && max.y > min.y).then(|| {
-                Geometry::new(
-                    (min.x as i32, min.y as i32).into(),
-                    ((max.x - min.x) as i32, (max.y - min.y) as i32).into(),
-                )
-            })
-        }
-        _ => None,
-    });
-    area.subtract_rects(opaque).is_empty()
 }
 
 /// Keeps `pass` to `areas`: each primitive is drawn once for every area it
@@ -4790,36 +4054,6 @@ mod tests {
             .join()
             .unwrap();
         assert!(repaint.take_due(Instant::now()));
-    }
-
-    #[test]
-    fn opaque_panels_cover_an_app_but_gaps_and_glass_do_not() {
-        let area = Geometry::new((10, 20).into(), (100, 50).into());
-        let rect = |x0: f32, x1: f32, fill: egui::Color32| egui::epaint::ClippedShape {
-            clip_rect: egui::Rect::EVERYTHING,
-            shape: egui::Shape::rect_filled(
-                egui::Rect::from_min_max(egui::pos2(x0, 20.0), egui::pos2(x1, 70.0)),
-                0,
-                fill,
-            ),
-        };
-        let panel = egui::Color32::from_rgb(20, 20, 30);
-        // A side panel and a central panel meeting at x = 40.
-        assert!(covers(
-            &[rect(10.0, 40.0, panel), rect(40.0, 110.0, panel)],
-            area
-        ));
-        // A pixel-wide gap between them.
-        assert!(!covers(
-            &[rect(10.0, 39.5, panel), rect(40.5, 110.0, panel)],
-            area
-        ));
-        // A translucent panel lets what is under it show.
-        let glass = egui::Color32::from_black_alpha(200);
-        assert!(!covers(
-            &[rect(10.0, 40.0, panel), rect(40.0, 110.0, glass)],
-            area
-        ));
     }
 
     #[test]

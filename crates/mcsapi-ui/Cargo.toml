@@ -1,6 +1,6 @@
 [package]
 name = "mcsapi-ui"
-description = "UI toolkit for apps running on an mcsapi desktop"
+description = "Errors, dialogs and control styles the apps of an mcsapi desktop share"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,12 +8,21 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-egui.workspace = true
-mcsapi.workspace = true
+egui = { workspace = true, optional = true }
+mcsapi-theme.workspace = true
 miette.workspace = true
 
 [dev-dependencies]
 thiserror.workspace = true
 
 [features]
-gpui = ["mcsapi/gpui"]
+# What chrome drawn with egui needs on top.
+egui = ["dep:egui"]
+
+[[test]]
+name = "click"
+required-features = ["egui"]
+
+[[test]]
+name = "gesture"
+required-features = ["egui"]

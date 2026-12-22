@@ -67,7 +67,6 @@ fn definitions(
     definitions
 }
 
-#[cfg(not(target_family = "wasm"))]
 mod system {
     use egui::FontData;
     use egui::epaint::text::VariationCoords;
@@ -111,17 +110,6 @@ mod system {
                 })
             })
             .clone()
-    }
-}
-
-#[cfg(target_family = "wasm")]
-mod system {
-    use egui::FontData;
-    use std::sync::Arc;
-
-    /// A browser tab has no font files to read, so egui keeps its own.
-    pub fn face(_family: &str, _weight: u16) -> Option<Arc<FontData>> {
-        None
     }
 }
 
