@@ -164,20 +164,16 @@ impl WindowState {
     pub(crate) fn paint(&self, scene: &Scene) {
         let geometry = self.geometry.get();
         let device = geometry.size.to_device_pixels(geometry.scale);
-        match self
-            .surface
-            .borrow_mut()
-            .draw(scene, device, geometry.scale)
-        {
-            Ok(mut frame) => {
-                if self.background.get() != WindowBackgroundAppearance::Opaque {
-                    frame.see_through();
-                }
-                self.link.emit(Event::Frame {
-                    window: self.id,
-                    frame,
-                });
-            }
+        let mut surface = self.surface.borrow_mut();
+        let drawn = match self.background.get() {
+            WindowBackgroundAppearance::Opaque => surface.draw(scene, device, geometry.scale),
+            _ => surface.draw_see_through(scene, device, geometry.scale),
+        };
+        match drawn {
+            Ok(frame) => self.link.emit(Event::Frame {
+                window: self.id,
+                frame,
+            }),
             Err(error) => tracing::error!(%error, "drawing a window failed"),
         }
     }

@@ -278,9 +278,8 @@ pub(crate) struct Host<S: Shell> {
     skydive_active: bool,
     /// Interactive hit-test rectangles for the Skydive overlay.
     skydive_hit_regions: HitRegions,
-    /// Whether the physical pointer is currently inside an interactive
-    /// Skydive overlay region.
-    skydive_pointer_inside: bool,
+    /// What the person's pointer and keyboard do in the Skydive overlay.
+    skydive_pill: skydive::Pill,
     /// Secondary visible cursor driven by synthetic input.
     agent_cursor: AgentCursorState,
     /// Physical-only double-Escape and toggle hotkey detector.
@@ -692,7 +691,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         },
         skydive_active: false,
         skydive_hit_regions: HitRegions::default(),
-        skydive_pointer_inside: false,
+        skydive_pill: skydive::Pill::default(),
         agent_cursor: AgentCursorState::default(),
         kill_switch: KillSwitch::new(skydive_hotkey),
         wants_pictures: false,

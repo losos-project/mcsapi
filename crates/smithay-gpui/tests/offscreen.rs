@@ -3,7 +3,9 @@
 
 mod common;
 
-use common::views::{open_field, open_growing, open_swatch, open_typed, open_with_popup};
+use common::views::{
+    open_field, open_growing, open_swatch, open_tinted, open_typed, open_with_popup,
+};
 use common::{Compositor, key, pixel};
 use gpui::ClipboardItem;
 use smithay_gpui::{Button, Event, Input, Request};
@@ -15,6 +17,17 @@ fn a_window_is_drawn_offscreen() {
     let frame = compositor.frame();
     assert_eq!((frame.width, frame.height), (64, 32));
     assert_eq!(pixel(&frame, 32, 16), [255, 0, 0, 255]);
+}
+
+#[test]
+fn a_transparent_window_keeps_its_transparency() {
+    let compositor = Compositor::start(open_tinted);
+    compositor.window();
+    let frame = compositor.frame();
+    assert_eq!(pixel(&frame, 32, 8), [0, 0, 0, 0]);
+    let [red, green, blue, alpha] = pixel(&frame, 32, 24);
+    assert_eq!((green, blue), (0, 0));
+    assert!(red.abs_diff(128) <= 1 && alpha.abs_diff(128) <= 1);
 }
 
 #[test]

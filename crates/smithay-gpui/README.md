@@ -24,6 +24,11 @@ compositor thread                          GPUI thread
 - **On the processor.** GPUI's own wgpu renderer draws into a texture that is
   read back. Without a GPU, Mesa's software Vulkan (lavapipe) does the work,
   and the GPU stays free for other jobs.
+- **See-through windows.** GPUI's headless renderer draws no alpha, so a
+  window that asks for a transparent background is drawn twice, over black and
+  over white, and the difference is its transparency. One that paints a
+  backdrop of a single colour itself is drawn once and gets that colour, the
+  one of its top left pixel, made see-through (`Frame::see_through`).
 - **Everything else is GPUI's headless Linux platform**: its executors, text
   shaping, clipboard and timers. Only windows, displays and the cursor differ.
 
@@ -38,10 +43,6 @@ and the `gpui_bar` example.
 
 - The cursor shape arrives as `Event::Cursor`, but the compositor does not
   show it yet.
-- Windows are opaque, as GPUI's headless renderer draws no alpha. One that
-  asks for a transparent background gets the colour of its top left pixel
-  made see-through (`Frame::see_through`), so the compositor can show what it
-  likes behind it; anti-aliased edges keep a little of that colour.
 - One scale for a window, set by the compositor; no fractional-scale
   negotiation, and no per-output scales.
 - A popup says where it hangs (`Event::Opened::popup`) but the constraint
