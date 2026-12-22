@@ -13,7 +13,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use accesskit::{Action, Node, NodeId, Role, Toggled, Tree, TreeId, TreeUpdate};
+use accesskit::{Action, Node, NodeId, Role, Toggled, TreeId, TreeInfo, TreeUpdate};
 use mcsapi::{Geometry, WindowId};
 
 /// Nodes the shell adds under a window, in its own ID space.
@@ -213,10 +213,10 @@ impl Merger {
 
         TreeUpdate {
             nodes,
-            tree: Some(Tree {
+            tree: Some(TreeInfo {
                 toolkit_name: Some("mcsapi".into()),
                 toolkit_version: Some(env!("CARGO_PKG_VERSION").into()),
-                ..Tree::new(root)
+                ..TreeInfo::new(root)
             }),
             tree_id: TreeId::ROOT,
             focus: focus.unwrap_or(root),
@@ -514,7 +514,7 @@ mod tests {
                     (NodeId(*id), n)
                 })
                 .collect(),
-            tree: Some(Tree::new(NodeId(root))),
+            tree: Some(TreeInfo::new(NodeId(root))),
             tree_id: TreeId::ROOT,
             focus: NodeId(focus),
         }
@@ -629,7 +629,7 @@ mod tests {
                 (NodeId(3), Node::new(Role::TextRun)),
                 (NodeId(4), broken),
             ],
-            tree: Some(Tree::new(NodeId(1))),
+            tree: Some(TreeInfo::new(NodeId(1))),
             tree_id: TreeId::ROOT,
             focus: NodeId(1),
         };

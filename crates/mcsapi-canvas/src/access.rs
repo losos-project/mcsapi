@@ -1,6 +1,6 @@
 //! What a screen reader is told of the chrome.
 
-use accesskit::{Action, Node, NodeId, Role, Tree, TreeId, TreeUpdate};
+use accesskit::{Action, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
 
 use crate::{Id, Rect};
 
@@ -35,7 +35,7 @@ impl Names {
         nodes.insert(0, (Self::ROOT, root));
         TreeUpdate {
             nodes,
-            tree: Some(Tree::new(Self::ROOT)),
+            tree: Some(TreeInfo::new(Self::ROOT)),
             tree_id: TreeId::ROOT,
             focus: Self::ROOT,
         }
