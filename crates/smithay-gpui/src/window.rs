@@ -54,6 +54,8 @@ pub(crate) struct WindowState {
     handler: RefCell<Option<PlatformInputHandler>>,
     callbacks: Callbacks,
     wanted: Cell<Wanted>,
+    /// The app resized the window, and hears of it at the next vblank.
+    resized: Cell<bool>,
     active: Cell<bool>,
     hovered: Cell<bool>,
     fullscreen: Cell<bool>,
@@ -85,6 +87,7 @@ impl WindowState {
             handler: RefCell::default(),
             callbacks: Callbacks::default(),
             wanted: Cell::new(Wanted::No),
+            resized: Cell::new(false),
             active: Cell::new(false),
             hovered: Cell::new(false),
             fullscreen: Cell::new(false),

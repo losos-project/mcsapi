@@ -2567,14 +2567,11 @@ impl<S: Shell> Host<S> {
         };
         renderer.with_context(|_| {
             #[cfg(feature = "gpui")]
-            if let (Some(layer), Some(painter)) = (&mut self.gpui, &mut self.chrome.painter) {
-                layer.upload(&gl, painter);
-            }
-            #[cfg(feature = "gpui")]
-            if let (Some(layer), Some(painter)) =
-                (&mut self.skydive_gpui, &mut self.decorations.painter)
-            {
-                layer.upload(&gl, painter);
+            for (layer, painter) in [
+                (&mut self.gpui, &mut self.chrome.painter),
+                (&mut self.skydive_gpui, &mut self.decorations.painter),
+            ] {
+                self.dirty |= gpui::Layer::refresh(layer, &gl, painter);
             }
         })?;
         let new_painter =
