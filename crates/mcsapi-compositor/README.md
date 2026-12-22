@@ -5,12 +5,8 @@ the Wayland socket, rendering and input; a desktop shell plugs in through the
 `Shell` trait and decides placements, shortcuts, title-bar behavior, and
 paints its wallpaper, decorations and chrome with egui.
 
-Windows come from two places, and get the same decorations, tiling and focus:
-
-- **Wayland clients** connecting to the socket (asked to use server-side
-  decorations through xdg-decoration).
-- **In-process apps**: `mcsapi_ui::App`s registered with `mcsapi-runtime`,
-  provided through the `Apps` trait (for example the derisk core apps).
+Windows are Wayland clients connecting to the socket, asked to use server-side
+decorations through xdg-decoration.
 
 Wayland protocols are listed under [Protocols](#protocols). The session runs nested in a window of the current X11 or Wayland session
 (Smithay's winit backend, GLES renderer, egui painted with `egui_glow`), or,
@@ -42,16 +38,14 @@ what drew (`drawing renderer=… rendering=…`).
 
 Drawing only what changed: nothing is drawn while nothing on screen changes,
 and the cursor is drawn over the offscreen frame as it is copied, not into it.
-Moving the pointer or a client's commit builds the chrome's and the in-process
-apps' passes, so a highlight under the pointer still shows; when they and the
+Moving the pointer or a client's commit builds the chrome's pass, so a highlight under the pointer still shows; when it and the
 windows' placements come out as on the frame before, only what the clients'
 surfaces damaged is redrawn, clipped to the box around it, and only that box,
 the areas the cursor left and reached, and what the screen buffer missed since
-it was last shown (its age) are copied, on the bare seat as nested. The chrome's,
-the decorations' and the in-process apps' meshes are compared with the last
+it was last shown (its age) are copied, on the bare seat as nested. The chrome's
+and the decorations' meshes are compared with the last
 frame's one by one, and the box round those that differ joins the surfaces'
-damage: a highlight under the pointer, a typed letter in an app or the
-palette, a caret blinking, redraw that box and nothing else. A pointer move
+damage: a highlight under the pointer, a typed letter in the palette, a caret blinking, redraw that box and nothing else. A pointer move
 over a client, or over chrome that does not change under it, costs two
 cursor-sized copies, and a keystroke in a terminal redraws the few cells it
 changed. A blur within reach of the change redraws the whole blur; a window
@@ -78,18 +72,16 @@ Live window pictures: while `Shell::wants_window_pictures` holds, the host
 copies the screen into a texture once every window is drawn and before the
 panels and chrome are, and hands it over with `Shell::window_pictures`, so an
 overview can draw what each window shows (`WindowPictures::uv` maps a window's
-frame onto it). It is the same for Wayland clients and in-process apps, and
-costs a screen-sized copy each frame, so it is off unless asked for.
+frame onto it). It costs a screen-sized copy each frame, so it is off unless asked for.
 
 Window motion: a placement's `motion` draws the window somewhere else, or
 faded, for the frame (`Motion::shown`, `Motion::opacity`), so a shell can
 grow an opening window in or glide a retiled one to its new place. The
-decoration, an in-process app's pass and a client's surfaces are stretched
+decoration and the client's surfaces are stretched
 from `frame` to `shown`, nothing is laid out again, and the client and input
 stay where `frame` and `client` say. A moving window gets no blur behind it.
 
-Accessibility: the host merges the chrome's egui tree, every in-process
-app's tree, a node per window and any `Shell::access_subtrees` (title-bar
+Accessibility: the host merges the chrome's egui tree, a node per window and any `Shell::access_subtrees` (title-bar
 buttons, nodes an out-of-process program registered) into one AccessKit
 tree with IDs that stay the same while an element exists. With the default
 `atspi` feature it is published over AT-SPI for screen readers, and
@@ -136,7 +128,7 @@ that had the keyboard asked for, or the one a launch puts in
 Input and clipboard: `wl_data_device_manager` (clipboard and drag and drop;
 the compositor keeps a copy of each selection's text, HTML, file lists and
 one picture, and serves it once the client that copied it has gone, and
-in-process apps and the chrome copy and paste with Ctrl+C, Ctrl+X and
+the chrome copies and pastes with Ctrl+C, Ctrl+X and
 Ctrl+V like any client),
 `zwp_primary_selection_device_manager_v1` (middle-click paste),
 `zwp_pointer_gestures_v1`, `zwp_text_input_manager_v3` (see
@@ -144,8 +136,8 @@ Ctrl+V like any client),
 `zwp_pointer_constraints_v1` (games and remote desktops lock or confine the
 pointer while it is over them and focused), `wp_pointer_warp_v1` (a client
 may move the pointer only within its own surface while it has it), and
-`zwp_tablet_manager_v2` (pens over clients; over the chrome and in-process
-apps a pen moves the pointer, its tip and buttons click).
+`zwp_tablet_manager_v2` (pens over clients; over the chrome
+a pen moves the pointer, its tip and buttons click).
 `zwp_keyboard_shortcuts_inhibit_manager_v1` passes the shell's shortcuts to
 a focused client that asks, if `Shell::inhibit_shortcuts` allows it.
 
@@ -157,7 +149,7 @@ candidate popup is drawn under the field's cursor, above everything but a
 session lock. One input method is connected at a time.
 
 Cursors: `wp_cursor_shape_manager_v1` and cursor surfaces. Named shapes, and
-the shapes egui asks for over the chrome and in-process apps, come from the
+the shapes egui asks for over the chrome, come from the
 XCursor theme in `XCURSOR_THEME` at `XCURSOR_SIZE`; the compositor paints its
 own arrow when there is no theme.
 
@@ -181,7 +173,7 @@ client) and `zwlr_virtual_pointer_manager_v1` (wayvnc, wlrctl; the same path
 as a mouse, reported to `Shell::input_source` as synthetic).
 
 Window lists and pagers: `ext_foreign_toplevel_list_v1` and
-`zwlr_foreign_toplevel_manager_v1` list every window, Wayland and in-process,
+`zwlr_foreign_toplevel_manager_v1` list every window,
 with title, app ID, parent, focus and maximized state, and let a taskbar
 focus (`Shell::activate`), close, maximize or minimize one
 (`Shell::client_request`). `ext_workspace_manager_v1` shows what
@@ -209,8 +201,7 @@ sources (`ext_output_image_capture_source_manager_v1`,
 xdg-desktop-portal-wlr). Captures go into `wl_shm` buffers, or dma-bufs on
 the bare seat, from the next frame, with or without the pointer. A Wayland
 client's window is drawn on its own, so nothing covering it on screen is in
-the picture, and neither is the pointer; an in-process app's window is cut
-out of the frame where its content is placed.
+the picture, and neither is the pointer.
 
 Screen lockers: `ext_session_lock_v1` (swaylock, hyprlock). While locked,
 only the locker's surface is shown and every key and pointer event goes to
@@ -230,9 +221,9 @@ power and gamma, or the security context manager itself.
 $ cargo run -p mcsapi-compositor --example tiling -- foot clock
 ```
 
-`clock` is a built-in in-process app; anything else is spawned with
-`WAYLAND_DISPLAY` set to the session. Super+Enter opens foot, Super+C the
-clock, Super+J/K move focus, Super+Space promotes, Super+1…4 switch
+Arguments are programs, spawned with
+`WAYLAND_DISPLAY` set to the session. Super+Enter opens foot, 
+Super+J/K move focus, Super+Space promotes, Super+1…4 switch
 workspaces, Super+Q closes, Super+B toggles the frosted dock's blur, Super+L
 toggles a ≤30 fps low power mode, Super+Escape quits.
 
@@ -272,10 +263,10 @@ included) nests the instance there.
 ## Using it
 
 Implement `Shell` (only window bookkeeping and `placements` are required),
-optionally an `Apps` provider, then:
+then:
 
 ```rust,ignore
-let mut compositor = Compositor::new(shell).apps(apps).size(1600, 900);
+let mut compositor = Compositor::new(shell).size(1600, 900);
 let remote = compositor.remote(); // run jobs on the shell from other threads
 compositor.launch("foot").run()?;
 ```

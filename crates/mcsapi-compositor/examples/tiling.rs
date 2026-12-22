@@ -1,5 +1,5 @@
 //! A minimal tiling session on mcsapi's `Desktop`: tall layout, title bars,
-//! Super shortcuts, and one in-process app next to Wayland clients.
+//! and Super shortcuts.
 //!
 //! ```console
 //! $ cargo run -p mcsapi-compositor --example tiling -- foot
@@ -12,8 +12,8 @@
 //! $ dx serve --hot-patch -p mcsapi-compositor --example tiling --features hotpatch
 //! ```
 //!
-//! Arguments are apps to launch; `clock` is the built-in app. Keys:
-//! Super+Enter launches foot, Super+C the clock, Super+J/K move focus,
+//! Arguments are apps to launch. Keys: Super+Enter launches foot, Super+J/K
+//! move focus,
 //! Super+Space promotes, Super+1…4 switch workspaces, Super+Q closes,
 //! Super+B toggles the frosted dock's blur, Super+L toggles a ≤30 fps low
 //! power mode, Super+Escape quits.
@@ -22,10 +22,9 @@ use std::{collections::BTreeMap, time::Duration};
 
 use mcsapi::{Desktop, Geometry, WindowId, WorkspaceId};
 use mcsapi_compositor::{
-    App, AppId, Apps, Blur, Command, Compositor, Hot, InstanceId, KeyInput, KeyRoute, Keysym,
-    OutputTiming, Placement, Shell, Theme, WindowHint, WorkspaceInfo, egui,
+    Blur, Command, Compositor, Hot, KeyInput, KeyRoute, Keysym, OutputTiming, Placement, Shell,
+    Theme, WindowHint, WorkspaceInfo, egui,
 };
-use mcsapi_runtime::{Manifest, Runtime};
 
 const TITLE_BAR: i32 = 26;
 const GAP: i32 = 6;
@@ -177,7 +176,6 @@ impl Shell for Tiling {
         }
         match key.sym {
             Keysym::Return => self.commands.push(Command::Launch("foot".into())),
-            Keysym::c => self.commands.push(Command::Launch("clock".into())),
             Keysym::j => {
                 self.desktop.focus_next();
             }
@@ -295,68 +293,6 @@ impl Shell for Tiling {
     }
 }
 
-/// A built-in app, to show in-process apps next to Wayland clients.
-struct Clock {
-    started: std::time::Instant,
-}
-
-impl App for Clock {
-    fn title(&self) -> &str {
-        "Clock"
-    }
-
-    fn ui(&mut self, ui: &mut egui::Ui, theme: &Theme) {
-        let secs = self.started.elapsed().as_secs();
-        ui.vertical_centered(|ui| {
-            ui.add_space(24.0);
-            ui.label(
-                egui::RichText::new(format!("{:02}:{:02}", secs / 60, secs % 60))
-                    .size(48.0)
-                    .color(theme.accent),
-            );
-            ui.label(egui::RichText::new("running in the compositor").color(theme.foreground));
-        });
-        ui.ctx().request_repaint();
-    }
-}
-
-struct BuiltIn {
-    runtime: Runtime,
-    running: BTreeMap<InstanceId, Clock>,
-}
-
-impl Apps for BuiltIn {
-    fn resolve(&self, name: &str) -> Option<AppId> {
-        let id = if name == "clock" {
-            "org.mcsapi.clock"
-        } else {
-            name
-        };
-        let id = AppId::new(id)?;
-        self.runtime.app(&id).is_some().then_some(id)
-    }
-
-    fn launch(&mut self, app: &AppId) -> Result<InstanceId, mcsapi_runtime::Error> {
-        let instance = self.runtime.launch(app)?;
-        self.running.insert(
-            instance,
-            Clock {
-                started: std::time::Instant::now(),
-            },
-        );
-        Ok(instance)
-    }
-
-    fn stop(&mut self, instance: InstanceId) {
-        let _ = self.runtime.stop(instance);
-        self.running.remove(&instance);
-    }
-
-    fn app_mut(&mut self, instance: InstanceId) -> Option<&mut dyn App> {
-        self.running.get_mut(&instance).map(|c| c as &mut dyn App)
-    }
-}
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The host reports through `tracing`; without a subscriber its warnings
     // (a client that cannot start, a failed render) would go nowhere.
@@ -368,11 +304,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_writer(std::io::stderr)
         .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
-    let mut runtime = Runtime::new();
-    runtime.register(Manifest::new(
-        AppId::new("org.mcsapi.clock").expect("valid ID"),
-        "Clock",
-    ))?;
     let shell = Tiling {
         desktop: Desktop::new((1..=4).filter_map(WorkspaceId::new))?,
         titles: BTreeMap::new(),
@@ -384,12 +315,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         low_power: false,
     };
     // `Hot` lets `dx serve --hot-patch` swap in edited `Tiling` methods live.
-    let mut compositor = Compositor::new(Hot(shell))
-        .title("mcsapi tiling")
-        .apps(BuiltIn {
-            runtime,
-            running: BTreeMap::new(),
-        });
+    let mut compositor = Compositor::new(Hot(shell)).title("mcsapi tiling");
     for app in std::env::args().skip(1) {
         compositor = compositor.launch(app);
     }
