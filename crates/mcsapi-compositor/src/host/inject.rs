@@ -4,7 +4,6 @@
 use smithay::{
     backend::input::{AxisSource, ButtonState, KeyState, Keycode},
     input::keyboard::Keysym,
-    utils::SERIAL_COUNTER,
 };
 use tracing::warn;
 
@@ -53,7 +52,11 @@ impl<S: Shell> Host<S> {
                 }
             }
             Input::Scroll { dx, dy } => {
-                self.axis(f64::from(dx), f64::from(dy), AxisSource::Wheel, time);
+                // A client moves about 60 pixels for one step of a wheel,
+                // which is 15 units; the chrome goes by pixels.
+                let units = if self.chrome_scrolls() { 1.0 } else { 0.25 };
+                let (dx, dy) = (f64::from(dx) * units, f64::from(dy) * units);
+                self.axis(dx, dy, AxisSource::Wheel, time);
             }
             Input::Key { sym, mods } => {
                 if !self.press_key(sym, mods, time) {
@@ -109,12 +112,12 @@ impl<S: Shell> Host<S> {
             }
         }
         for &code in &held {
-            self.key_event(code, KeyState::Pressed, time);
+            self.key_event(code, KeyState::Pressed, time, None);
         }
-        self.key_event(keycode, KeyState::Pressed, time);
-        self.key_event(keycode, KeyState::Released, time);
+        self.key_event(keycode, KeyState::Pressed, time, None);
+        self.key_event(keycode, KeyState::Released, time, None);
         for &code in held.iter().rev() {
-            self.key_event(code, KeyState::Released, time);
+            self.key_event(code, KeyState::Released, time, None);
         }
         true
     }
@@ -145,25 +148,6 @@ impl<S: Shell> Host<S> {
             });
             found
         })
-    }
-
-    pub(super) fn key_event(&mut self, keycode: Keycode, state: KeyState, time: u32) {
-        let Some(keyboard) = self.seat.get_keyboard() else {
-            return;
-        };
-        let pressed = state == KeyState::Pressed;
-        let raw: u32 = keycode.into();
-        keyboard.input::<(), _>(
-            self,
-            keycode,
-            state,
-            SERIAL_COUNTER.next_serial(),
-            time,
-            |host, modifiers, handle| host.filter_key(modifiers, &handle, pressed, raw, None),
-        );
-        if pressed {
-            self.ping(self.keyboard_focus);
-        }
     }
 
     /// Offers a character the keymap lacks to the shell, which may have a
