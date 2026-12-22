@@ -84,10 +84,25 @@ impl Layer {
         }
     }
 
+    /// [`Layer::upload`] once there is a layer and a painter for it.
+    pub(super) fn refresh(
+        layer: &mut Option<Self>,
+        gl: &glow::Context,
+        painter: &mut Option<egui_glow::Painter>,
+    ) -> bool {
+        match (layer, painter) {
+            (Some(layer), Some(painter)) => layer.upload(gl, painter),
+            _ => false,
+        }
+    }
+
     /// Takes what the app said since the last frame: new pictures go into
     /// textures, and every window that wants a frame gets its vblank now.
-    pub(super) fn upload(&mut self, gl: &glow::Context, painter: &mut egui_glow::Painter) {
+    /// Returns whether [`Layer::pictures`] changed. The shell built this
+    /// frame's chrome from the old ones, so it needs another frame.
+    fn upload(&mut self, gl: &glow::Context, painter: &mut egui_glow::Painter) -> bool {
         let mut tick = false;
+        let mut changed = false;
         for event in self.runtime.events().collect::<Vec<_>>() {
             match event {
                 Event::FrameWanted(_) => tick = true,
@@ -102,9 +117,13 @@ impl Layer {
                 }
                 Event::Title { window, title } => {
                     self.titles.insert(window, title);
+                    changed = true;
                 }
-                Event::Frame { window, frame } => self.store(gl, painter, window, &frame),
+                Event::Frame { window, frame } => {
+                    changed |= self.store(gl, painter, window, &frame);
+                }
                 Event::Closed(window) => {
+                    changed = true;
                     self.popups.remove(&window);
                     self.titles.remove(&window);
                     if let Some(picture) = self.windows.remove(&window) {
@@ -117,27 +136,32 @@ impl Layer {
         if tick {
             self.runtime.send(Request::Tick);
         }
+        changed
     }
 
+    /// Returns whether the window's picture is new or of another size.
     fn store(
         &mut self,
         gl: &glow::Context,
         painter: &mut egui_glow::Painter,
         window: WindowId,
         frame: &Frame,
-    ) {
+    ) -> bool {
         let pixels = [frame.width, frame.height];
         let size = egui::vec2(frame.width as f32, frame.height as f32) / frame.scale;
         if let Some(picture) = self.windows.get_mut(&window).filter(|p| p.pixels == pixels) {
-            picture.size = size;
+            let old = std::mem::replace(&mut picture.size, size);
             // SAFETY: the frame's context is current, and the texture is its own.
             unsafe { Textures(gl).fill(picture.texture, frame, false) };
-            return;
+            return old != size;
         }
         // SAFETY: as above.
         let texture = match unsafe { Textures(gl).make(frame) } {
             Ok(texture) => texture,
-            Err(error) => return warn!(%error, "a GPUI window's texture could not be made"),
+            Err(error) => {
+                warn!(%error, "a GPUI window's texture could not be made");
+                return false;
+            }
         };
         let id = match self.windows.remove(&window) {
             Some(old) => {
@@ -155,5 +179,6 @@ impl Layer {
                 size,
             },
         );
+        true
     }
 }

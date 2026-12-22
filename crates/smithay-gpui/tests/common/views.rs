@@ -63,6 +63,31 @@ pub fn open_field(cx: &mut App) {
     .expect("a window opens");
 }
 
+/// Red until its window is as large as it asks while it draws, then green.
+pub struct Growing;
+
+impl Growing {
+    pub const WANTED: (f32, f32) = (80., 48.);
+}
+
+impl Render for Growing {
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let wanted = size(px(Self::WANTED.0), px(Self::WANTED.1));
+        let grown = window.viewport_size() == wanted;
+        if !grown {
+            window.resize(wanted);
+        }
+        div()
+            .size_full()
+            .bg(rgb(if grown { 0x00_ff00 } else { 0xff_0000 }))
+    }
+}
+
+pub fn open_growing(cx: &mut App) {
+    cx.open_window(options(), |_, cx| cx.new(|_| Growing))
+        .expect("a window opens");
+}
+
 fn options() -> WindowOptions {
     let bounds = Bounds::new(Point::default(), size(px(64.), px(32.)));
     WindowOptions {
