@@ -27,6 +27,9 @@
 //!   [`MAX_SELECTION_TRANSFERS`] at a time, and what is kept is capped
 //!   ([`MAX_KEPT_BYTES`]).
 
+#[cfg(feature = "gpui")]
+mod copies;
+
 use std::{
     fs::File,
     io::{self, Read},
@@ -132,17 +135,6 @@ pub struct Clip {
 }
 
 impl Clip {
-    /// Text, under the names Wayland and X11 apps ask for it by.
-    pub(super) fn text(text: String) -> Self {
-        let bytes: Arc<[u8]> = text.into_bytes().into();
-        Self {
-            types: ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
-                .into_iter()
-                .map(|mime| (mime.to_owned(), Arc::clone(&bytes)))
-                .collect(),
-        }
-    }
-
     fn mime_types(&self) -> Vec<String> {
         self.types.iter().map(|(mime, _)| mime.clone()).collect()
     }
@@ -222,13 +214,6 @@ impl<S: Shell + 'static> Clipboard<S> {
 }
 
 impl<S: Shell + 'static> Host<S> {
-    /// The host's own selection, which it serves itself: what the
-    /// chrome copied.
-    pub(super) fn set_clipboard_text(&mut self, text: String) {
-        self.clipboard
-            .serve(&self.display, &self.seat, Arc::new(Clip::text(text)));
-    }
-
     /// A client set the clipboard, or cleared it. Smithay calls this before
     /// it takes the new selection in, so the copy is read once this dispatch
     /// is over.
@@ -711,13 +696,6 @@ mod tests {
         });
         assert!(read_all(vec![("a".into(), read)], Duration::from_secs(5), 1000).is_empty());
         writer.join().unwrap();
-    }
-
-    #[test]
-    fn copied_text_is_offered_under_every_text_name() {
-        let clip = Clip::text("héllo".into());
-        assert!(clip.mime_types().contains(&"UTF8_STRING".to_owned()));
-        assert_eq!(clip.as_text().as_deref(), Some("héllo"));
     }
 
     #[test]
