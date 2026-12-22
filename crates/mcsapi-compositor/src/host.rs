@@ -73,7 +73,7 @@ use smithay::{
     desktop::{PopupKind, PopupManager, Space, Window, utils::send_frames_surface_tree},
     input::{
         Seat, SeatHandler, SeatState,
-        keyboard::{FilterResult, Keysym, KeysymHandle, ModifiersState, XkbConfig},
+        keyboard::{FilterResult, KeysymHandle, ModifiersState, XkbConfig},
         pointer::{self, AxisFrame, ButtonEvent, CursorImageStatus, MotionEvent},
     },
     output::{Mode as OutputMode, Output, PhysicalProperties, Subpixel},
@@ -1988,7 +1988,7 @@ impl<S: Shell> Host<S> {
         // the compositor owns the keyboard.
         #[cfg(feature = "kms")]
         if let Backend::Kms(k) = &mut self.backend {
-            let first = Keysym::XF86_Switch_VT_1.raw();
+            let first = crate::Keysym::XF86_Switch_VT_1.raw();
             let raw = modified.raw();
             if (first..first + 12).contains(&raw) {
                 if pressed {
@@ -3660,7 +3660,7 @@ mod tests {
     fn consumed_key_release_reaches_shell_but_not_client() {
         let mut shell = TestShell { keys: Vec::new() };
         let key = |pressed| KeyInput {
-            sym: Keysym::Escape,
+            sym: crate::Keysym::Escape,
             text: None,
             pressed,
             mods: Modifiers::default(),
