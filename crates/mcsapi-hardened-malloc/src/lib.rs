@@ -29,9 +29,7 @@
 //! or `malloc_trim`.
 //!
 //! hardened_malloc needs a 64-bit target and, by default, a 48-bit address
-//! space: it reserves 32 GiB per size class per arena up front, so an arm64
-//! kernel built with 39-bit virtual addresses (most Android kernels) fails its
-//! first allocation.
+//! space: it reserves 32 GiB per size class per arena up front.
 //!
 //! [hardened_malloc]: https://github.com/GrapheneOS/hardened_malloc
 //! [`System`]: https://doc.rust-lang.org/std/alloc/struct.System.html
