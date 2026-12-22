@@ -18,8 +18,6 @@ use std::{
 mod automation;
 mod capture;
 mod clipboard;
-#[cfg(feature = "gpui")]
-mod copies;
 pub(crate) mod cursor;
 mod effects;
 mod foreign;
