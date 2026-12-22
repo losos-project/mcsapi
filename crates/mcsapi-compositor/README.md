@@ -82,9 +82,10 @@ decoration and the client's surfaces are stretched
 from `frame` to `shown`, nothing is laid out again, and the client and input
 stay where `frame` and `client` say. A moving window gets no blur behind it.
 
-Accessibility: the host merges what the chrome named on its canvas, a node per window and any `Shell::access_subtrees` (title-bar
-buttons, nodes an out-of-process program registered) into one AccessKit
-tree with IDs that stay the same while an element exists. With the default
+Accessibility: the host merges what the chrome named on its canvas, what the
+GPUI windows painted on it say is in them, a node per window and any
+`Shell::access_subtrees` (title-bar buttons, nodes an out-of-process program
+registered) into one AccessKit tree with IDs that stay the same while an element exists. With the default
 `atspi` feature it is published over AT-SPI for screen readers, and
 screen-reader actions come back through the same paths as real input.
 
@@ -294,6 +295,12 @@ resizes and closes. Claim the pointer over the picture with
 `Shell::chrome_wants_pointer`, as for any chrome. The app's frames wake the
 compositor themselves, so a shell whose chrome is only GPUI can return
 `false` from `Shell::needs_frame` and cost nothing while nothing moves.
+
+What a view gives a role (`div().id(..).role(..).aria_label(..)`) is in the
+accessibility tree where its picture is painted, so a screen reader and
+`Command::Describe` find it. An action on it becomes a click, or typing over
+what is in a field, sent as injected input: the shell can tell it from the
+person's hand, and one on something covered or scrolled away is dropped.
 
 `cargo run -p mcsapi-compositor --features gpui --example gpui_bar -- foot`
 shows a clickable GPUI bar over a Wayland client. Not done yet: the cursor

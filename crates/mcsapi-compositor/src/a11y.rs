@@ -1,7 +1,8 @@
 //! One accessibility tree for the whole desktop.
 //!
-//! The chrome names what is on its canvas in an [AccessKit](accesskit) tree for the chrome. Wayland clients publish their own trees
-//! on the AT-SPI bus, and the shell can add nodes the canvas never sees, such as
+//! The chrome names what is on its canvas in an [AccessKit](accesskit) tree,
+//! and GPUI does so for each of its windows painted there. Wayland clients
+//! publish their own trees on the AT-SPI bus, and the shell can add nodes the canvas never sees, such as
 //! the buttons it paints on title bars or a subtree an out-of-process
 //! program registered ([`Shell::access_subtrees`](crate::Shell::access_subtrees)).
 //!
@@ -11,10 +12,17 @@
 //! tree goes to screen readers over AT-SPI (feature `atspi`) and, flattened
 //! into a [`Snapshot`], to the shell for agents.
 
-use std::collections::{HashMap, HashSet};
+mod snapshot;
 
-use accesskit::{Action, Node, NodeId, Role, Toggled, TreeId, TreeInfo, TreeUpdate};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
+
+use accesskit::{Action, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
 use mcsapi::{Geometry, WindowId};
+
+pub(crate) use snapshot::snapshot;
 
 /// Nodes the shell adds under a window, in its own ID space.
 #[derive(Clone, Debug, PartialEq)]
@@ -112,11 +120,15 @@ pub(crate) struct WindowInfo<'a> {
     pub focused: bool,
 }
 
+/// A tree of the chrome's: the canvas's own under `None`, or that of the
+/// GPUI window with this number, painted on it.
+pub(crate) type Chrome<'a> = (Option<u64>, Cow<'a, TreeUpdate>);
+
 /// Which tree a merged node came from, and its ID there.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum Source {
     Root,
-    Chrome(NodeId),
+    Chrome(Option<u64>, NodeId),
     Window(WindowId),
     Shell(WindowId, NodeId, Origin),
 }
@@ -159,10 +171,11 @@ impl Merger {
     }
 
     /// A full tree update. Windows come bottom to top, as placed; they are
-    /// listed topmost first, after the chrome, which is read first.
+    /// listed topmost first, after the chrome, which is read first and in
+    /// the order given: the first part of it with the focus has it.
     pub fn build(
         &mut self,
-        chrome: Option<&TreeUpdate>,
+        chrome: &[Chrome<'_>],
         windows: &[WindowInfo<'_>],
         subtrees: &[Subtree],
     ) -> TreeUpdate {
@@ -173,13 +186,15 @@ impl Merger {
         root_node.set_label(self.name.clone());
         let mut focus = None;
 
-        if let Some(chrome) = chrome {
-            let children = self.graft(chrome, Source::Chrome, &mut nodes, &mut seen);
-            root_node.set_children(children);
-            if chrome.focus != tree_root(chrome) {
-                focus = self.ids.get(&Source::Chrome(chrome.focus)).copied();
+        let mut tops = Vec::new();
+        for (layer, tree) in chrome {
+            let source = |id| Source::Chrome(*layer, id);
+            tops.extend(self.graft(tree, source, &mut nodes, &mut seen));
+            if tree.focus != tree_root(tree) {
+                focus = focus.or_else(|| self.ids.get(&source(tree.focus)).copied());
             }
         }
+        root_node.set_children(tops);
         for info in windows.iter().rev() {
             let w = info.window;
             let id = self.id(Source::Window(w), &mut seen);
@@ -383,116 +398,6 @@ fn rect(g: Geometry) -> accesskit::Rect {
     }
 }
 
-/// Flattens a merged tree for agents.
-pub(crate) fn snapshot(merger: &Merger, update: &TreeUpdate) -> Snapshot {
-    let by_id: HashMap<NodeId, &Node> = update.nodes.iter().map(|(id, n)| (*id, n)).collect();
-    let Some(root) = update.tree.as_ref().map(|t| t.root) else {
-        return Snapshot::default();
-    };
-    let mut snapshot = Snapshot::default();
-    let mut index = HashMap::new();
-    // (node, nearest kept ancestor, window)
-    let mut stack = vec![(root, None::<u64>, None::<WindowId>)];
-    let mut visited = HashSet::new();
-    while let Some((id, parent, window)) = stack.pop() {
-        if !visited.insert(id) {
-            continue;
-        }
-        let Some(node) = by_id.get(&id) else {
-            continue;
-        };
-        // Text runs repeat their label's text, word by word.
-        if node.is_hidden() || node.role() == Role::TextRun {
-            continue;
-        }
-        let source = merger.source(id);
-        let window = match source {
-            Some(Source::Window(w) | Source::Shell(w, ..)) => Some(w),
-            _ => window,
-        };
-        let origin = match source {
-            Some(Source::Root) | None => Origin::Desktop,
-            Some(Source::Chrome(_)) => Origin::Chrome,
-            Some(Source::Window(_)) => Origin::Window,
-            Some(Source::Shell(_, _, origin)) => origin,
-        };
-        let name = node
-            .label()
-            .or_else(|| node.value().filter(|_| node.role() == Role::Label))
-            .unwrap_or_default()
-            .to_owned();
-        let actions: Vec<Action> = ACTIONS
-            .iter()
-            .copied()
-            .filter(|a| node.supports_action(*a))
-            .collect();
-        let structural = matches!(
-            node.role(),
-            Role::GenericContainer | Role::Unknown | Role::Group | Role::ScrollView
-        );
-        let keep = id == root || !(structural && name.is_empty() && actions.is_empty());
-        let mut next_parent = parent;
-        if keep {
-            let bounds = node.bounds().map(|r| {
-                Geometry::new(
-                    (r.x0.round() as i32, r.y0.round() as i32).into(),
-                    (
-                        (r.x1 - r.x0).round().max(0.0) as i32,
-                        (r.y1 - r.y0).round().max(0.0) as i32,
-                    )
-                        .into(),
-                )
-            });
-            let element = Element {
-                id: id.0,
-                parent,
-                role: node.role(),
-                value: node.value().filter(|v| *v != name).map(str::to_owned),
-                name,
-                description: node.description().map(str::to_owned),
-                bounds,
-                window,
-                origin,
-                focused: update.focus == id,
-                disabled: node.is_disabled(),
-                toggled: node.toggled().map(|t| t == Toggled::True),
-                selected: node.is_selected(),
-                expanded: node.is_expanded(),
-                actions,
-                children: Vec::new(),
-            };
-            if let Some(p) = parent.and_then(|p| index.get(&p).copied()) {
-                let parent: &mut Element = &mut snapshot.elements[p];
-                parent.children.push(id.0);
-            }
-            if element.focused {
-                snapshot.focus = Some(id.0);
-            }
-            index.insert(id.0, snapshot.elements.len());
-            snapshot.elements.push(element);
-            next_parent = Some(id.0);
-        }
-        for child in node.children().iter().rev() {
-            stack.push((*child, next_parent, window));
-        }
-    }
-    snapshot
-}
-
-/// Actions worth telling agents about.
-const ACTIONS: [Action; 10] = [
-    Action::Click,
-    Action::Focus,
-    Action::SetValue,
-    Action::Increment,
-    Action::Decrement,
-    Action::Expand,
-    Action::Collapse,
-    Action::ScrollIntoView,
-    Action::ScrollUp,
-    Action::ScrollDown,
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,6 +425,10 @@ mod tests {
         }
     }
 
+    fn canvas(tree: &TreeUpdate) -> [Chrome<'_>; 1] {
+        [(None, Cow::Borrowed(tree))]
+    }
+
     fn window(n: u64, title: &'static str, focused: bool) -> WindowInfo<'static> {
         WindowInfo {
             window: WindowId::new(n).unwrap(),
@@ -542,7 +451,7 @@ mod tests {
         );
         let mut merger = Merger::new("desktop");
         let windows = [window(1, "Editor", true)];
-        let first = merger.build(Some(&chrome), &windows, &[]);
+        let first = merger.build(&canvas(&chrome), &windows, &[]);
         let snap = snapshot(&merger, &first);
         let names: Vec<&str> = snap.elements.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["desktop", "Overview", "Editor"]);
@@ -550,13 +459,38 @@ mod tests {
         assert_eq!(overview.origin, Origin::Chrome);
         assert_eq!(snap.focus, Some(overview.id), "the focused chrome widget");
 
-        let rebuilt = merger.build(Some(&chrome), &windows, &[]);
+        let rebuilt = merger.build(&canvas(&chrome), &windows, &[]);
         let again = snapshot(&merger, &rebuilt);
         assert_eq!(again.get(overview.id).unwrap().name, "Overview");
         assert_eq!(
             merger.source(NodeId(overview.id)),
-            Some(Source::Chrome(NodeId(7)))
+            Some(Source::Chrome(None, NodeId(7)))
         );
+    }
+
+    #[test]
+    fn two_trees_of_the_chrome_may_use_the_same_ids() {
+        let tree = |name| {
+            chrome_like(
+                1,
+                &[(1, Role::Window, "", &[7]), (7, Role::Button, name, &[])],
+                7,
+            )
+        };
+        let (dialog, bar) = (tree("Allow"), tree("Overview"));
+        let chrome = [
+            (Some(4), Cow::Borrowed(&dialog)),
+            (None, Cow::Borrowed(&bar)),
+        ];
+        let mut merger = Merger::new("desktop");
+        let update = merger.build(&chrome, &[], &[]);
+        let snap = snapshot(&merger, &update);
+        let names: Vec<&str> = snap.elements.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["desktop", "Allow", "Overview"]);
+        let allow = &snap.elements[1];
+        assert_eq!(snap.focus, Some(allow.id), "the first one's focus counts");
+        let source = merger.source(NodeId(allow.id));
+        assert_eq!(source, Some(Source::Chrome(Some(4), NodeId(7))));
     }
 
     #[test]
@@ -564,7 +498,7 @@ mod tests {
         let chrome = chrome_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
         let mut merger = Merger::new("desktop");
         let windows = [window(1, "Bottom", false), window(2, "Top", false)];
-        let update = merger.build(Some(&chrome), &windows, &[]);
+        let update = merger.build(&canvas(&chrome), &windows, &[]);
         let snap = snapshot(&merger, &update);
         let names: Vec<&str> = snap.elements.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["desktop", "Top", "Bottom"]);
@@ -589,7 +523,7 @@ mod tests {
             origin: Origin::Shell,
         };
         let mut merger = Merger::new("desktop");
-        let update = merger.build(None, &[window(3, "Term", true)], &[subtree]);
+        let update = merger.build(&[], &[window(3, "Term", true)], &[subtree]);
         let snap = snapshot(&merger, &update);
         let close = snap.elements.iter().find(|e| e.name == "Close").unwrap();
         assert_eq!(close.origin, Origin::Shell);
@@ -634,8 +568,8 @@ mod tests {
             focus: NodeId(1),
         };
         let mut merger = Merger::new("desktop");
-        let merged = merger.build(Some(&update), &[], &[]);
-        let id = |src| *merger.ids.get(&Source::Chrome(NodeId(src))).unwrap();
+        let merged = merger.build(&canvas(&update), &[], &[]);
+        let id = |src| *merger.ids.get(&Source::Chrome(None, NodeId(src))).unwrap();
         let node = |n| &merged.nodes.iter().find(|(i, _)| *i == id(n)).unwrap().1;
         let selection = node(2).text_selection().unwrap();
         assert_eq!(selection.anchor.node, id(3));
@@ -657,10 +591,10 @@ mod tests {
             1,
         );
         let mut merger = Merger::new("desktop");
-        let update = merger.build(Some(&looped), &[], &[]);
+        let update = merger.build(&canvas(&looped), &[], &[]);
         assert_eq!(snapshot(&merger, &update).elements.len(), 2);
         let empty = chrome_like(1, &[(1, Role::GenericContainer, "", &[])], 1);
-        merger.build(Some(&empty), &[], &[]);
+        merger.build(&canvas(&empty), &[], &[]);
         assert_eq!(merger.ids.len(), 1, "only the root is left");
     }
 }

@@ -1,6 +1,6 @@
 //! What the app tells the compositor.
 
-use gpui::CursorStyle;
+use gpui::{CursorStyle, accesskit::TreeUpdate};
 
 use crate::Popup;
 
@@ -121,6 +121,14 @@ pub enum Event {
         window: WindowId,
         /// Its new title.
         title: String,
+    },
+    /// What a screen reader is told of the window, from now on. Its elements
+    /// are the ones with an id and a role.
+    Access {
+        /// The window described.
+        window: WindowId,
+        /// All of it, with bounds in the pixels of the next [`Frame`].
+        tree: TreeUpdate,
     },
     /// The app wants another pointer shape.
     Cursor(Cursor),
