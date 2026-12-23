@@ -169,6 +169,15 @@ impl Rect {
         }
     }
 
+    /// The smallest box both are in.
+    #[must_use]
+    pub fn union(&self, other: Self) -> Self {
+        Self {
+            min: Pos2::new(self.min.x.min(other.min.x), self.min.y.min(other.min.y)),
+            max: Pos2::new(self.max.x.max(other.max.x), self.max.y.max(other.max.y)),
+        }
+    }
+
     /// Grows it until `at` is in it.
     pub fn extend_with(&mut self, at: Pos2) {
         self.min = Pos2::new(self.min.x.min(at.x), self.min.y.min(at.y));

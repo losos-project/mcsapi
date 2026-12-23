@@ -5,8 +5,8 @@ mod common;
 
 use common::views::{open_field, open_growing, open_swatch, open_typed, open_with_popup};
 use common::{Compositor, key, pixel};
-use gpui::ClipboardItem;
-use smithay_gpui::{Button, Event, Input, Request};
+use gpui::{ClipboardItem, accesskit::Role};
+use smithay_gpui::{Event, Input, Request};
 
 #[test]
 fn a_window_is_drawn_offscreen() {
@@ -22,16 +22,7 @@ fn a_click_reaches_the_view() {
     let compositor = Compositor::start(open_swatch);
     let window = compositor.window();
     compositor.frame();
-    compositor.input(
-        window,
-        [
-            Input::Motion { x: 10.0, y: 10.0 },
-            Input::Button {
-                button: Button::Left,
-                pressed: true,
-            },
-        ],
-    );
+    compositor.click(window);
     assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
 }
 
@@ -55,6 +46,32 @@ fn a_focused_field_takes_typed_and_pasted_text() {
     assert_eq!(pixel(&compositor.frame(), 32, 16), [255, 0, 0, 255]);
     compositor.input(window, [Input::Text("i".to_owned())]);
     assert_eq!(pixel(&compositor.frame(), 32, 16), [0, 255, 0, 255]);
+}
+
+#[test]
+fn the_compositor_is_told_what_is_in_a_window_when_that_changes() {
+    let compositor = Compositor::start(open_swatch);
+    let window = compositor.window();
+    let told = || loop {
+        match compositor.next() {
+            Event::FrameWanted(_) => compositor.runtime.send(Request::Tick),
+            Event::Access { tree, window: of } if tree.nodes.len() > 1 => {
+                assert_eq!(of, window);
+                let swatch = tree
+                    .nodes
+                    .iter()
+                    .find(|(_, node)| node.label() == Some("Swatch"));
+                break swatch.expect("the view has a name").1.clone();
+            }
+            _ => {}
+        }
+    };
+    let swatch = told();
+    assert_eq!(swatch.role(), Role::Button);
+    assert_eq!(swatch.bounds().map(|b| (b.x1, b.y1)), Some((64.0, 32.0)));
+    assert_eq!(swatch.is_selected(), Some(false));
+    compositor.click(window);
+    assert_eq!(told().is_selected(), Some(true));
 }
 
 #[test]

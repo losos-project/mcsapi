@@ -14,6 +14,7 @@ use unicode_segmentation::UnicodeSegmentation as _;
 
 use crate::Metrics;
 
+mod access;
 mod element;
 mod render;
 use element::TextElement;
@@ -87,6 +88,7 @@ pub struct TextInput {
     focus_handle: FocusHandle,
     content: String,
     placeholder: SharedString,
+    label: SharedString,
     masked: bool,
     multiline: bool,
     disabled: bool,
@@ -107,6 +109,7 @@ impl TextInput {
             focus_handle: cx.focus_handle(),
             content: String::new(),
             placeholder: SharedString::default(),
+            label: SharedString::default(),
             masked: false,
             multiline: false,
             disabled: false,
@@ -125,12 +128,6 @@ impl TextInput {
     pub fn text_size(mut self, size: f32) -> Self {
         self.size = size;
         self.line_height = Metrics::line(size);
-        self
-    }
-
-    /// Sets the text shown while the field is empty.
-    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
-        self.placeholder = placeholder.into();
         self
     }
 

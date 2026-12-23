@@ -15,6 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod access;
 mod automation;
 mod capture;
 mod clipboard;
@@ -148,7 +149,7 @@ use crate::{
     KeyRoute, Modifiers, Motion, OutputTiming, Placement, Press, Reserved, Role, RuntimeClient,
     Shell, WindowPictures, a11y, accesskit, blur, text_input::TextInputs,
 };
-use mcsapi_canvas::{Button, Canvas, Color32, Event as Happened, Id as Name, Input as Told};
+use mcsapi_canvas::{Button, Canvas, Color32, Event as Happened, Input as Told};
 use mcsapi_canvas::{Order, Painter, Pos2, Rect, TextureChange, Vec2};
 use pass::{Fingerprint, FrameHasher, Pass};
 use readback::FrameCaptures;
@@ -1571,73 +1572,6 @@ impl<S: Shell> Host<S> {
             .unwrap_or_default()
     }
 
-    /// The merged accessibility tree of the chrome and the visible windows.
-    fn build_tree(&mut self) -> accesskit::TreeUpdate {
-        let placements = self.shell.placements();
-        let labels: Vec<(String, String)> = placements
-            .iter()
-            .map(|p| self.window_label(p.window))
-            .collect();
-        let subtrees = self.shell.access_subtrees();
-        let windows: Vec<a11y::WindowInfo<'_>> = placements
-            .iter()
-            .zip(&labels)
-            .map(|(p, (title, app_id))| a11y::WindowInfo {
-                window: p.window,
-                title,
-                app_id,
-                frame: p.frame,
-                focused: p.focused,
-            })
-            .collect();
-        self.merger
-            .build(self.chrome_access.as_ref(), &windows, &subtrees)
-    }
-
-    /// An action from an AT-SPI client (a screen reader, or an agent
-    /// driving the desktop through AT-SPI).
-    #[cfg(feature = "atspi")]
-    fn atspi_request(&mut self, request: accesskit::ActionRequest) {
-        self.set_synthetic(true);
-        let value = match &request.data {
-            Some(accesskit::ActionData::Value(v)) => Some(v.to_string()),
-            _ => None,
-        };
-        self.act(request.target_node, request.action, value);
-    }
-
-    /// Performs an accessibility action on a node of the merged tree.
-    fn act(&mut self, node: accesskit::NodeId, action: accesskit::Action, value: Option<String>) {
-        // What the lock hides cannot be acted on either.
-        if self.lock.locked {
-            return;
-        }
-        use a11y::Source;
-        let Some(source) = self.merger.source(node) else {
-            return;
-        };
-        let target = match source {
-            Source::Root => return,
-            Source::Window(window) => {
-                if matches!(action, accesskit::Action::Focus | accesskit::Action::Click) {
-                    self.shell.focus(window);
-                }
-                return;
-            }
-            Source::Shell(window, node, _) => {
-                self.shell
-                    .access_action(window, node, action, value.as_deref());
-                return;
-            }
-            Source::Chrome(node) => node,
-        };
-        // Everything named on the canvas is there to be clicked.
-        if action == accesskit::Action::Click {
-            self.chrome_events
-                .push(Happened::Clicked(Name::from_value(target.0)));
-        }
-    }
-
     pub(crate) fn text_inputs_mut(&mut self) -> &mut TextInputs {
         &mut self.text_inputs
     }
@@ -2193,6 +2127,10 @@ impl<S: Shell> Host<S> {
         self.textures.append(&mut drawn.textures);
         #[cfg(feature = "gpui")]
         self.chrome_copies();
+        #[cfg(feature = "gpui")]
+        if let Some(layer) = &mut self.gpui {
+            layer.find(&drawn.shapes);
+        }
         self.chrome_access = Some(drawn.access.clone());
         let chrome = Pass::from(drawn);
 

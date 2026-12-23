@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
-    Window, div, prelude::FluentBuilder as _, px,
+    App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled,
+    Toggled, Window, div, prelude::*, px,
 };
 
 use crate::{Handler, Tokens, actions::pressable};
@@ -74,6 +74,9 @@ impl RenderOnce for Checkbox {
             })
             .when(!checked, |c| c.border_1().border_color(t.muted_foreground));
         let mut row = pressable(self.id, self.disabled, click, &t)
+            .role(Role::CheckBox)
+            .aria_label(self.label.clone().unwrap_or_default())
+            .aria_toggled(Toggled::from(checked))
             .justify_start()
             .gap(px(8.0))
             .min_h(px(17.0))

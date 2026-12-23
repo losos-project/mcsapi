@@ -1,5 +1,9 @@
 //! The GPUI app's windows, uploaded as textures for the chrome's painter.
 
+mod access;
+mod place;
+mod told;
+
 use std::collections::HashMap;
 use std::io;
 
@@ -7,6 +11,7 @@ use smithay::reexports::calloop::{LoopHandle, ping};
 use smithay_gpui::{Config, Event, Frame, Popup, Request, Runtime, WindowId};
 use tracing::warn;
 
+use self::access::Access;
 use super::Host;
 use super::paint::Painter;
 use super::textures::{Pixels, Textures};
@@ -20,6 +25,7 @@ pub(super) struct Layer {
     popups: HashMap<WindowId, Popup>,
     titles: HashMap<WindowId, String>,
     copied: Option<String>,
+    access: Access,
 }
 
 struct Picture {
@@ -50,6 +56,7 @@ impl Layer {
             popups: HashMap::new(),
             titles: HashMap::new(),
             copied: None,
+            access: Access::default(),
         })
     }
 
@@ -117,8 +124,10 @@ impl Layer {
                 Event::Frame { window, frame } => {
                     changed |= self.store(gl, painter, window, &frame);
                 }
+                Event::Access { window, tree } => self.access.tell(window, tree),
                 Event::Closed(window) => {
                     changed = true;
+                    self.access.forget(window);
                     self.popups.remove(&window);
                     self.titles.remove(&window);
                     if let Some(picture) = self.windows.remove(&window) {
@@ -147,6 +156,7 @@ impl Layer {
         frame: &Frame,
     ) -> bool {
         let pixels = [frame.width, frame.height];
+        self.access.sized(window, pixels);
         let size = Vec2::new(frame.width as f32, frame.height as f32) / frame.scale;
         let shown = Pixels {
             size: pixels,
