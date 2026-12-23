@@ -66,6 +66,7 @@ impl RenderOnce for Checkbox {
             .flex()
             .items_center()
             .justify_center()
+            .flex_none()
             .size(px(16.0))
             .rounded(px(4.0))
             .text_size(px(12.0))
