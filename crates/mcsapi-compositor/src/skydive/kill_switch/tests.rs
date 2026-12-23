@@ -39,7 +39,7 @@ fn double_esc_triggers_only_for_physical_presses_within_window() {
         ),
         KillSwitchAction::None
     );
-    // Second physical Escape within 400ms triggers DoubleEsc stop.
+    // Second physical Escape within a second triggers DoubleEsc stop.
     assert_eq!(
         ks.on_key(
             Keysym::Escape,
@@ -47,12 +47,12 @@ fn double_esc_triggers_only_for_physical_presses_within_window() {
             true,
             false,
             true,
-            t0 + Duration::from_millis(350)
+            t0 + Duration::from_millis(900)
         ),
         KillSwitchAction::Stop(StopReason::DoubleEsc)
     );
 
-    // After stopping, a slow pair (> 400ms) does not trigger.
+    // After stopping, a slow pair (over a second apart) does not trigger.
     let t1 = t0 + Duration::from_secs(2);
     assert_eq!(
         ks.on_key(Keysym::Escape, none, true, false, true, t1),
@@ -65,13 +65,13 @@ fn double_esc_triggers_only_for_physical_presses_within_window() {
             true,
             false,
             true,
-            t1 + Duration::from_millis(450)
+            t1 + Duration::from_millis(1100)
         ),
         KillSwitchAction::None
     );
 
     // An intervening key cancels the pending first Escape.
-    let t2 = t1 + Duration::from_secs(2);
+    let t2 = t1 + Duration::from_secs(5);
     assert_eq!(
         ks.on_key(Keysym::Escape, none, true, false, true, t2),
         KillSwitchAction::None

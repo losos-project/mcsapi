@@ -3,21 +3,22 @@
 
 #[cfg(feature = "gpui")]
 mod keys;
+mod paint;
 mod pill;
+mod takeover;
 
 use std::time::Instant;
 
 pub(super) use pill::Pill;
+pub(super) use takeover::Takeover;
 
-use super::{Host, Pass};
+use super::Host;
 use crate::skydive::{AgentCursorState, KillSwitchAction, StopReason};
 use crate::{Command, KeyInput, Shell};
-#[cfg(feature = "gpui")]
-use mcsapi_canvas::Color32;
-use mcsapi_canvas::{Pos2, Rect};
+use mcsapi_canvas::Pos2;
 
 #[cfg(feature = "gpui")]
-use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, gpui};
+use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};
 #[cfg(feature = "gpui")]
 use smithay_gpui::{Button, Input};
 
@@ -28,6 +29,7 @@ impl<S: Shell> Host<S> {
             return;
         }
         self.skydive_active = true;
+        self.skydive_takeover = Takeover::starting(self.human_pos());
         self.agent_cursor.activate(self.human_pos(), None);
         self.dirty = true;
         self.shell.skydive_started();
@@ -38,12 +40,12 @@ impl<S: Shell> Host<S> {
     pub(super) fn stop_skydive(&mut self, reason: StopReason) {
         self.skydive_active = false;
         self.skydive_types(false);
-        self.skydive_pill.hovered = false;
+        self.skydive_pill.left();
+        self.skydive_takeover = Takeover::default();
         self.skydive_hit_regions.clear();
         self.agent_cursor.deactivate();
         self.kill_switch.reset();
-        self.agent_queue
-            .retain(|cmd| !matches!(cmd, Command::Input(_) | Command::Act { .. }));
+        self.drop_agent_input();
         self.set_synthetic(false);
         self.dirty = true;
         self.shell.skydive_stopped(reason);
@@ -88,7 +90,12 @@ impl<S: Shell> Host<S> {
         if !self.skydive_active || self.synthetic {
             return false;
         }
-        let inside = self.skydive_hit_regions.contains(pos);
+        let on_it = self.skydive_hit_regions.contains(pos);
+        // A drag that began on it stays its own.
+        let inside = on_it || self.skydive_pill.pressed;
+        if !inside {
+            self.person_moved(pos);
+        }
         #[cfg(feature = "gpui")]
         if inside {
             self.send_to_skydive(Input::Motion { x: pos.x, y: pos.y });
@@ -104,13 +111,15 @@ impl<S: Shell> Host<S> {
         if !self.skydive_active || self.synthetic {
             return false;
         }
-        let inside = self.skydive_hit_regions.contains(self.canvas_pos());
+        let on_it = self.skydive_hit_regions.contains(self.canvas_pos());
         if pressed {
-            self.skydive_types(inside);
+            self.skydive_types(on_it);
         }
-        if !inside {
+        if !on_it && !self.skydive_pill.pressed {
+            self.person_acts();
             return false;
         }
+        self.skydive_pill.pressed = pressed;
         #[cfg(feature = "gpui")]
         if let Some(button) = match button {
             BTN_LEFT => Some(Button::Left),
@@ -139,7 +148,13 @@ impl<S: Shell> Host<S> {
             Instant::now(),
         );
         match action {
-            KillSwitchAction::None => return self.skydive_typed(key, keycode),
+            KillSwitchAction::None => {
+                let typed = self.skydive_typed(key, keycode);
+                if !typed && key.pressed && !key.sym.is_modifier_key() {
+                    self.person_acts();
+                }
+                return typed;
+            }
             KillSwitchAction::Stop(reason) => self.stop_skydive(reason),
             // Whoever opens it from the keyboard has something to ask.
             KillSwitchAction::Start => {
@@ -151,39 +166,5 @@ impl<S: Shell> Host<S> {
             self.consumed_keys.insert(keycode);
         }
         true
-    }
-
-    /// The overlay and the agent's cursor, above windows, fullscreen apps
-    /// and the chrome; empty while Skydive is off.
-    pub(super) fn paint_skydive(&mut self, screen: Rect, time: f64) -> Pass {
-        let active = self.skydive_active;
-        let cursor = self.agent_cursor.clone();
-        #[cfg(feature = "gpui")]
-        self.fit_skydive(screen.size());
-        #[cfg(feature = "gpui")]
-        let windows = self
-            .skydive_gpui
-            .as_ref()
-            .filter(|_| active)
-            .map(gpui::Layer::pictures)
-            .map(|p| p.windows)
-            .unwrap_or_default();
-        self.paint_only(screen, time, |shell, painter| {
-            if !active {
-                return;
-            }
-            #[cfg(feature = "gpui")]
-            for pic in &windows {
-                let rect = Rect::from_min_size(Pos2::ZERO, pic.size);
-                painter.image(pic.texture, rect, Rect::WHOLE, Color32::WHITE);
-            }
-            if !cursor.active {
-                return;
-            }
-            cursor.paint(painter);
-            if let Some(label) = cursor.label.as_deref().filter(|label| !label.is_empty()) {
-                shell.paint_agent_label(painter, cursor.pos, label);
-            }
-        })
     }
 }
