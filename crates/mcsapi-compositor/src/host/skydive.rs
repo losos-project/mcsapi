@@ -1,7 +1,13 @@
 //! The Skydive session: its overlay, the agent's cursor, and the input it
 //! takes before the rest of the compositor sees it.
 
+#[cfg(feature = "gpui")]
+mod keys;
+mod pill;
+
 use std::time::Instant;
+
+pub(super) use pill::Pill;
 
 use super::{Host, Pass};
 use crate::skydive::{AgentCursorState, KillSwitchAction, StopReason};
@@ -13,7 +19,7 @@ use mcsapi_canvas::{Pos2, Rect};
 #[cfg(feature = "gpui")]
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, gpui};
 #[cfg(feature = "gpui")]
-use smithay_gpui::{Button, Input, Request};
+use smithay_gpui::{Button, Input};
 
 impl<S: Shell> Host<S> {
     /// Activates the topmost Skydive overlay and secondary agent cursor.
@@ -31,7 +37,8 @@ impl<S: Shell> Host<S> {
     /// input, clears overlay hit regions, and notifies the shell.
     pub(super) fn stop_skydive(&mut self, reason: StopReason) {
         self.skydive_active = false;
-        self.skydive_pointer_inside = false;
+        self.skydive_types(false);
+        self.skydive_pill.hovered = false;
         self.skydive_hit_regions.clear();
         self.agent_cursor.deactivate();
         self.kill_switch.reset();
@@ -85,19 +92,23 @@ impl<S: Shell> Host<S> {
         #[cfg(feature = "gpui")]
         if inside {
             self.send_to_skydive(Input::Motion { x: pos.x, y: pos.y });
-        } else if self.skydive_pointer_inside {
+        } else if self.skydive_pill.hovered {
             self.send_to_skydive(Input::Left);
         }
-        self.skydive_pointer_inside = inside;
+        self.skydive_pill.hovered = inside;
         inside
     }
 
     /// Hands a click on the overlay's controls to it; `true` if it took it.
     pub(super) fn skydive_takes_button(&mut self, button: u32, pressed: bool) -> bool {
-        if !self.skydive_active
-            || self.synthetic
-            || !self.skydive_hit_regions.contains(self.canvas_pos())
-        {
+        if !self.skydive_active || self.synthetic {
+            return false;
+        }
+        let inside = self.skydive_hit_regions.contains(self.canvas_pos());
+        if pressed {
+            self.skydive_types(inside);
+        }
+        if !inside {
             return false;
         }
         #[cfg(feature = "gpui")]
@@ -114,18 +125,10 @@ impl<S: Shell> Host<S> {
         true
     }
 
-    #[cfg(feature = "gpui")]
-    fn send_to_skydive(&self, input: Input) {
-        if let Some(layer) = &self.skydive_gpui
-            && let Some(window) = layer.primary_window()
-        {
-            layer.send(Request::Input { window, input });
-        }
-    }
-
-    /// The human-only kill-switch and toggle hotkey; `true` if `key` was one.
-    /// Runs before overlays, shortcut inhibitors and clients, so a runaway
-    /// agent can neither block nor spoof it.
+    /// The human-only kill-switch and toggle hotkey, then what is typed into
+    /// the overlay; `true` if `key` was any of them. Runs before overlays,
+    /// shortcut inhibitors and clients, so a runaway agent can neither block
+    /// nor spoof it.
     pub(super) fn skydive_takes_key(&mut self, key: &KeyInput, keycode: u32) -> bool {
         let action = self.kill_switch.on_key(
             key.sym,
@@ -136,9 +139,13 @@ impl<S: Shell> Host<S> {
             Instant::now(),
         );
         match action {
-            KillSwitchAction::None => return false,
+            KillSwitchAction::None => return self.skydive_typed(key, keycode),
             KillSwitchAction::Stop(reason) => self.stop_skydive(reason),
-            KillSwitchAction::Start => self.start_skydive(),
+            // Whoever opens it from the keyboard has something to ask.
+            KillSwitchAction::Start => {
+                self.start_skydive();
+                self.skydive_types(true);
+            }
         }
         if key.pressed {
             self.consumed_keys.insert(keycode);
@@ -151,6 +158,8 @@ impl<S: Shell> Host<S> {
     pub(super) fn paint_skydive(&mut self, screen: Rect, time: f64) -> Pass {
         let active = self.skydive_active;
         let cursor = self.agent_cursor.clone();
+        #[cfg(feature = "gpui")]
+        self.fit_skydive(screen.size());
         #[cfg(feature = "gpui")]
         let windows = self
             .skydive_gpui

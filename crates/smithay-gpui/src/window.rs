@@ -6,6 +6,7 @@ mod handle;
 mod host;
 mod platform_window;
 mod pointer;
+mod see_through;
 mod surface;
 
 use std::cell::{Cell, RefCell};
