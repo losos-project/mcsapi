@@ -24,6 +24,8 @@ compositor thread                          GPUI thread
 - **On the processor.** GPUI's own wgpu renderer draws into a texture that is
   read back. Without a GPU, Mesa's software Vulkan (lavapipe) does the work,
   and the GPU stays free for other jobs.
+- **What is in a window is told too.** `Event::Access` carries GPUI's AccessKit
+  tree when it changes, for the compositor's own accessibility tree.
 - **Everything else is GPUI's headless Linux platform**: its executors, text
   shaping, clipboard and timers. Only windows, displays and the cursor differ.
 

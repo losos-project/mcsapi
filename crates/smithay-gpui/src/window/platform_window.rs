@@ -4,44 +4,20 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    Bounds, Capslock, DispatchEventResult, GpuSpecs, Modifiers, Pixels, PlatformAtlas,
-    PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow, Point, PromptButton,
-    PromptLevel, RequestFrameOptions, Scene, Size, WindowAppearance, WindowBackgroundAppearance,
-    WindowBounds, WindowControlArea, WindowVisibility,
-};
-use raw_window_handle::{
-    DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
+    A11yCallbacks, Bounds, Capslock, DispatchEventResult, GpuSpecs, Modifiers, Pixels,
+    PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow, Point,
+    PromptButton, PromptLevel, RequestFrameOptions, Scene, Size, WindowAppearance,
+    WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowVisibility,
+    accesskit::TreeUpdate,
 };
 
-use super::WindowState;
-use crate::Event;
+use super::OffscreenWindow;
 
 /// Methods that store the callback GPUI hands them.
 macro_rules! hooks {
     ($($name:ident => $slot:ident: $ty:ty;)*) => {
         $(fn $name(&self, callback: Box<$ty>) { self.0.callbacks.$slot.set(callback); })*
     };
-}
-
-/// The handle GPUI keeps for a window; dropping it closes the window.
-pub(crate) struct OffscreenWindow(pub(crate) Rc<WindowState>);
-
-impl Drop for OffscreenWindow {
-    fn drop(&mut self) {
-        self.0.link.emit(Event::Closed(self.0.id));
-    }
-}
-
-impl HasWindowHandle for OffscreenWindow {
-    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
-        Err(HandleError::NotSupported)
-    }
-}
-
-impl HasDisplayHandle for OffscreenWindow {
-    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
-        Err(HandleError::NotSupported)
-    }
 }
 
 impl PlatformWindow for OffscreenWindow {
@@ -189,6 +165,16 @@ impl PlatformWindow for OffscreenWindow {
     }
 
     fn update_ime_position(&self, _bounds: Bounds<Pixels>) {}
+
+    fn a11y_init(&self, callbacks: A11yCallbacks) {
+        // The compositor always listens. What it does to an element it does
+        // with the pointer and the keys, so that needs no other way in.
+        (callbacks.activation)();
+    }
+
+    fn a11y_tree_update(&self, tree: TreeUpdate) {
+        self.0.describe(tree);
+    }
 
     fn gpu_specs(&self) -> Option<GpuSpecs> {
         None

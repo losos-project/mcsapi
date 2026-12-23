@@ -11,12 +11,14 @@ use crate::{Metrics, Tokens};
 impl Render for TextInput {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let element = div()
+            .id(("text-input", cx.entity_id()))
             .flex()
             .w_full()
             .line_height(Metrics::line(self.size))
             .text_size(px(self.size))
             .text_color(Tokens::get(cx).foreground)
             .child(TextElement { input: cx.entity() });
+        let element = self.describe(element, cx);
         if self.disabled {
             return element;
         }
