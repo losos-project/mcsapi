@@ -43,4 +43,11 @@ pub(super) const SPECIMENS: &[Specimen] = &[
         summary: "Rows of text under column headers, highlighted on hover.",
         api: &["Table"],
     },
+    Specimen {
+        name: "Scroll Area",
+        category: Category::Navigation,
+        source: "shadcn/ui",
+        summary: "What does not fit scrolls, down or sideways, with a bar to drag.",
+        api: &["ScrollArea", "ScrollBar"],
+    },
 ];
