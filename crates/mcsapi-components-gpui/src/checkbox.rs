@@ -66,6 +66,7 @@ impl RenderOnce for Checkbox {
             .flex()
             .items_center()
             .justify_center()
+            .flex_none()
             .size(px(16.0))
             .rounded(px(4.0))
             .text_size(px(12.0))
@@ -80,9 +81,13 @@ impl RenderOnce for Checkbox {
             .justify_start()
             .gap(px(8.0))
             .min_h(px(17.0))
+            // A long label wraps where there is no room for it.
+            .flex_initial()
+            .min_w_0()
+            .max_w_full()
             .child(control);
         if let Some(label) = self.label {
-            row = row.child(div().text_size(px(14.0)).child(label));
+            row = row.child(div().min_w_0().text_size(px(14.0)).child(label));
         }
         row
     }
