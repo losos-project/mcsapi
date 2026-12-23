@@ -1,17 +1,16 @@
-//! Dialogs (drawn in the window, or [`NativeDialog`] windows of their
-//! own) and tooltips.
+//! Dialogs, drawn in the window or in [`NativeDialog`] windows of their own.
 
 use std::rc::Rc;
 
 use gpui::{
-    AnchoredPositionMode, AnyElement, App, Div, ElementId, FontWeight, Hsla, IntoElement,
-    KeyDownEvent, ParentElement, RenderOnce, Role, SharedString, Stateful, Styled, Window,
-    anchored, canvas, deferred, div, point, prelude::*, px,
+    AnchoredPositionMode, AnyElement, App, Div, FontWeight, Hsla, IntoElement, KeyDownEvent,
+    ParentElement, RenderOnce, Role, SharedString, Styled, Window, anchored, canvas, deferred, div,
+    point, prelude::*, px,
 };
 
 use mcsapi_ui::dialog::{ActionRole, DialogAction, ParentWindow};
 
-use crate::{Button, ButtonVariant, Handler, Tokens};
+use crate::{Button, ButtonVariant, Handler, ScrollArea, Tokens};
 
 /// A callback that needs no argument, such as closing a dialog.
 type Callback = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -76,16 +75,15 @@ fn dialog_layer(
         .occlude()
         .w(px(width))
         .p(px(24.0))
+        .max_h(viewport.height)
         .flex()
-        .flex_col()
-        .gap(px(8.0))
         .bg(tokens.background)
         .border_1()
         .border_color(tokens.border)
         .rounded(tokens.card_radius())
         .shadow_lg()
         .text_color(tokens.foreground)
-        .child(content)
+        .child(ScrollArea::down("dialog-content").hug().child(content))
         .child(escape_listener(on_dismiss));
     deferred(
         div()
@@ -480,7 +478,12 @@ impl NativeDialog {
             .p(px(Self::PADDING))
             .bg(t.background)
             .text_color(t.foreground)
-            .child(measured)
+            .flex()
+            .child(
+                ScrollArea::down("native-dialog")
+                    .bar_outside(10.0)
+                    .child(measured),
+            )
             .child(escape_listener(Rc::new(on_escape)))
     }
 }
@@ -656,18 +659,4 @@ impl Render for ErrorDialog {
             window.remove_window();
         })
     }
-}
-
-/// Wraps `child` so Zed's [`ui::Tooltip`] with `text` shows while it is
-/// hovered. `id` must be unique among its siblings.
-pub fn tooltip(
-    id: impl Into<ElementId>,
-    text: impl Into<SharedString>,
-    child: impl IntoElement,
-) -> Stateful<Div> {
-    let text = text.into();
-    div().id(id).flex_none().child(child).tooltip(move |_, cx| {
-        crate::tokens::ensure_installed(cx);
-        ui::Tooltip::simple(text.clone(), cx)
-    })
 }

@@ -16,6 +16,7 @@ use crate::Metrics;
 
 mod access;
 mod element;
+mod marks;
 mod render;
 use element::TextElement;
 
@@ -97,8 +98,10 @@ pub struct TextInput {
     marked_range: Option<Range<usize>>,
     lines: Vec<(usize, ShapedLine)>,
     last_bounds: Option<Bounds<Pixels>>,
+    /// How far the lines are slid left for the cursor to be in the field.
+    slid: Pixels,
     line_height: Pixels,
-    size: f32,
+    pub(crate) size: f32,
     is_selecting: bool,
 }
 
@@ -118,6 +121,7 @@ impl TextInput {
             marked_range: None,
             lines: Vec::new(),
             last_bounds: None,
+            slid: px(0.0),
             line_height: px(Metrics::LINE),
             size: 14.0,
             is_selecting: false,
@@ -392,7 +396,7 @@ impl TextInput {
     }
 
     /// The text as drawn: dots for a masked field.
-    fn display_text(&self) -> String {
+    pub(crate) fn display_text(&self) -> String {
         if self.masked {
             "•".repeat(self.content.chars().count())
         } else {
@@ -487,10 +491,6 @@ impl TextInput {
 
     pub(crate) fn move_cursor(&mut self, offset: usize, cx: &mut Context<Self>) {
         self.move_to(offset, cx);
-    }
-
-    pub(crate) fn is_focused(&self, window: &Window) -> bool {
-        self.focus_handle.is_focused(window)
     }
 }
 

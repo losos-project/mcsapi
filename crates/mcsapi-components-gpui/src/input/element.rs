@@ -1,12 +1,12 @@
 //! Painting a [`TextInput`]: its lines, selection and cursor.
 
 use gpui::{
-    App, Bounds, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId, PaintQuad,
-    Pixels, ShapedLine, SharedString, Style, TextAlign, TextRun, UnderlineStyle, Window, fill,
-    point, prelude::*, px, relative, size,
+    App, Bounds, ContentMask, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId,
+    Pixels, ShapedLine, SharedString, Style, TextAlign, TextRun, UnderlineStyle, Window, point,
+    prelude::*, px, relative,
 };
 
-use super::TextInput;
+use super::{TextInput, marks::Marks};
 use crate::{Metrics, Tokens};
 
 /// Paints the lines, selection, and cursor of a [`TextInput`].
@@ -16,8 +16,9 @@ pub(super) struct TextElement {
 
 pub(super) struct PrepaintState {
     lines: Vec<(usize, ShapedLine)>,
-    quads: Vec<PaintQuad>,
-    cursor: Option<PaintQuad>,
+    marks: Marks,
+    /// Where the lines go: left of the field by as much as they are slid.
+    at: Bounds<Pixels>,
 }
 
 impl IntoElement for TextElement {
@@ -141,53 +142,9 @@ impl Element for TextElement {
             start = end + 1;
         }
 
-        let selection = input.to_display(input.selected_range.start)
-            ..input.to_display(input.selected_range.end);
-        let cursor_at = input.to_display(input.cursor_offset());
-        let mut quads = Vec::new();
-        let mut cursor = None;
-        for (row, (line_start, shaped)) in lines.iter().enumerate() {
-            let line_start = if placeholder {
-                0
-            } else {
-                input.to_display(*line_start)
-            };
-            let line_end = line_start + shaped.text.len();
-            let top = bounds.top() + line_height * row as f32;
-            if !selection.is_empty() && selection.start <= line_end && selection.end >= line_start {
-                let a = selection.start.max(line_start) - line_start;
-                let b = selection.end.min(line_end) - line_start;
-                let mut right = bounds.left() + shaped.x_for_index(b);
-                if selection.end > line_end {
-                    // Show the selected line break.
-                    right += px(6.0);
-                }
-                quads.push(fill(
-                    Bounds::from_corners(
-                        point(bounds.left() + shaped.x_for_index(a), top),
-                        point(right, top + line_height),
-                    ),
-                    tokens.primary.opacity(0.35),
-                ));
-            }
-            let on_line = cursor_at >= line_start && cursor_at <= line_end;
-            if selection.is_empty() && cursor.is_none() && (placeholder || on_line) {
-                let x = if placeholder {
-                    px(0.0)
-                } else {
-                    shaped.x_for_index(cursor_at - line_start)
-                };
-                cursor = Some(fill(
-                    Bounds::new(point(bounds.left() + x, top), size(px(1.5), line_height)),
-                    tokens.foreground,
-                ));
-            }
-        }
-        PrepaintState {
-            lines,
-            quads,
-            cursor,
-        }
+        let at = input.slide(&lines, bounds, window);
+        let marks = Marks::new(input, &lines, at, line_height, &tokens);
+        PrepaintState { lines, marks, at }
     }
 
     fn paint(
@@ -203,28 +160,31 @@ impl Element for TextElement {
         let focus_handle = self.input.read(cx).focus_handle.clone();
         window.handle_input(
             &focus_handle,
-            ElementInputHandler::new(bounds, self.input.clone()),
+            ElementInputHandler::new(prepaint.at, self.input.clone()),
             cx,
         );
-        for quad in prepaint.quads.drain(..) {
-            window.paint_quad(quad);
-        }
-        let line_height = window.line_height();
-        for (row, (_, line)) in prepaint.lines.iter().enumerate() {
-            let origin = point(bounds.left(), bounds.top() + line_height * row as f32);
-            line.paint(origin, line_height, TextAlign::Left, None, window, cx)
-                .ok();
-        }
-        if focus_handle.is_focused(window)
-            && let Some(cursor) = prepaint.cursor.take()
-        {
-            window.paint_quad(cursor);
-        }
+        let (at, line_height) = (prepaint.at, window.line_height());
+        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+            for quad in prepaint.marks.quads.drain(..) {
+                window.paint_quad(quad);
+            }
+            for (row, (_, line)) in prepaint.lines.iter().enumerate() {
+                let origin = point(at.left(), at.top() + line_height * row as f32);
+                line.paint(origin, line_height, TextAlign::Left, None, window, cx)
+                    .ok();
+            }
+            if focus_handle.is_focused(window)
+                && let Some(cursor) = prepaint.marks.cursor.take()
+            {
+                window.paint_quad(cursor);
+            }
+        });
         let lines = std::mem::take(&mut prepaint.lines);
         let placeholder = self.input.read(cx).content.is_empty();
         self.input.update(cx, |input, _| {
             input.lines = if placeholder { Vec::new() } else { lines };
-            input.last_bounds = Some(bounds);
+            input.last_bounds = Some(at);
+            input.slid = bounds.left() - at.left();
             input.line_height = line_height;
         });
     }
