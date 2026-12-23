@@ -51,6 +51,8 @@ mod checkbox;
 #[cfg(feature = "gpui")]
 mod display;
 #[cfg(feature = "gpui")]
+mod fields;
+#[cfg(feature = "gpui")]
 mod forms;
 #[cfg(feature = "gpui")]
 mod input;
@@ -63,11 +65,17 @@ mod overlays;
 #[cfg(feature = "gpui")]
 mod pagination;
 #[cfg(feature = "gpui")]
+mod scroll;
+#[cfg(feature = "gpui")]
+mod scroll_bar;
+#[cfg(feature = "gpui")]
 mod select;
 #[cfg(feature = "gpui")]
 mod toast;
 #[cfg(feature = "gpui")]
 mod tokens;
+#[cfg(feature = "gpui")]
+mod tooltip;
 
 #[cfg(feature = "gpui")]
 pub use actions::{Button, ButtonSize, ButtonVariant, Toggle, ToggleGroup};
@@ -85,7 +93,9 @@ pub use display::{
     blockquote, typography,
 };
 #[cfg(feature = "gpui")]
-pub use forms::{Input, RadioGroup, Slider, Switch, Textarea};
+pub use fields::{Input, Textarea};
+#[cfg(feature = "gpui")]
+pub use forms::{RadioGroup, Slider, Switch};
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]
@@ -93,9 +103,13 @@ use metrics::Metrics;
 #[cfg(feature = "gpui")]
 pub use navigation::{Collapsible, Table, Tabs, accordion_item, breadcrumb};
 #[cfg(feature = "gpui")]
-pub use overlays::{AlertDialog, AlertDialogAction, Dialog, ErrorDialog, NativeDialog, tooltip};
+pub use overlays::{AlertDialog, AlertDialogAction, Dialog, ErrorDialog, NativeDialog};
 #[cfg(feature = "gpui")]
 pub use pagination::{Pagination, page_window};
+#[cfg(feature = "gpui")]
+pub use scroll::ScrollArea;
+#[cfg(feature = "gpui")]
+pub use scroll_bar::ScrollBar;
 #[cfg(feature = "gpui")]
 pub use select::Select;
 /// Zed's theme types, with [`theme::theme_from_mcsapi`] building them from an
@@ -106,6 +120,8 @@ pub use theme;
 pub use toast::{Toast, Toaster, toast, toasts};
 #[cfg(feature = "gpui")]
 pub use tokens::{Tokens, install_theme};
+#[cfg(feature = "gpui")]
+pub use tooltip::tooltip;
 /// Zed's `ui` component library these components are built on, for apps
 /// that want its other components (lists, menus, tabs, icons, ...).
 #[cfg(feature = "gpui")]

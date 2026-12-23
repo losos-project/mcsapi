@@ -7,7 +7,7 @@ use gpui::{
     Window, anchored, deferred, div, point, prelude::*, px,
 };
 
-use crate::{Handler, Tokens, actions::pressable};
+use crate::{Handler, ScrollArea, Tokens, actions::pressable};
 
 /// shadcn's Select: a button that opens a list of options.
 #[derive(IntoElement)]
@@ -24,6 +24,9 @@ pub struct Select {
 }
 
 impl Select {
+    /// The list scrolls from this height, in pixels.
+    const TALLEST: f32 = 360.0;
+
     /// A select over `options` with `selected` chosen. `id` must be unique
     /// among its siblings; it also keys whether the list is open.
     pub fn new(
@@ -116,6 +119,7 @@ impl RenderOnce for Select {
         .child(text)
         .child(div().text_color(t.muted_foreground).child("⌄"));
 
+        let room = f32::from(window.viewport_size().height);
         let list = is_open.then(|| {
             let close = open.clone();
             let options = self.options.iter().enumerate().map(|(index, option)| {
@@ -160,14 +164,12 @@ impl RenderOnce for Select {
                         .position(point(px(0.0), px(40.0)))
                         .snap_to_window()
                         .child(
-                            div()
-                                .id("list")
+                            ScrollArea::down(ElementId::from((self.id.clone(), "list")))
+                                .up_to(Self::TALLEST.min(room))
                                 .role(Role::ListBox)
                                 .occlude()
                                 .w(px(self.width))
                                 .p(px(4.0))
-                                .flex()
-                                .flex_col()
                                 .bg(t.background)
                                 .border_1()
                                 .border_color(t.border)

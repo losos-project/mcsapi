@@ -1,124 +1,14 @@
-//! Form controls: input, textarea, switch, radio group, slider.
+//! Form controls: switch, radio group, slider.
 
 use std::{ops::RangeInclusive, rc::Rc};
 
 use gpui::{
-    App, Bounds, ClickEvent, ElementId, Entity, FontWeight, HitboxBehavior, IntoElement,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, RenderOnce,
-    Role, SharedString, Styled, Toggled, Window, canvas, div, fill, point, prelude::*, px, size,
+    App, Bounds, ClickEvent, ElementId, FontWeight, HitboxBehavior, IntoElement, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, RenderOnce, Role,
+    SharedString, Styled, Toggled, Window, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::{Handler, Metrics, TextInput, Tokens, actions::pressable};
-
-/// shadcn's Input: a single-line field around a [`TextInput`].
-#[derive(IntoElement)]
-#[must_use = "add it as a child"]
-pub struct Input {
-    input: Entity<TextInput>,
-    width: Option<f32>,
-    rows: usize,
-    pad: (f32, f32),
-}
-
-impl Input {
-    /// A field showing `input`.
-    pub fn new(input: &Entity<TextInput>) -> Self {
-        Self {
-            input: input.clone(),
-            width: None,
-            rows: 1,
-            pad: (12.0, 8.0),
-        }
-    }
-
-    /// Sets the room beside and above the text, 12 and 8 px otherwise.
-    pub fn padding(mut self, x: f32, y: f32) -> Self {
-        self.pad = (x, y);
-        self
-    }
-
-    /// Sets the width in pixels; it fills its parent otherwise.
-    pub fn width(mut self, width: f32) -> Self {
-        self.width = Some(width);
-        self
-    }
-}
-
-fn text_frame(input: Input, window: &Window, cx: &App) -> gpui::Div {
-    let t = Tokens::get(cx);
-    let state = input.input.read(cx);
-    let focused = state.is_focused(window);
-    let disabled = state.is_disabled();
-    let entity = input.input.clone();
-    let mut frame = div()
-        .flex_none()
-        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-            // The text only covers its lines; let the whole frame take focus.
-            entity.update(cx, |input, cx| {
-                if !input.is_focused(window) {
-                    let end = input.text().len();
-                    input.focus(window, cx);
-                    input.move_cursor(end, cx);
-                }
-            });
-        })
-        .px(px(input.pad.0))
-        .py(px(input.pad.1))
-        .min_h(px(Metrics::LINE * input.rows as f32 + 16.0))
-        .bg(t.field)
-        .border_1()
-        .border_color(if focused { t.ring } else { t.border })
-        .rounded(t.radius)
-        .child(input.input.clone());
-    frame = match input.width {
-        Some(width) => frame.w(px(width)),
-        None => frame.w_full(),
-    };
-    if disabled {
-        frame = frame.opacity(0.5);
-    }
-    frame
-}
-
-impl RenderOnce for Input {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        text_frame(self, window, cx)
-    }
-}
-
-/// shadcn's Textarea: a multi-line field around a [`TextInput`] made with
-/// [`TextInput::multiline`].
-#[derive(IntoElement)]
-#[must_use = "add it as a child"]
-pub struct Textarea(Input);
-
-impl Textarea {
-    /// A field showing `input`, three lines tall until it holds more.
-    pub fn new(input: &Entity<TextInput>) -> Self {
-        Self(Input {
-            rows: 3,
-            ..Input::new(input)
-        })
-    }
-
-    /// Sets the minimum height in lines.
-    pub fn rows(mut self, rows: usize) -> Self {
-        self.0.rows = rows.max(1);
-        self
-    }
-
-    /// Sets the width in pixels; it fills its parent otherwise.
-    pub fn width(mut self, width: f32) -> Self {
-        self.0.width = Some(width);
-        self
-    }
-}
-
-impl RenderOnce for Textarea {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        text_frame(self.0, window, cx)
-    }
-}
+use crate::{Handler, Tokens, actions::pressable};
 
 /// A box and a label that toggle together, shared by checkbox and switch.
 fn labelled(
