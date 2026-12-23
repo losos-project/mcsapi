@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use gpui::App;
-use smithay_gpui::{Config, Event, Frame, Input, Request, Runtime, WindowId};
+use smithay_gpui::{Button, Config, Event, Frame, Input, Request, Runtime, WindowId};
 
 pub mod field;
 pub mod views;
@@ -56,6 +56,15 @@ impl Compositor {
         for input in inputs {
             self.runtime.send(Request::Input { window, input });
         }
+    }
+
+    /// Presses the left button in the window.
+    pub fn click(&self, window: WindowId) {
+        let press = Input::Button {
+            button: Button::Left,
+            pressed: true,
+        };
+        self.input(window, [Input::Motion { x: 10.0, y: 10.0 }, press]);
     }
 }
 

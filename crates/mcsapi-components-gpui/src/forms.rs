@@ -1,12 +1,11 @@
-//! Form controls: input, textarea, checkbox, switch, radio group, slider, select.
+//! Form controls: input, textarea, switch, radio group, slider.
 
 use std::{ops::RangeInclusive, rc::Rc};
 
 use gpui::{
     App, Bounds, ClickEvent, ElementId, Entity, FontWeight, HitboxBehavior, IntoElement,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, RenderOnce,
-    SharedString, Styled, Window, anchored, canvas, deferred, div, fill, point, prelude::*, px,
-    size,
+    Role, SharedString, Styled, Toggled, Window, canvas, div, fill, point, prelude::*, px, size,
 };
 
 use crate::{Handler, Metrics, TextInput, Tokens, actions::pressable};
@@ -214,6 +213,9 @@ impl RenderOnce for Switch {
                 t.muted_foreground
             }));
         pressable(self.id, self.disabled, on_click, &t)
+            .role(Role::Switch)
+            .aria_label(self.label.clone().unwrap_or_default())
+            .aria_toggled(Toggled::from(on))
             .gap(px(8.0))
             .rounded_full()
             .child(track)
@@ -265,8 +267,13 @@ impl RadioGroup {
 impl RenderOnce for RadioGroup {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = Tokens::get(cx);
-        div().id(self.id).flex().flex_col().gap(px(8.0)).children(
-            self.options.into_iter().enumerate().map(|(index, option)| {
+        div()
+            .id(self.id)
+            .role(Role::RadioGroup)
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .children(self.options.into_iter().enumerate().map(|(index, option)| {
                 let chosen = index == self.selected;
                 let dot = div()
                     .flex_none()
@@ -285,9 +292,12 @@ impl RenderOnce for RadioGroup {
                         handler(&index, window, cx)
                     }) as Handler<ClickEvent>
                 });
+                let name = option.clone();
                 labelled(index.into(), dot, Some(option), self.disabled, on_click, &t)
-            }),
-        )
+                    .role(Role::RadioButton)
+                    .aria_label(name)
+                    .aria_toggled(Toggled::from(chosen))
+            }))
     }
 }
 
@@ -369,6 +379,15 @@ impl RenderOnce for Slider {
         let dragging = window.use_keyed_state(self.id.clone(), cx, |_, _| false);
         let span = (self.range.end() - self.range.start()).max(f32::EPSILON);
         let fraction = ((self.value - self.range.start()) / span).clamp(0.0, 1.0);
+        let track = div()
+            .id(self.id.clone())
+            .role(Role::Slider)
+            .aria_numeric_value(self.value.into())
+            .aria_min_numeric_value((*self.range.start()).into())
+            .aria_max_numeric_value((*self.range.end()).into())
+            .flex_none()
+            .w(px(self.width))
+            .h(px(20.0));
         let Self {
             range,
             step,
@@ -376,7 +395,7 @@ impl RenderOnce for Slider {
             disabled,
             ..
         } = self;
-        canvas(
+        let paint = canvas(
             move |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
             move |bounds, hitbox, window, _| {
                 // Quads ignore element opacity, so dim the colors instead.
@@ -448,177 +467,7 @@ impl RenderOnce for Slider {
                     }
                 });
             },
-        )
-        .flex_none()
-        .w(px(self.width))
-        .h(px(20.0))
-    }
-}
-
-/// shadcn's Select: a button that opens a list of options.
-#[derive(IntoElement)]
-#[must_use = "add it as a child"]
-pub struct Select {
-    id: ElementId,
-    options: Vec<SharedString>,
-    selected: Option<usize>,
-    placeholder: SharedString,
-    width: f32,
-    disabled: bool,
-    on_change: Option<Handler<Option<usize>>>,
-}
-
-impl Select {
-    /// A select over `options` with `selected` chosen. `id` must be unique
-    /// among its siblings; it also keys whether the list is open.
-    pub fn new(
-        id: impl Into<ElementId>,
-        options: impl IntoIterator<Item = impl Into<SharedString>>,
-        selected: Option<usize>,
-    ) -> Self {
-        Self {
-            id: id.into(),
-            options: options.into_iter().map(Into::into).collect(),
-            selected,
-            placeholder: "Select…".into(),
-            width: 180.0,
-            disabled: false,
-            on_change: None,
-        }
-    }
-
-    /// Sets the text shown while nothing is selected.
-    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-
-    /// Sets the width of the trigger and the list (default 180).
-    pub fn width(mut self, width: f32) -> Self {
-        self.width = width;
-        self
-    }
-
-    /// Dims the select and ignores clicks when `false`.
-    pub fn enabled(mut self, enabled: bool) -> Self {
-        self.disabled = !enabled;
-        self
-    }
-
-    /// Calls `handler` with the chosen index.
-    pub fn on_change(
-        mut self,
-        handler: impl Fn(&Option<usize>, &mut Window, &mut App) + 'static,
-    ) -> Self {
-        self.on_change = Some(Rc::new(handler));
-        self
-    }
-}
-
-impl RenderOnce for Select {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let t = Tokens::get(cx);
-        let open = window.use_keyed_state(self.id.clone(), cx, |_, _| false);
-        let is_open = *open.read(cx) && !self.disabled;
-        let (text, color) = match self.selected.and_then(|i| self.options.get(i)) {
-            Some(option) => (option.clone(), t.foreground),
-            None => (self.placeholder.clone(), t.muted_foreground),
-        };
-        let toggle = open.clone();
-        let trigger = pressable(
-            "trigger".into(),
-            self.disabled,
-            Some(Rc::new(
-                move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-                    toggle.update(cx, |open, cx| {
-                        *open = !*open;
-                        cx.notify();
-                    });
-                },
-            )),
-            &t,
-        )
-        .w(px(self.width))
-        .h(px(36.0))
-        .px(px(12.0))
-        .justify_between()
-        .border_1()
-        .border_color(if is_open { t.ring } else { t.border })
-        .rounded(t.radius)
-        .text_size(px(14.0))
-        .text_color(color)
-        .child(text)
-        .child(div().text_color(t.muted_foreground).child("⌄"));
-
-        let list = is_open.then(|| {
-            let close = open.clone();
-            let options = self.options.iter().enumerate().map(|(index, option)| {
-                let chosen = self.selected == Some(index);
-                let (open, handler) = (open.clone(), self.on_change.clone());
-                let hover = t.hover;
-                div()
-                    .id(index)
-                    .flex()
-                    .justify_between()
-                    .px(px(8.0))
-                    .py(px(6.0))
-                    .rounded(px(4.0))
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
-                    .child(option.clone())
-                    .children(chosen.then_some("✓"))
-                    .on_click(move |_, window, cx| {
-                        open.update(cx, |open, cx| {
-                            *open = false;
-                            cx.notify();
-                        });
-                        if let Some(handler) = &handler {
-                            handler(&Some(index), window, cx);
-                        }
-                    })
-            });
-            let backdrop = crate::overlays::backdrop(window, None, move |_, cx| {
-                close.update(cx, |open, cx| {
-                    *open = false;
-                    cx.notify();
-                });
-            });
-            [
-                deferred(backdrop).with_priority(1).into_any_element(),
-                deferred(
-                    anchored()
-                        .position_mode(gpui::AnchoredPositionMode::Local)
-                        .position(point(px(0.0), px(40.0)))
-                        .snap_to_window()
-                        .child(
-                            div()
-                                .id("list")
-                                .occlude()
-                                .w(px(self.width))
-                                .p(px(4.0))
-                                .flex()
-                                .flex_col()
-                                .bg(t.background)
-                                .border_1()
-                                .border_color(t.border)
-                                .rounded(t.radius)
-                                .shadow_md()
-                                .text_size(px(14.0))
-                                .text_color(t.foreground)
-                                .children(options),
-                        ),
-                )
-                .with_priority(2)
-                .into_any_element(),
-            ]
-        });
-
-        div()
-            .id(self.id)
-            .flex()
-            .flex_col()
-            .flex_none()
-            .child(trigger)
-            .children(list.into_iter().flatten())
+        );
+        track.child(paint.size_full())
     }
 }
