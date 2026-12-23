@@ -83,6 +83,7 @@ impl RenderOnce for Checkbox {
             // A long label wraps where there is no room for it.
             .flex_initial()
             .min_w_0()
+            .max_w_full()
             .child(control);
         if let Some(label) = self.label {
             row = row.child(div().min_w_0().text_size(px(14.0)).child(label));
