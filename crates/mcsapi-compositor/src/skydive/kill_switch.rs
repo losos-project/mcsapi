@@ -12,7 +12,7 @@ mod tests;
 
 /// Maximum interval between two physical Escape presses to trigger the
 /// double-Escape kill-switch.
-pub const DOUBLE_ESC_WINDOW: Duration = Duration::from_millis(400);
+pub const DOUBLE_ESC_WINDOW: Duration = Duration::from_secs(1);
 
 /// What the compositor-enforced kill-switch decided for a key event.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -282,6 +282,8 @@ pub(crate) struct Host<S: Shell> {
     skydive_hit_regions: HitRegions,
     /// What the person's pointer and keyboard do in the Skydive overlay.
     skydive_pill: skydive::Pill,
+    /// Whether the person or the agent has the pointer and the keyboard.
+    skydive_takeover: skydive::Takeover,
     /// Secondary visible cursor driven by synthetic input.
     agent_cursor: AgentCursorState,
     /// Physical-only double-Escape and toggle hotkey detector.
@@ -694,6 +696,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         skydive_active: false,
         skydive_hit_regions: HitRegions::default(),
         skydive_pill: skydive::Pill::default(),
+        skydive_takeover: skydive::Takeover::default(),
         agent_cursor: AgentCursorState::default(),
         kill_switch: KillSwitch::new(skydive_hotkey),
         wants_pictures: false,
@@ -834,6 +837,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         .handle()
         .insert_source(Timer::immediate(), |deadline, _, host| {
             let start = Instant::now();
+            host.skydive_rested(start);
             let tick = host.render();
             let interval = host.frame_interval();
             if FrameStats::enabled() {
@@ -926,6 +930,7 @@ impl<S: Shell> Host<S> {
                     Command::CloseSandbox(socket) => self.security.close(&socket),
                     Command::StartSkydive => self.start_skydive(),
                     Command::StopSkydive(reason) => self.stop_skydive(reason),
+                    Command::SetSkydiveHotkey(hotkey) => self.kill_switch.set_hotkey(hotkey),
                     Command::SetSkydiveHitRegions(geometries) => {
                         self.skydive_hit_regions = HitRegions::from_geometries(&geometries);
                     }
@@ -1359,7 +1364,7 @@ impl<S: Shell> Host<S> {
         // through the clients it reaches, which commit; moving the pointer
         // may change nothing but where the cursor is.
         self.moved = true;
-        self.set_synthetic(false);
+        self.person_input();
         self.seat_activity();
         match event {
             InputEvent::Keyboard { event } => {
@@ -1509,6 +1514,7 @@ impl<S: Shell> Host<S> {
             return;
         }
         match self.agent_queue.pop_front() {
+            Some(Command::Act { .. } | Command::Input(_)) if self.skydive_takeover.is_on() => {}
             Some(Command::Describe(request)) => {
                 let tree = self.build_tree();
                 let snapshot = a11y::snapshot(&self.merger, &tree);
@@ -1572,6 +1578,7 @@ impl<S: Shell> Host<S> {
         let fingers = matches!(source, AxisSource::Finger | AxisSource::Continuous);
         // libinput ends finger scrolling with an empty event.
         let stop = fingers && h == 0.0 && v == 0.0;
+        self.skydive_scrolled();
         if self.chrome_scrolls() {
             self.chrome_events
                 .push(Happened::Scrolled(Vec2::new(-h as f32, -v as f32)));

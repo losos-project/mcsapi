@@ -14,6 +14,8 @@ use smithay_gpui::{Input, Request};
 pub(in crate::host) struct Pill {
     /// Whether their pointer is over one of its controls.
     pub(super) hovered: bool,
+    /// Whether a button pressed on one is still down, as while they drag it.
+    pub(super) pressed: bool,
     /// Whether what they type goes into it.
     typing: bool,
     /// Keys whose press it took, which owes it their release.
@@ -24,6 +26,12 @@ pub(in crate::host) struct Pill {
 }
 
 impl Pill {
+    /// The person's pointer has nothing to do with it any more.
+    pub(super) fn left(&mut self) {
+        self.hovered = false;
+        self.pressed = false;
+    }
+
     /// Whether it takes `key`. Modifiers alone, and shortcuts with the logo
     /// key, stay the desktop's.
     fn takes(&mut self, key: &KeyInput, keycode: u32) -> bool {
