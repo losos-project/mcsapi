@@ -12,13 +12,15 @@ use mcsapi::{Desktop, WindowId, WorkspaceId, widgets::gpui_workspace_bar};
 use mcsapi_components_gpui::{
     Alert, AlertDialog, AlertDialogAction, AlertVariant, AspectRatio, Avatar, Badge, BadgeVariant,
     Button, ButtonSize, ButtonVariant, Card, Checkbox, Collapsible, Dialog, Empty, ErrorAlert,
-    ErrorDialog, Input, Kbd, Label, NativeDialog, Pagination, Progress, RadioGroup, Select,
-    Separator, Skeleton, Slider, Spinner, Switch, Table, Tabs, TextInput, Textarea, Toaster,
-    Toggle, ToggleGroup, Tokens, accordion_item, blockquote, breadcrumb, page_window, toast,
-    toasts, tooltip, typography,
+    ErrorDialog, Input, Kbd, Label, NativeDialog, Pagination, Progress, RadioGroup, ScrollArea,
+    Select, Separator, Skeleton, Slider, Spinner, Switch, Table, Tabs, TextInput, Textarea,
+    Toaster, Toggle, ToggleGroup, Tokens, accordion_item, blockquote, breadcrumb, page_window,
+    toast, toasts, tooltip, typography,
 };
 use mcsapi_ui::dialog::{ActionRole, DialogAction};
 use mcsapi_ui::theme::Theme;
+
+mod scrolling;
 
 use crate::{Category, PRESETS, Specimen, find, sample::Sample, specimens};
 
@@ -56,6 +58,7 @@ pub(crate) const RENDERERS: &[(&str, Renderer)] = &[
     ("Collapsible", collapsible),
     ("Accordion", accordion),
     ("Table", table),
+    ("Scroll Area", scrolling::scroll_area),
     ("Dialog", dialog),
     ("Alert Dialog", alert_dialog),
     ("Native Dialog", native_dialog),
@@ -416,14 +419,7 @@ impl Render for GalleryView {
                     })),
             );
         let sidebar = self.sidebar(&t, cx);
-        let mut content = div()
-            .id("content")
-            .flex()
-            .flex_col()
-            .flex_1()
-            .gap(px(16.0))
-            .pr(px(8.0))
-            .overflow_y_scroll();
+        let mut content = ScrollArea::down("content").gap(px(16.0)).pr(px(8.0));
         if shown.is_empty() {
             content = content.child(
                 Empty::new("No widgets match")
