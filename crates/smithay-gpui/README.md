@@ -29,6 +29,8 @@ compositor thread                          GPUI thread
   over white, and the difference is its transparency. One that paints a
   backdrop of a single colour itself is drawn once and gets that colour, the
   one of its top left pixel, made see-through (`Frame::see_through`).
+- **What is in a window is told too.** `Event::Access` carries GPUI's AccessKit
+  tree when it changes, for the compositor's own accessibility tree.
 - **Everything else is GPUI's headless Linux platform**: its executors, text
   shaping, clipboard and timers. Only windows, displays and the cursor differ.
 

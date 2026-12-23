@@ -1,15 +1,16 @@
-//! Buttons, badges, toggles, and keys.
+//! Buttons and toggles.
 
 use std::rc::Rc;
 
 use gpui::{
     App, ClickEvent, Div, ElementId, FontWeight, Hsla, IntoElement, ParentElement, RenderOnce,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, prelude::*, px,
+    Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window, div,
+    prelude::*, px,
 };
 
 use crate::{Handler, Tokens};
 
-pub use mcsapi_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant};
+pub use mcsapi_ui::controls::{ButtonSize, ButtonVariant};
 
 /// A focusable, clickable box that shows the focus ring and reports clicks,
 /// or a dimmed inert box when `disabled`.
@@ -128,6 +129,8 @@ impl RenderOnce for Button {
         let outline = self.variant == ButtonVariant::Outline;
         let link = self.variant == ButtonVariant::Link;
         let mut element = pressable(self.id, self.disabled, self.on_click, &t)
+            .role(Role::Button)
+            .aria_label(self.label.clone())
             .h(px(height))
             .px(px(padding))
             .rounded(t.radius)
@@ -152,57 +155,6 @@ impl RenderOnce for Button {
             });
         }
         element
-    }
-}
-
-/// shadcn's Badge: a small pill of text.
-#[derive(IntoElement)]
-#[must_use = "add it as a child"]
-pub struct Badge {
-    text: SharedString,
-    variant: BadgeVariant,
-}
-
-impl Badge {
-    /// A default-variant badge.
-    pub fn new(text: impl Into<SharedString>) -> Self {
-        Self {
-            text: text.into(),
-            variant: BadgeVariant::Default,
-        }
-    }
-
-    /// Sets the look.
-    pub fn variant(mut self, variant: BadgeVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-}
-
-impl RenderOnce for Badge {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let t = Tokens::get(cx);
-        let clear = gpui::transparent_black();
-        let (fill, border, text) = match self.variant {
-            BadgeVariant::Secondary => (t.secondary, clear, t.muted_foreground),
-            BadgeVariant::Destructive => (t.destructive, clear, t.destructive_foreground),
-            BadgeVariant::Outline => (clear, t.border, t.foreground),
-            _ => (t.primary, clear, t.primary_foreground),
-        };
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .px(px(8.0))
-            .py(px(2.0))
-            .rounded_full()
-            .border_1()
-            .border_color(border)
-            .bg(fill)
-            .text_size(px(12.0))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(text)
-            .child(self.text)
     }
 }
 
@@ -262,6 +214,9 @@ impl RenderOnce for Toggle {
         });
         let (muted, foreground) = (t.muted, t.foreground);
         let mut toggle = pressable(self.id, self.disabled, on_click, &t)
+            .role(Role::Button)
+            .aria_label(self.label.clone())
+            .aria_toggled(Toggled::from(pressed))
             .h(px(self.height))
             .min_w(px(self.height))
             .px(px(10.0))
@@ -335,6 +290,7 @@ impl RenderOnce for ToggleGroup {
         // interface's system/light/dark switcher.
         div()
             .id(self.id)
+            .role(Role::Group)
             .flex()
             .flex_none()
             .p(px(2.0))
@@ -355,37 +311,5 @@ impl RenderOnce for ToggleGroup {
                 }
                 toggle
             }))
-    }
-}
-
-/// shadcn's Kbd: a key cap.
-#[derive(IntoElement)]
-#[must_use = "add it as a child"]
-pub struct Kbd(SharedString);
-
-impl Kbd {
-    /// A key cap showing `key`.
-    pub fn new(key: impl Into<SharedString>) -> Self {
-        Self(key.into())
-    }
-}
-
-impl RenderOnce for Kbd {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let t = Tokens::get(cx);
-        div()
-            .flex_none()
-            .h(px(20.0))
-            .min_w(px(20.0))
-            .px(px(4.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(px(4.0))
-            .bg(t.muted)
-            .text_size(px(12.0))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(t.muted_foreground)
-            .child(self.0)
     }
 }

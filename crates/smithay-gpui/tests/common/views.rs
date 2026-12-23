@@ -2,8 +2,8 @@
 
 use gpui::prelude::*;
 use gpui::{
-    App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, MouseButton, Point, Render, Window,
-    WindowBackgroundAppearance, WindowBounds, WindowOptions, div, px, rgb, rgba, size,
+    App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, MouseButton, Point, Render, Role,
+    Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, div, px, rgb, rgba, size,
 };
 
 use super::field::Field;
@@ -16,6 +16,10 @@ pub struct Swatch {
 impl Render for Swatch {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
+            .id("swatch")
+            .role(Role::Button)
+            .aria_label("Swatch")
+            .aria_selected(self.clicked)
             .size_full()
             .bg(rgb(if self.clicked { 0x00_ff00 } else { 0xff_0000 }))
             .on_mouse_down(
