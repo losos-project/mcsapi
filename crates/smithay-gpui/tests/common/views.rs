@@ -3,7 +3,7 @@
 use gpui::prelude::*;
 use gpui::{
     App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, MouseButton, Point, Render, Role,
-    Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, div, px, rgb, rgba, size,
 };
 
 use super::field::Field;
@@ -102,6 +102,26 @@ fn options() -> WindowOptions {
 
 pub fn open_swatch(cx: &mut App) {
     cx.open_window(options(), |_, cx| cx.new(|_| Swatch { clicked: false }))
+        .expect("a window opens");
+}
+
+/// Nothing, but for half-transparent red from the middle down.
+pub struct Tinted;
+
+impl Render for Tinted {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .child(div().mt(px(16.)).size_full().bg(rgba(0xff00_0080)))
+    }
+}
+
+pub fn open_tinted(cx: &mut App) {
+    let options = WindowOptions {
+        window_background: WindowBackgroundAppearance::Transparent,
+        ..options()
+    };
+    cx.open_window(options, |_, cx| cx.new(|_| Tinted))
         .expect("a window opens");
 }
 

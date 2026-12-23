@@ -28,6 +28,7 @@ mod hints;
 mod inject;
 mod input;
 mod input_method;
+mod keyboard;
 mod layer_shell;
 mod lock;
 mod output_config;
@@ -55,8 +56,8 @@ use smithay::{
         input::{
             AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, GestureBeginEvent as _,
             GestureEndEvent as _, GesturePinchUpdateEvent as _, GestureSwipeUpdateEvent as _,
-            InputBackend, InputEvent, KeyState, KeyboardKeyEvent, PointerAxisEvent,
-            PointerButtonEvent, TouchEvent, TouchSlot,
+            InputBackend, InputEvent, KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
+            TouchEvent, TouchSlot,
         },
         renderer::{
             Bind, Color32F, Frame, Offscreen, Renderer, Texture,
@@ -279,9 +280,8 @@ pub(crate) struct Host<S: Shell> {
     skydive_active: bool,
     /// Interactive hit-test rectangles for the Skydive overlay.
     skydive_hit_regions: HitRegions,
-    /// Whether the physical pointer is currently inside an interactive
-    /// Skydive overlay region.
-    skydive_pointer_inside: bool,
+    /// What the person's pointer and keyboard do in the Skydive overlay.
+    skydive_pill: skydive::Pill,
     /// Secondary visible cursor driven by synthetic input.
     agent_cursor: AgentCursorState,
     /// Physical-only double-Escape and toggle hotkey detector.
@@ -693,7 +693,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         },
         skydive_active: false,
         skydive_hit_regions: HitRegions::default(),
-        skydive_pointer_inside: false,
+        skydive_pill: skydive::Pill::default(),
         agent_cursor: AgentCursorState::default(),
         kill_switch: KillSwitch::new(skydive_hotkey),
         wants_pictures: false,
@@ -1363,27 +1363,8 @@ impl<S: Shell> Host<S> {
         self.seat_activity();
         match event {
             InputEvent::Keyboard { event } => {
-                let serial = SERIAL_COUNTER.next_serial();
                 let time = Event::time_msec(&event);
-                let pressed = event.state() == KeyState::Pressed;
-                let keycode: u32 = event.key_code().into();
-                let Some(keyboard) = self.seat.get_keyboard() else {
-                    return;
-                };
-                keyboard.input::<(), _>(
-                    self,
-                    event.key_code(),
-                    event.state(),
-                    serial,
-                    time,
-                    |host, modifiers, handle| {
-                        host.filter_key(modifiers, &handle, pressed, keycode, Some(time))
-                    },
-                );
-                // Typing into a window is waiting on it, as a click is.
-                if pressed {
-                    self.ping(self.keyboard_focus);
-                }
+                self.key_event(event.key_code(), event.state(), time, Some(time));
             }
             // Nested, motion only comes as positions; the step between two
             // is the relative motion games and constraints work with.
@@ -1591,17 +1572,20 @@ impl<S: Shell> Host<S> {
         let fingers = matches!(source, AxisSource::Finger | AxisSource::Continuous);
         // libinput ends finger scrolling with an empty event.
         let stop = fingers && h == 0.0 && v == 0.0;
-        if !self.pointer_on_layer_at_press() && self.chrome_wants_pointer() {
+        if self.chrome_scrolls() {
             self.chrome_events
                 .push(Happened::Scrolled(Vec2::new(-h as f32, -v as f32)));
             return;
         }
         let mut frame = AxisFrame::new(time).source(source);
-        if h != 0.0 {
-            frame = frame.value(Axis::Horizontal, h);
-        }
-        if v != 0.0 {
-            frame = frame.value(Axis::Vertical, v);
+        for (axis, units) in [(Axis::Horizontal, h), (Axis::Vertical, v)] {
+            if units != 0.0 {
+                frame = frame.value(axis, units);
+            }
+            // A wheel also turns in steps of 120, the part GPUI goes by.
+            if units != 0.0 && source == AxisSource::Wheel {
+                frame = frame.v120(axis, (units * 120.0 / 15.0).round() as i32);
+            }
         }
         if stop {
             frame = frame.stop(Axis::Horizontal).stop(Axis::Vertical);
@@ -1610,6 +1594,11 @@ impl<S: Shell> Host<S> {
             pointer.axis(self, frame);
             pointer.frame(self);
         }
+    }
+
+    /// Whether scrolling now moves the chrome and not a client.
+    fn chrome_scrolls(&mut self) -> bool {
+        !self.pointer_on_layer_at_press() && self.chrome_wants_pointer()
     }
 
     /// Routes a touchpad gesture: the shell may take it at its begin;
