@@ -68,7 +68,7 @@ fn text_frame(input: Input, window: &Window, cx: &App) -> gpui::Div {
         .rounded(t.radius)
         .child(input.input.clone());
     frame = match input.width {
-        Some(width) => frame.w(px(width)),
+        Some(width) => frame.w(px(width)).max_w_full(),
         None => frame.w_full(),
     };
     if disabled {
