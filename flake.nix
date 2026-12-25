@@ -156,8 +156,6 @@
             inherit pkgs craneLib commonArgs;
             deps = deps.gpui;
           };
-
-          formatter = import ./nix/formatter.nix { inherit pkgs; };
         };
 
       all = forAllSystems perSystem;
@@ -166,6 +164,5 @@
       packages = lib.mapAttrs (_: s: s.packages) all;
       checks = lib.mapAttrs (_: s: s.checks) all;
       devShells = lib.mapAttrs (_: s: s.devShells) all;
-      formatter = lib.mapAttrs (_: s: s.formatter) all;
     };
 }
