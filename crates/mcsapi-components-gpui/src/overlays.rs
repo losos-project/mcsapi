@@ -384,7 +384,7 @@ impl NativeDialog {
         on_action: impl Fn(&usize, &mut Window, &mut App) + 'static,
     ) -> Div {
         let on_action: Handler<usize> = Rc::new(on_action);
-        let mut row = div().flex().justify_end().gap(px(8.0));
+        let mut row = div().flex().flex_wrap().justify_end().gap(px(8.0));
         for (index, action) in actions.iter().enumerate() {
             let variant = match action.role {
                 ActionRole::Default => ButtonVariant::Default,
@@ -443,8 +443,8 @@ impl NativeDialog {
     }
 
     /// The root element for a dialog window's view: `content` on the
-    /// theme's background with [`NativeDialog::PADDING`] around it, resizing
-    /// the window to the content's height, and calling `on_escape` when
+    /// theme's background with [`NativeDialog::PADDING`] around it, resizing the
+    /// window to the content's height or the screen's, and calling `on_escape` when
     /// Escape is pressed. `focus` is the view's; the frame takes it on the
     /// first frame, because a window with nothing focused gets no keys.
     pub fn frame(
@@ -461,8 +461,8 @@ impl NativeDialog {
         let width = window.viewport_size().width;
         let measured = div().relative().flex().flex_col().child(content).child(
             canvas(
-                move |bounds, window, _| {
-                    let wanted = bounds.size.height + px(2.0 * Self::PADDING);
+                move |bounds, window, cx| {
+                    let wanted = Self::fitting(bounds.size.height, window, cx);
                     if (window.viewport_size().height - wanted).abs() > px(1.0) {
                         window.resize(gpui::size(width, wanted));
                     }
