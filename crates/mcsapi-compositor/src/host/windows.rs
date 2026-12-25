@@ -26,7 +26,7 @@ impl<S: Shell + 'static> Host<S> {
             return;
         };
         if let Some(role) = self.role_of(surface).filter(|r| *r != Role::App) {
-            self.layers.push(Layer { window, role });
+            self.panels.layers.push(Layer { window, role });
             self.sync();
             if !toplevel.is_initial_configure_sent() {
                 toplevel.send_configure();

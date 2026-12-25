@@ -127,7 +127,7 @@ impl<S: Shell + 'static> Host<S> {
     /// Whether a pen at the pointer is over a client surface rather than
     /// the chrome or a shell press in progress.
     fn pen_targets_client(&self) -> bool {
-        self.route.is_none()
+        self.routing.route.is_none()
             && (self.pointer_on_layer()
                 || (!self.chrome_wants_pointer() && self.content_under().is_some()))
     }

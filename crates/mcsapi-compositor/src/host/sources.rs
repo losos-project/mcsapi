@@ -51,7 +51,7 @@ pub(super) fn read_requests<S: Shell + 'static>(
             // they say they changed, or in the placements and passes the
             // frame is built from; what else they change marks the frame
             // `dirty` where it is handled (a session lock, display power).
-            host.requested = true;
+            host.redraw.requested = true;
             // SAFETY: the display outlives the event loop's sources.
             unsafe { display.get_mut().dispatch_clients(host)? };
             Ok(PostAction::Continue)
@@ -70,7 +70,7 @@ pub(super) fn watch_screen_readers<S: Shell + 'static>(
     let bridge = mcsapi_a11y::atspi::Bridge::new(sender);
     handle.insert_source(requests, |event, _, host| {
         if let channel::Event::Msg(request) = event {
-            host.dirty = true;
+            host.redraw.dirty = true;
             host.atspi_request(request);
             host.run_commands();
         }
@@ -86,7 +86,7 @@ pub(super) fn run_jobs<S: Shell + 'static>(
     handle.insert_source(jobs, |event, _, host| {
         if let channel::Event::Msg(job) = event {
             let job: Job<S> = job;
-            host.dirty = true;
+            host.redraw.dirty = true;
             job(&mut host.shell);
             host.run_commands();
         }

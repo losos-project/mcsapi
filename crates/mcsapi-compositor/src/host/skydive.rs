@@ -3,11 +3,13 @@
 
 mod paint;
 mod pill;
+mod session;
 mod takeover;
 
 use std::time::Instant;
 
 pub(super) use pill::Pill;
+pub(super) use session::Session;
 pub(super) use takeover::Takeover;
 
 use super::Host;
@@ -25,29 +27,29 @@ use smithay_gpui::{Button, Input};
 impl<S: Shell> Host<S> {
     /// Activates the topmost Skydive overlay and secondary agent cursor.
     pub(super) fn start_skydive(&mut self) {
-        if self.skydive_active {
+        if self.skydive.active {
             return;
         }
-        self.skydive_active = true;
-        self.skydive_takeover = Takeover::starting(self.human_pos());
-        self.agent_cursor.activate(self.human_pos(), None);
-        self.dirty = true;
+        self.skydive.active = true;
+        self.skydive.takeover = Takeover::starting(self.human_pos());
+        self.skydive.cursor.activate(self.human_pos(), None);
+        self.redraw.dirty = true;
         self.shell.skydive_started();
     }
 
     /// Immediately halts an active Skydive session, drops pending synthetic
     /// input, clears overlay hit regions, and notifies the shell.
     pub(super) fn stop_skydive(&mut self, reason: StopReason) {
-        self.skydive_active = false;
+        self.skydive.active = false;
         self.skydive_types(false);
-        self.skydive_pill.left();
-        self.skydive_takeover = Takeover::default();
-        self.skydive_hit_regions.clear();
-        self.agent_cursor.deactivate();
-        self.kill_switch.reset();
+        self.skydive.pill.left();
+        self.skydive.takeover = Takeover::default();
+        self.skydive.hit_regions.clear();
+        self.skydive.cursor.deactivate();
+        self.skydive.kill_switch.reset();
         self.drop_agent_input();
         self.set_synthetic(false);
-        self.dirty = true;
+        self.redraw.dirty = true;
         self.shell.skydive_stopped(reason);
     }
 
@@ -61,7 +63,7 @@ impl<S: Shell> Host<S> {
             label,
         } = command
         {
-            self.agent_cursor = AgentCursorState {
+            self.skydive.cursor = AgentCursorState {
                 pos: Pos2::new(x as f32, y as f32),
                 clicking,
                 label,
@@ -72,13 +74,16 @@ impl<S: Shell> Host<S> {
 
     /// Where the person's own pointer is, whatever the agent does.
     fn human_pos(&self) -> Pos2 {
-        Pos2::new(self.human_pointer.x as f32, self.human_pointer.y as f32)
+        Pos2::new(
+            self.routing.human_pointer.x as f32,
+            self.routing.human_pointer.y as f32,
+        )
     }
 
     /// Where the person's cursor is drawn: `pointer`, except while Skydive
     /// moves that and draws a cursor of its own.
     pub(super) fn shown_cursor_pos(&self, pointer: Pos2) -> Pos2 {
-        if self.skydive_active {
+        if self.skydive.active {
             self.human_pos()
         } else {
             pointer
@@ -88,7 +93,7 @@ impl<S: Shell> Host<S> {
     /// Whether the overlay hears of the person's pointer. While the session
     /// is locked nobody sees it, and the pointer is the locker's.
     fn skydive_has_pointer(&self) -> bool {
-        self.skydive_active && !self.synthetic && !self.lock.locked
+        self.skydive.active && !self.routing.synthetic && !self.lock.locked
     }
 
     /// The session was locked: the overlay lets go of the pointer and the
@@ -96,17 +101,17 @@ impl<S: Shell> Host<S> {
     pub(super) fn skydive_hidden(&mut self) {
         self.skydive_types(false);
         #[cfg(feature = "gpui")]
-        if self.skydive_pill.hovered {
+        if self.skydive.pill.hovered {
             self.send_to_skydive(Input::Left);
         }
         #[cfg(feature = "gpui")]
-        if self.skydive_pill.pressed {
+        if self.skydive.pill.pressed {
             self.send_to_skydive(Input::Button {
                 button: Button::Left,
                 pressed: false,
             });
         }
-        self.skydive_pill.left();
+        self.skydive.pill.left();
     }
 
     /// Hands motion over the overlay's controls to it; `true` if it took it.
@@ -114,19 +119,19 @@ impl<S: Shell> Host<S> {
         if !self.skydive_has_pointer() {
             return false;
         }
-        let on_it = self.skydive_hit_regions.contains(pos);
+        let on_it = self.skydive.hit_regions.contains(pos);
         // A drag that began on it stays its own.
-        let inside = on_it || self.skydive_pill.pressed;
+        let inside = on_it || self.skydive.pill.pressed;
         if !inside {
             self.person_moved(pos);
         }
         #[cfg(feature = "gpui")]
         if inside {
             self.send_to_skydive(Input::Motion { x: pos.x, y: pos.y });
-        } else if self.skydive_pill.hovered {
+        } else if self.skydive.pill.hovered {
             self.send_to_skydive(Input::Left);
         }
-        self.skydive_pill.hovered = inside;
+        self.skydive.pill.hovered = inside;
         inside
     }
 
@@ -135,15 +140,15 @@ impl<S: Shell> Host<S> {
         if !self.skydive_has_pointer() {
             return false;
         }
-        let on_it = self.skydive_hit_regions.contains(self.canvas_pos());
+        let on_it = self.skydive.hit_regions.contains(self.canvas_pos());
         if pressed {
             self.skydive_types(on_it);
         }
-        if !on_it && !self.skydive_pill.pressed {
+        if !on_it && !self.skydive.pill.pressed {
             self.person_acts();
             return false;
         }
-        self.skydive_pill.pressed = pressed;
+        self.skydive.pill.pressed = pressed;
         #[cfg(feature = "gpui")]
         if let Some(button) = match button {
             BTN_LEFT => Some(Button::Left),
@@ -163,12 +168,12 @@ impl<S: Shell> Host<S> {
     /// shortcut inhibitors and clients, so a runaway agent can neither block
     /// nor spoof it.
     pub(super) fn skydive_takes_key(&mut self, key: &KeyInput, keycode: u32) -> bool {
-        let action = self.kill_switch.on_key(
+        let action = self.skydive.kill_switch.on_key(
             key.sym,
             key.mods,
             key.pressed,
-            self.synthetic,
-            self.skydive_active,
+            self.routing.synthetic,
+            self.skydive.active,
             Instant::now(),
         );
         match action {
@@ -187,7 +192,7 @@ impl<S: Shell> Host<S> {
             }
         }
         if key.pressed {
-            self.consumed_keys.insert(keycode);
+            self.routing.consumed_keys.insert(keycode);
         }
         true
     }

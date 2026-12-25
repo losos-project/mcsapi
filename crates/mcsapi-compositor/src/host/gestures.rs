@@ -23,7 +23,7 @@ impl<S: Shell + 'static> Host<S> {
     /// stays there until it ends.
     pub(super) fn gesture(&mut self, event: GestureEvent, time: u32) {
         if event.is_begin() {
-            self.gesture = Some(if self.lock.locked {
+            self.routing.gesture = Some(if self.lock.locked {
                 GestureRoute::Client
             } else if self.shell.gesture(&event) {
                 GestureRoute::Shell
@@ -33,11 +33,11 @@ impl<S: Shell + 'static> Host<S> {
                 GestureRoute::Client
             });
         }
-        let Some(route) = self.gesture else {
+        let Some(route) = self.routing.gesture else {
             return;
         };
         if event.is_end() {
-            self.gesture = None;
+            self.routing.gesture = None;
         }
         match route {
             GestureRoute::Shell => {

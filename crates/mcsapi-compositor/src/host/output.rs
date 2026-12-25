@@ -63,7 +63,7 @@ impl<S: Shell + 'static> Host<S> {
         // A resize, or the window shown again after being covered; input
         // says itself whether it changes the scene (see `input`).
         if !matches!(event, WinitEvent::Input(_)) {
-            self.dirty = true;
+            self.redraw.dirty = true;
         }
         match event {
             WinitEvent::Resized { size, .. } => self.resize_output(size),
@@ -71,10 +71,10 @@ impl<S: Shell + 'static> Host<S> {
             WinitEvent::CloseRequested => self.signal.stop(),
             #[cfg(feature = "atspi")]
             WinitEvent::Focus(focused) => {
-                if let Some(atspi) = &mut self.atspi
+                if let Some(atspi) = &mut self.access.atspi
                     && !atspi.focused(focused)
                 {
-                    self.atspi = None;
+                    self.access.atspi = None;
                 }
             }
             #[cfg(not(feature = "atspi"))]

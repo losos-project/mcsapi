@@ -28,7 +28,7 @@ pub(super) fn watch<S: Shell + 'static>(
         DrmEvent::Error(e) => tracing::error!(error = %e, "DRM error"),
     })?;
     handle.insert_source(sources.session, |event, _, host| {
-        host.dirty = true;
+        host.redraw.dirty = true;
         if let Backend::Kms(k) = &mut host.backend {
             match event {
                 SessionEvent::PauseSession => k.pause(),
@@ -56,7 +56,7 @@ impl<S: Shell + 'static> Host<S> {
     /// display was plugged in or out: its size and refresh rate.
     #[cfg(feature = "kms")]
     fn follow_displays(&mut self) {
-        self.dirty = true;
+        self.redraw.dirty = true;
         let Backend::Kms(k) = &self.backend else {
             return;
         };

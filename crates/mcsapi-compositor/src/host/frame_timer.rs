@@ -111,7 +111,7 @@ impl<S: Shell> Host<S> {
             .clamp(Duration::from_millis(4), Duration::from_secs(1))
     }
 
-    /// Whether this tick builds a frame (see [`Host::dirty`]), and if so
+    /// Whether this tick builds a frame (see `Redraw::dirty`), and if so
     /// whether it must draw the scene again whatever the frame holds: a
     /// client, the shell or the agent changed something the passes do not
     /// show.
@@ -122,12 +122,14 @@ impl<S: Shell> Host<S> {
         // A request due before the tick after this one is drawn now; that
         // tick would come later than it asked for.
         let by = Instant::now() + self.frame_interval() / 2;
-        let asked = self.repaint.take_due(by);
+        let asked = self.redraw.canvases.take_due(by);
         // The agent's queue moves one command per frame, and its reads wait
         // for the frames that show what came before them.
-        let agent = !self.agent_queue.is_empty() || self.settle > 0 || !self.captures.is_empty();
-        let forced = self.dirty || shell || agent;
-        (forced || asked || self.moved || self.requested).then_some(forced)
+        let agent = !self.agent.queue.is_empty()
+            || self.agent.settle > 0
+            || !self.agent.captures.is_empty();
+        let forced = self.redraw.dirty || shell || agent;
+        (forced || asked || self.redraw.moved || self.redraw.requested).then_some(forced)
     }
 }
 

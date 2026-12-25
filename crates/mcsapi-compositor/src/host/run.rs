@@ -121,7 +121,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let mut host = Host::new(setup, &dh, &handle, event_loop.get_signal())?;
     #[cfg(feature = "atspi")]
     {
-        host.atspi = Some(sources::watch_screen_readers(&handle)?);
+        host.access.atspi = Some(sources::watch_screen_readers(&handle)?);
     }
     let size = host.backend.size();
     host.shell.set_output((size.w, size.h));
@@ -151,7 +151,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     for child in host
         .children
         .iter_mut()
-        .chain(host.runtime.iter_mut().map(|r| &mut r.child))
+        .chain(host.panels.runtime.iter_mut().map(|r| &mut r.child))
     {
         let _ = child.kill();
         let _ = child.wait();
