@@ -1,6 +1,6 @@
 //! What an [`Error`] says: its causes, help, code and full report.
 
-use std::fmt;
+use std::fmt::{self, Write as _};
 
 use super::{DocLink, Error};
 
@@ -53,7 +53,7 @@ impl Error {
         let _ =
             miette::NarratableReportHandler::new().render_report(&mut text, self.report.as_ref());
         if let Some(doc) = &self.doc {
-            text.push_str(&format!("Documentation: {doc}\n"));
+            let _ = writeln!(text, "Documentation: {doc}");
         }
         text
     }

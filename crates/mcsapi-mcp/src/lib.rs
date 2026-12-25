@@ -89,7 +89,9 @@ fn within_limit(what: &str, len: usize) -> Result<(), String> {
 
 /// Builds a fresh desktop, replays `request.operations`, and returns its state.
 ///
-/// Errors name the failing operation's zero-based index.
+/// # Errors
+/// When there are too many items, an ID is invalid, or an operation (named by
+/// its zero-based index) or the arrangement fails.
 pub fn simulate(request: &SimulateRequest) -> Result<Snapshot, String> {
     within_limit("workspaces", request.workspaces.len())?;
     within_limit("operations", request.operations.len())?;
@@ -129,6 +131,9 @@ pub fn simulate(request: &SimulateRequest) -> Result<Snapshot, String> {
 }
 
 /// Computes placements for windows already in tiling order.
+///
+/// # Errors
+/// When there are too many windows, an ID is zero, or they do not fit the bounds.
 pub fn arrange(request: &ArrangeRequest) -> Result<ArrangeResult, String> {
     within_limit("windows", request.windows.len())?;
     let windows = request

@@ -1,5 +1,6 @@
 //! Finding a section of the documentation and opening it.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use super::DocLink;
@@ -88,6 +89,9 @@ impl Docs {
 
     /// Opens `link` in the default browser with `xdg-open`, without waiting
     /// for it. `Ok(false)` when there is no documentation to open.
+    ///
+    /// # Errors
+    /// When `xdg-open` cannot be started.
     pub fn open(&self, link: &DocLink) -> std::io::Result<bool> {
         let Some(url) = self.url(link) else {
             return Ok(false);
@@ -113,7 +117,10 @@ fn file_url(path: &Path) -> String {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
                 url.push(char::from(*byte));
             }
-            _ => url.push_str(&format!("%{byte:02X}")),
+            _ => {
+                // Writing into a String cannot fail.
+                let _ = write!(url, "%{byte:02X}");
+            }
         }
     }
     url

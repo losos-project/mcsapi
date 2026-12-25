@@ -10,9 +10,15 @@ use super::{DocLink, Error, Result};
 /// a documentation section.
 pub trait Context<T> {
     /// Puts `message` in front of the error, keeping it as the cause.
+    ///
+    /// # Errors
+    /// When `self` is one.
     fn context(self, message: impl fmt::Display + fmt::Debug + Send + Sync + 'static) -> Result<T>;
 
     /// Points the error at `doc`.
+    ///
+    /// # Errors
+    /// When `self` is one.
     fn doc(self, doc: DocLink) -> Result<T>;
 }
 

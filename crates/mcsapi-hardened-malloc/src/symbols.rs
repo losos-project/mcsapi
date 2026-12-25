@@ -19,12 +19,13 @@ pub enum Binding {
     Absent,
 }
 
+/// glibc's `Dl_info`: which loaded object an address is in, and which symbol.
 #[repr(C)]
 struct DlInfo {
-    dli_fname: *const c_char,
-    dli_fbase: *mut c_void,
-    dli_sname: *const c_char,
-    dli_saddr: *mut c_void,
+    file: *const c_char,
+    base: *mut c_void,
+    symbol: *const c_char,
+    address: *mut c_void,
 }
 
 unsafe extern "C" {
@@ -40,10 +41,10 @@ const RTLD_DEFAULT: *mut c_void = ptr::null_mut();
 
 fn object_of(symbol: &core::ffi::CStr) -> *mut c_void {
     let mut info = DlInfo {
-        dli_fname: ptr::null(),
-        dli_fbase: ptr::null_mut(),
-        dli_sname: ptr::null(),
-        dli_saddr: ptr::null_mut(),
+        file: ptr::null(),
+        base: ptr::null_mut(),
+        symbol: ptr::null(),
+        address: ptr::null_mut(),
     };
     unsafe {
         let addr = dlsym(RTLD_DEFAULT, symbol.as_ptr());
@@ -51,7 +52,7 @@ fn object_of(symbol: &core::ffi::CStr) -> *mut c_void {
             return ptr::null_mut();
         }
     }
-    info.dli_fbase
+    info.base
 }
 
 /// Checks where `malloc` and the rest bind in this process.
