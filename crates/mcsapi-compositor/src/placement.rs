@@ -21,6 +21,10 @@ pub struct Placement {
     /// Drawn somewhere else, or faded, while the shell animates it; `None`
     /// draws it at `frame`.
     pub motion: Option<Motion>,
+    /// Whether the client may keep the session awake through this window
+    /// (`zwp_idle_inhibit_v1`), as a video does. A shell says no for a
+    /// client that must not hold off the screen lock.
+    pub keeps_awake: bool,
 }
 
 impl Placement {
@@ -34,7 +38,15 @@ impl Placement {
             tiled: Edges::ALL,
             maximized: false,
             motion: None,
+            keeps_awake: true,
         }
+    }
+
+    /// Whether the shell refuses to stay awake for `window`.
+    pub(crate) fn may_sleep(placements: &[Self], window: Option<WindowId>) -> bool {
+        placements
+            .iter()
+            .any(|p| Some(p.window) == window && !p.keeps_awake)
     }
 }
 
@@ -98,4 +110,25 @@ impl Edges {
         top: true,
         bottom: true,
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_refused_window_lets_the_session_sleep() {
+        let frame = Geometry::new((0, 0).into(), (10, 10).into());
+        let [video, guest] = [1, 2].map(|id| WindowId::new(id).unwrap());
+        let placements = [
+            Placement::undecorated(video, frame, true),
+            Placement {
+                keeps_awake: false,
+                ..Placement::undecorated(guest, frame, false)
+            },
+        ];
+        assert!(!Placement::may_sleep(&placements, Some(video)));
+        assert!(Placement::may_sleep(&placements, Some(guest)));
+        assert!(!Placement::may_sleep(&placements, None));
+    }
 }

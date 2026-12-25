@@ -89,7 +89,7 @@ impl<S: Shell + 'static> Host<S> {
                 keyboard.set_focus(self, surface, SERIAL_COUNTER.next_serial());
             }
         }
-        self.update_idle_inhibit();
+        self.update_idle_inhibit(&placements);
         self.update_foreign();
         self.update_workspaces();
         self.update_capture_sessions();
