@@ -5,10 +5,12 @@
 use std::time::Duration;
 
 use smithay::{
+    backend::renderer::utils::import_surface_tree,
     desktop::Window,
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
     utils::IsAlive,
 };
+use tracing::debug;
 
 use super::Host;
 use crate::Shell;
@@ -52,9 +54,14 @@ impl<S: Shell + 'static> Host<S> {
             return;
         };
         waiting.window.on_commit();
-        let size = waiting.window.geometry().size;
+        let (process, size) = (waiting.process, waiting.window.geometry().size);
+        // Now, rather than in the frame that shows it: a large one takes
+        // several milliseconds to copy.
+        if let Err(e) = import_surface_tree(self.backend.renderer(), root) {
+            debug!("a waiting window's picture is copied when it is shown: {e}");
+        }
         if size.w > 0 && size.h > 0 {
-            self.shell.waiting_drew(waiting.process);
+            self.shell.waiting_drew(process);
         }
     }
 
@@ -73,6 +80,10 @@ impl<S: Shell + 'static> Host<S> {
             self.manage(&surface, window);
             self.size_committed(&surface);
         }
+        // Up to a frame sooner than the next tick.
+        self.loop_handle.insert_idle(|host| {
+            host.render();
+        });
     }
 
     /// A waiting window is gone, whoever ended it.
