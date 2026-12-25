@@ -122,6 +122,7 @@ mod text;
 mod textures;
 mod timing;
 mod toplevel;
+mod waiting;
 mod windows;
 mod workspaces;
 mod xdg_shell;
@@ -193,10 +194,8 @@ pub(crate) struct Host<S: Shell> {
     /// The offscreen frame, when [`Backend::offscreen`].
     scene: Option<GlesTexture>,
     /// What `scene` was drawn from, while it holds everything but the
-    /// cursor (see [`Fingerprint`]). A frame built from the same placements
-    /// and from passes that differ only in some meshes, with no client or
-    /// shell change since, draws only where they differ and copies only
-    /// that to the screen, with the cursor where it is now: moving the
+    /// cursor (see [`Fingerprint`]). A frame that differs from it only in
+    /// some meshes draws and copies only those and the cursor: moving the
     /// pointer over a client costs the copy of two cursor-sized areas, and a
     /// highlight or a typed letter the box around it.
     fingerprint: Option<Fingerprint>,
@@ -245,6 +244,7 @@ pub(crate) struct Host<S: Shell> {
     windows: HashMap<WindowId, Window>,
     /// Toplevels that have not committed yet.
     unmanaged: Vec<Window>,
+    waiting: Vec<waiting::Waiting>,
     keyboard_focus: Option<WindowId>,
 
     /// What the shell shows over all windows.
