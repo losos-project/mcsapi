@@ -44,7 +44,6 @@ impl<S: Shell> Host<S> {
         in_scene: bool,
         partial: Option<Option<Rectangle<i32, Physical>>>,
     ) -> Result<(FrameCaptures, Scene)> {
-        let placements = &painted.placements;
         let scale = Scale::from(1.0);
         let screen_px = [size.w as u32, size.h as u32];
         let full = Rectangle::from_size(size);
@@ -62,7 +61,7 @@ impl<S: Shell> Host<S> {
             .collect();
         let gl = self.gl()?;
         self.update_painter(&gl)?;
-        let elements = self.gather_elements(placements);
+        let elements = self.gather_elements(&painted.placements);
 
         // What the surfaces changed since the scene was last drawn. Kept up
         // on every frame, and used on one that may redraw only part of it.
@@ -95,14 +94,7 @@ impl<S: Shell> Host<S> {
             (Backend::Kms(_), _) => unreachable!("the bare seat always draws offscreen"),
         };
 
-        // The background is drawn only where no opaque window covers it.
-        // Under two tiled windows the wallpaper was filled in full every
-        // frame and almost none of it seen; on a GPU at its lowest clock it
-        // was the costliest layer of the frame.
-        let covered = elements.covered(placements, scale);
-        if !covered.is_empty() {
-            painted.background.keep(&full.subtract_rects(covered));
-        }
+        elements.hide_covered(&mut painted, full);
 
         let mut frame = renderer.render(&mut framebuffer, size, Transform::Flipped180)?;
         let mut stage = Stage {
@@ -120,7 +112,12 @@ impl<S: Shell> Host<S> {
         frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
         stage.lap("clear");
         stage.below_windows(&mut frame, &mut painted.background, &elements)?;
-        stage.windows(&mut frame, placements, painted.decorations, &elements)?;
+        stage.windows(
+            &mut frame,
+            &painted.placements,
+            painted.decorations,
+            &elements,
+        )?;
         // The windows as they are now, before the chrome's blur and panels
         // cover them.
         if self.wants_pictures {
@@ -174,7 +171,8 @@ impl<S: Shell> Host<S> {
             self.lock.drawn();
         }
         drop(framebuffer);
-        let drew_alone = self.draw_windows_alone(&gl, placements, &elements.windows, &alone);
+        let drew_alone =
+            self.draw_windows_alone(&gl, &painted.placements, &elements.windows, &alone);
         // The GPU may still be reading the client buffers; they stay held
         // until the frame is on screen (see `Kms::in_flight`). Before the
         // copy to the screen, so a frame that then fails to reach it does
