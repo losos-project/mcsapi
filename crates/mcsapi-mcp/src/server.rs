@@ -1,11 +1,17 @@
 //! The tools over MCP and stateless Streamable HTTP.
 
-use std::sync::Arc;
+use std::{future::ready, sync::Arc};
 
 use rmcp::{
-    ServerHandler,
-    handler::server::{router::tool::ToolRouter, wrapper::Json, wrapper::Parameters},
-    model::{Implementation, ServerCapabilities, ServerConfig},
+    ErrorData, RoleServer, ServerHandler,
+    handler::server::{
+        common::reject_cursor, router::tool::ToolRouter, wrapper::Json, wrapper::Parameters,
+    },
+    model::{
+        CacheScope, Implementation, ListToolsResult, PaginatedRequestParams, ProtocolVersion,
+        ResultType, ServerCapabilities, ServerConfig,
+    },
+    service::RequestContext,
     tool, tool_handler, tool_router,
     transport::streamable_http_server::{
         StreamableHttpServerConfig, StreamableHttpService, session::never::NeverSessionManager,
@@ -76,6 +82,25 @@ impl ServerHandler for McsapiServer {
                  are stateless: each call builds a new desktop, so pass all operations \
                  every time. IDs are nonzero integers. Geometry is in logical pixels.",
             )
+    }
+
+    // What `tool_handler` would write, without an `async` that waits for nothing.
+    fn list_tools(
+        &self,
+        request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListToolsResult, ErrorData>> {
+        let cached = context
+            .protocol_version()
+            .is_some_and(|version| version >= ProtocolVersion::V_2026_07_28);
+        ready(reject_cursor(request.as_ref()).map(|()| ListToolsResult {
+            result_type: Some(ResultType::COMPLETE),
+            tools: self.tool_router.list_all(),
+            meta: None,
+            next_cursor: None,
+            ttl_ms: cached.then_some(0),
+            cache_scope: cached.then_some(CacheScope::Public),
+        }))
     }
 }
 

@@ -121,7 +121,7 @@ impl Runtime {
     }
 
     /// Registered apps, ordered by identifier.
-    #[must_use]
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn apps(&self) -> impl ExactSizeIterator<Item = &Manifest> {
         self.apps.values()
     }
@@ -152,7 +152,7 @@ impl Runtime {
     }
 
     /// Running instances with their apps, ordered by launch.
-    #[must_use]
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn instances(&self) -> impl ExactSizeIterator<Item = (InstanceId, &AppId)> {
         self.instances
             .iter()

@@ -49,7 +49,7 @@ impl Desktop {
     }
 
     /// Iterates over workspaces in ID order without allocating.
-    #[must_use]
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn workspaces(&self) -> impl ExactSizeIterator<Item = &Workspace> + DoubleEndedIterator {
         self.workspaces.values()
     }
