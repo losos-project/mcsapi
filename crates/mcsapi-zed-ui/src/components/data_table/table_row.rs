@@ -4,12 +4,9 @@
 //! It is especially useful for CSV or tabular data where rectangular invariants must be maintained, but the number of columns is only known at runtime.
 //! By using `TableRow`, we gain stronger guarantees and safer APIs compared to a bare `Vec<T>`, without requiring const generics.
 
-use std::{
-    any::type_name,
-    ops::{
-        Index, IndexMut, Range, RangeFrom, RangeFull, RangeInclusive, RangeTo, RangeToInclusive,
-    },
-};
+mod index;
+
+use std::any::type_name;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TableRow<T>(Vec<T>);
@@ -135,78 +132,9 @@ impl<T> TableRow<T> {
 pub trait IntoTableRow<T> {
     fn into_table_row(self, expected_length: usize) -> TableRow<T>;
 }
+
 impl<T> IntoTableRow<T> for Vec<T> {
     fn into_table_row(self, expected_length: usize) -> TableRow<T> {
         TableRow::from_vec(self, expected_length)
-    }
-}
-
-// Index implementations for convenient access
-impl<T> Index<usize> for TableRow<T> {
-    type Output = T;
-
-    fn index(&self, index: usize) -> &Self::Output {
-        &self.0[index]
-    }
-}
-
-impl<T> IndexMut<usize> for TableRow<T> {
-    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
-        &mut self.0[index]
-    }
-}
-
-// Range indexing implementations for slice operations
-impl<T> Index<Range<usize>> for TableRow<T> {
-    type Output = [T];
-
-    fn index(&self, index: Range<usize>) -> &Self::Output {
-        <Vec<T> as Index<Range<usize>>>::index(&self.0, index)
-    }
-}
-
-impl<T> Index<RangeFrom<usize>> for TableRow<T> {
-    type Output = [T];
-
-    fn index(&self, index: RangeFrom<usize>) -> &Self::Output {
-        <Vec<T> as Index<RangeFrom<usize>>>::index(&self.0, index)
-    }
-}
-
-impl<T> Index<RangeTo<usize>> for TableRow<T> {
-    type Output = [T];
-
-    fn index(&self, index: RangeTo<usize>) -> &Self::Output {
-        <Vec<T> as Index<RangeTo<usize>>>::index(&self.0, index)
-    }
-}
-
-impl<T> Index<RangeToInclusive<usize>> for TableRow<T> {
-    type Output = [T];
-
-    fn index(&self, index: RangeToInclusive<usize>) -> &Self::Output {
-        <Vec<T> as Index<RangeToInclusive<usize>>>::index(&self.0, index)
-    }
-}
-
-impl<T> Index<RangeFull> for TableRow<T> {
-    type Output = [T];
-
-    fn index(&self, index: RangeFull) -> &Self::Output {
-        <Vec<T> as Index<RangeFull>>::index(&self.0, index)
-    }
-}
-
-impl<T> Index<RangeInclusive<usize>> for TableRow<T> {
-    type Output = [T];
-
-    fn index(&self, index: RangeInclusive<usize>) -> &Self::Output {
-        <Vec<T> as Index<RangeInclusive<usize>>>::index(&self.0, index)
-    }
-}
-
-impl<T> IndexMut<RangeInclusive<usize>> for TableRow<T> {
-    fn index_mut(&mut self, index: RangeInclusive<usize>) -> &mut Self::Output {
-        <Vec<T> as IndexMut<RangeInclusive<usize>>>::index_mut(&mut self.0, index)
     }
 }
