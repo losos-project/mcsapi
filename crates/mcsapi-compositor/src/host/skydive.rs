@@ -85,9 +85,33 @@ impl<S: Shell> Host<S> {
         }
     }
 
+    /// Whether the overlay hears of the person's pointer. While the session
+    /// is locked nobody sees it, and the pointer is the locker's.
+    fn skydive_has_pointer(&self) -> bool {
+        self.skydive_active && !self.synthetic && !self.lock.locked
+    }
+
+    /// The session was locked: the overlay lets go of the pointer and the
+    /// keyboard, also in the middle of a drag, whose end it will not hear of.
+    pub(super) fn skydive_hidden(&mut self) {
+        self.skydive_types(false);
+        #[cfg(feature = "gpui")]
+        if self.skydive_pill.hovered {
+            self.send_to_skydive(Input::Left);
+        }
+        #[cfg(feature = "gpui")]
+        if self.skydive_pill.pressed {
+            self.send_to_skydive(Input::Button {
+                button: Button::Left,
+                pressed: false,
+            });
+        }
+        self.skydive_pill.left();
+    }
+
     /// Hands motion over the overlay's controls to it; `true` if it took it.
     pub(super) fn skydive_takes_motion(&mut self, pos: Pos2) -> bool {
-        if !self.skydive_active || self.synthetic {
+        if !self.skydive_has_pointer() {
             return false;
         }
         let on_it = self.skydive_hit_regions.contains(pos);
@@ -108,7 +132,7 @@ impl<S: Shell> Host<S> {
 
     /// Hands a click on the overlay's controls to it; `true` if it took it.
     pub(super) fn skydive_takes_button(&mut self, button: u32, pressed: bool) -> bool {
-        if !self.skydive_active || self.synthetic {
+        if !self.skydive_has_pointer() {
             return false;
         }
         let on_it = self.skydive_hit_regions.contains(self.canvas_pos());
