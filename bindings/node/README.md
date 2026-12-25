@@ -18,7 +18,6 @@ Requires Rust 1.95+, Node.js 22.18+, and `libxkbcommon-dev` on Debian/Ubuntu.
 npm install
 npm run build      # release addon: mcsapi.<platform>.node, index.js, index.d.ts
 npm test           # node:test suite, written in TypeScript
-npm run typecheck
 npm run example    # headless engine driven by scripted events
 ```
 
