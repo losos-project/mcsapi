@@ -41,6 +41,7 @@ impl Default for LabelLike {
 impl LabelLike {
     /// Creates a new, fully custom label.
     /// Prefer using [`Label`] or [`HighlightedLabel`] where possible.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             base: div(),
@@ -63,7 +64,7 @@ impl LabelLike {
 
 impl ParentElement for LabelLike {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
@@ -85,7 +86,7 @@ impl RenderOnce for LabelLike {
             .when(self.line_height_style == LineHeightStyle::UiLabel, |this| {
                 this.line_height(relative(1.))
             })
-            .when(self.italic, |this| this.italic())
+            .when(self.italic, gpui::Styled::italic)
             .when(self.underline, |mut this| {
                 this.text_style().underline = Some(UnderlineStyle {
                     thickness: px(1.),
@@ -94,8 +95,8 @@ impl RenderOnce for LabelLike {
                 });
                 this
             })
-            .when(self.strikethrough, |this| this.line_through())
-            .when(self.single_line, |this| this.whitespace_nowrap())
+            .when(self.strikethrough, gpui::Styled::line_through)
+            .when(self.single_line, gpui::Styled::whitespace_nowrap)
             .when(self.truncate, |this| {
                 this.min_w_0()
                     .overflow_x_hidden()

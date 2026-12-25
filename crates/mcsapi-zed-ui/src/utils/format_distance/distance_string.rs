@@ -58,7 +58,7 @@ pub(super) fn distance_string(
     } else if distance < 90 {
         "1 minute".to_string()
     } else if distance < 2_700 {
-        format!("{} minutes", minutes)
+        format!("{minutes} minutes")
     } else if distance < 5_400 {
         if hide_prefix {
             "1 hour"
@@ -68,14 +68,14 @@ pub(super) fn distance_string(
         .to_string()
     } else if distance < 86_400 {
         if hide_prefix {
-            format!("{} hours", hours)
+            format!("{hours} hours")
         } else {
-            format!("about {} hours", hours)
+            format!("about {hours} hours")
         }
     } else if distance < 172_800 {
         "1 day".to_string()
     } else if distance < 2_592_000 {
-        format!("{} days", days)
+        format!("{days} days")
     } else if distance < 5_184_000 {
         if hide_prefix {
             "1 month"
@@ -91,7 +91,7 @@ pub(super) fn distance_string(
         }
         .to_string()
     } else if distance < 31_540_000 {
-        format!("{} months", months)
+        format!("{months} months")
     } else if distance < 39_425_000 {
         if hide_prefix {
             "1 year"
@@ -114,15 +114,15 @@ pub(super) fn distance_string(
 
         if remaining_months < 3 {
             if hide_prefix {
-                format!("{} years", years)
+                format!("{years} years")
             } else {
-                format!("about {} years", years)
+                format!("about {years} years")
             }
         } else if remaining_months < 9 {
             if hide_prefix {
-                format!("{} years", years)
+                format!("{years} years")
             } else {
-                format!("over {} years", years)
+                format!("over {years} years")
             }
         } else if hide_prefix {
             format!("{} years", years + 1)
@@ -132,7 +132,7 @@ pub(super) fn distance_string(
     };
 
     if add_suffix {
-        format!("{}{}", string, suffix)
+        format!("{string}{suffix}")
     } else {
         string
     }

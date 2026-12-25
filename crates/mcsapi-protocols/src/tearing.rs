@@ -1,6 +1,6 @@
 //! `wp_tearing_control_v1`: a surface's wish to tear rather than wait.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use crate::ProtocolHost;
 use smithay::{
@@ -91,7 +91,7 @@ impl<D: TearingHandler> Dispatch<WpTearingControlManagerV1, (), D> for Tearing {
                         .data_map
                         .get::<HasTearingControl>()
                         .expect("inserted above");
-                    let mut flag = flag.0.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut flag = flag.0.lock().unwrap_or_else(PoisonError::into_inner);
                     std::mem::replace(&mut *flag, true)
                 });
                 if taken {
@@ -150,7 +150,7 @@ impl<D: TearingHandler> Dispatch<WpTearingControlV1, Weak<WlSurface>, D> for Tea
         if let Ok(surface) = surface.upgrade() {
             with_states(&surface, |states| {
                 if let Some(flag) = states.data_map.get::<HasTearingControl>() {
-                    *flag.0.lock().unwrap_or_else(|e| e.into_inner()) = false;
+                    *flag.0.lock().unwrap_or_else(PoisonError::into_inner) = false;
                 }
             });
         }

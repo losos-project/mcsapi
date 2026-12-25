@@ -11,6 +11,7 @@ pub struct CountBadge {
 }
 
 impl CountBadge {
+    #[must_use]
     pub fn new(count: usize) -> Self {
         Self { count }
     }

@@ -58,6 +58,7 @@ pub struct Table {
 
 impl Table {
     /// Creates a new table with the specified number of columns.
+    #[must_use]
     pub fn new(cols: usize) -> Self {
         Self {
             cols,
@@ -81,6 +82,7 @@ impl Table {
     /// The provided function will be passed directly to the `uniform_list` element.
     /// Therefore, if this method is called, any calls to [`Table::row`] before or after
     /// this method is called will be ignored.
+    #[must_use]
     pub fn uniform_list(
         mut self,
         id: impl Into<ElementId>,
@@ -109,6 +111,7 @@ impl Table {
     /// - `row_count`: The total number of rows in the table.
     /// - `list_state`: The [`ListState`] used for managing scroll position and virtualization. This must be initialized and managed by the caller, and should be kept in sync with the number of rows.
     /// - `render_row_fn`: A closure that renders a single row, given the row index, a mutable reference to [`Window`], and a mutable reference to [`App`]. It should return an array of [`AnyElement`]s, one for each column.
+    #[must_use]
     pub fn variable_row_height_list(
         mut self,
         row_count: usize,
@@ -123,6 +126,7 @@ impl Table {
         self
     }
 
+    #[must_use]
     pub fn header(mut self, headers: UncheckedTableRow<impl IntoElement>) -> Self {
         self.headers = Some(
             headers
@@ -132,6 +136,7 @@ impl Table {
         self
     }
 
+    #[must_use]
     pub fn row(mut self, items: UncheckedTableRow<impl IntoElement>) -> Self {
         if let Some(rows) = self.rows.rows_mut() {
             rows.push(
@@ -144,6 +149,7 @@ impl Table {
     }
 
     /// Provide a callback that is invoked when the table is rendered without any rows
+    #[must_use]
     pub fn empty_table_callback(
         mut self,
         callback: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,

@@ -29,6 +29,7 @@ pub struct Placement {
 
 impl Placement {
     /// A tiled placement without decorations: content fills the frame.
+    #[must_use]
     pub fn undecorated(window: WindowId, frame: Geometry, focused: bool) -> Self {
         Self {
             window,
@@ -43,6 +44,7 @@ impl Placement {
     }
 
     /// Whether the shell refuses to stay awake for `window`.
+    #[must_use]
     pub fn may_sleep(placements: &[Self], window: Option<WindowId>) -> bool {
         placements
             .iter()
@@ -65,6 +67,7 @@ pub struct Motion {
 
 impl Motion {
     /// Where a point of `frame` is drawn.
+    #[must_use]
     pub fn map(&self, frame: Geometry, (x, y): (f32, f32)) -> (f32, f32) {
         let (sx, sy) = self.stretch(frame);
         (
@@ -74,6 +77,7 @@ impl Motion {
     }
 
     /// How much `frame` is stretched across, and down.
+    #[must_use]
     pub fn stretch(&self, frame: Geometry) -> (f32, f32) {
         (
             self.shown.size.w as f32 / frame.size.w.max(1) as f32,

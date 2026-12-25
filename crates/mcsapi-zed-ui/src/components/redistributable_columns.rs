@@ -36,10 +36,12 @@ pub enum TableResizeBehavior {
 }
 
 impl TableResizeBehavior {
+    #[must_use]
     pub fn is_resizable(&self) -> bool {
         *self != TableResizeBehavior::None
     }
 
+    #[must_use]
     pub fn min_size(&self) -> Option<f32> {
         match self {
             TableResizeBehavior::None => None,
@@ -77,18 +79,22 @@ impl RedistributableColumnsState {
         }
     }
 
+    #[must_use]
     pub fn cols(&self) -> usize {
         self.committed_widths.cols()
     }
 
+    #[must_use]
     pub fn initial_widths(&self) -> &TableRow<DefiniteLength> {
         &self.initial_widths
     }
 
+    #[must_use]
     pub fn preview_widths(&self) -> &TableRow<DefiniteLength> {
         &self.preview_widths
     }
 
+    #[must_use]
     pub fn resize_behavior(&self) -> &TableRow<TableResizeBehavior> {
         &self.resize_behavior
     }
@@ -97,6 +103,7 @@ impl RedistributableColumnsState {
         self.preview_widths.map_cloned(Length::Definite)
     }
 
+    #[must_use]
     pub fn preview_fractions(&self, rem_size: Pixels) -> TableRow<f32> {
         if self.cached_container_width > px(0.) {
             self.preview_widths
@@ -109,6 +116,7 @@ impl RedistributableColumnsState {
         }
     }
 
+    #[must_use]
     pub fn preview_column_width(&self, column_index: usize, window: &Window) -> Option<Pixels> {
         let width = self.preview_widths().as_slice().get(column_index)?;
         match width {
@@ -123,6 +131,7 @@ impl RedistributableColumnsState {
         }
     }
 
+    #[must_use]
     pub fn cached_container_width(&self) -> Pixels {
         self.cached_container_width
     }

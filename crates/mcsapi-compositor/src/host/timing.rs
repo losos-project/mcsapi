@@ -15,7 +15,7 @@
 //! so a hidden window's FIFO swapchain keeps going at the refresh rate, and
 //! commit timers due by the next refresh fire.
 
-use std::time::Duration;
+use std::{sync::PoisonError, time::Duration};
 
 use smithay::{
     delegate_commit_timing, delegate_fifo, delegate_presentation,
@@ -117,11 +117,11 @@ impl<S: Shell + 'static> Host<S> {
                     .current()
                     .barrier
                     .take();
-                let mut signalled = fifo.inspect(|b| b.signal()).is_some();
+                let mut signalled = fifo.inspect(|barrier| barrier.signal()).is_some();
                 if let Some(timers) = states.data_map.get::<CommitTimerBarrierStateUserData>() {
                     signalled |= timers
                         .lock()
-                        .unwrap_or_else(|e| e.into_inner())
+                        .unwrap_or_else(PoisonError::into_inner)
                         .signal_until(next);
                 }
                 if signalled

@@ -114,16 +114,19 @@ impl<T: ButtonBuilder, const COLS: usize> ToggleButtonGroup<T, COLS, 2> {
 }
 
 impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> ToggleButtonGroup<T, COLS, ROWS> {
+    #[must_use]
     pub fn style(mut self, style: ToggleButtonGroupStyle) -> Self {
         self.style = style;
         self
     }
 
+    #[must_use]
     pub fn size(mut self, size: ToggleButtonGroupSize) -> Self {
         self.size = size;
         self
     }
 
+    #[must_use]
     pub fn selected_index(mut self, index: usize) -> Self {
         self.selected_index = index;
         self
@@ -131,11 +134,13 @@ impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> ToggleButtonGroup<T
 
     /// Makes the button group size itself to fit the content of the buttons,
     /// rather than filling the full width of its parent.
+    #[must_use]
     pub fn auto_width(mut self) -> Self {
         self.auto_width = true;
         self
     }
 
+    #[must_use]
     pub fn label_size(mut self, label_size: LabelSize) -> Self {
         self.label_size = label_size;
         self
@@ -144,6 +149,7 @@ impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> ToggleButtonGroup<T
     /// Sets the tab index for the toggle button group.
     /// The tab index is set to the initial value provided, then the
     /// value is incremented by the number of buttons in the group.
+    #[must_use]
     pub fn tab_index(mut self, tab_index: &mut isize) -> Self {
         self.tab_index = Some(*tab_index);
         *tab_index += (COLS * ROWS) as isize;

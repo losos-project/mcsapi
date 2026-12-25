@@ -54,6 +54,7 @@ fn on_a_bus(path: &std::path::Path) -> bool {
 impl Kms {
     /// The device captures of the screen are drawn into dma-bufs on, as a
     /// `dev_t`; none in software, whose captures go into shared memory.
+    #[must_use]
     pub fn capture_device(&self) -> Option<u64> {
         (self.rendering == Rendering::Gpu).then(|| self.node.dev_id())
     }
@@ -91,6 +92,7 @@ impl Kms {
     /// cannot wait for its acquire point, so explicit sync is not offered.
     /// It needs kernel 6.6 or newer and a driver with timeline syncobjs;
     /// virtio-gpu and the software drivers may lack them.
+    #[must_use]
     pub fn syncobj_device(&self) -> Option<DrmDeviceFd> {
         let fd = self.drm.device_fd();
         supports_syncobj_eventfd(fd).then(|| fd.clone())

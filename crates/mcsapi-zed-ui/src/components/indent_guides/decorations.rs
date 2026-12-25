@@ -10,7 +10,9 @@ use std::ops::Range;
 mod uniform_list {
     use gpui::UniformListDecoration;
 
-    use super::*;
+    use super::{
+        AnyElement, App, Bounds, IndentGuides, Pixels, Point, Range, Window, compute_indent_guides,
+    };
 
     impl UniformListDecoration for IndentGuides {
         fn compute(
@@ -48,7 +50,10 @@ mod uniform_list {
 mod sticky_items {
     use crate::StickyItemsDecoration;
 
-    use super::*;
+    use super::{
+        AnyElement, App, Bounds, IndentGuides, Pixels, Point, SmallVec, Window,
+        compute_indent_guides,
+    };
 
     impl StickyItemsDecoration for IndentGuides {
         fn compute(

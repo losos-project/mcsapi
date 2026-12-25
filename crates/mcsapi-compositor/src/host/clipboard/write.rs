@@ -46,7 +46,7 @@ pub(super) fn write_selection(fd: OwnedFd, text: &[u8], timeout: Duration) -> io
             revents: 0,
         };
         // SAFETY: descriptor points to one initialized pollfd and the fd remains owned.
-        let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
+        let ready = unsafe { libc::poll(&raw mut descriptor, 1, timeout_ms) };
         if ready == -1 {
             let error = io::Error::last_os_error();
             if error.kind() == io::ErrorKind::Interrupted {

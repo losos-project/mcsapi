@@ -48,6 +48,7 @@ impl Category {
     ];
 
     /// Display name.
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Self::Actions => "Actions",
@@ -77,6 +78,7 @@ pub struct Specimen {
 
 impl Specimen {
     /// Whether its name, category or an API item contains `query`.
+    #[must_use]
     pub fn matches(&self, query: &str) -> bool {
         let query = query.trim().to_lowercase();
         query.is_empty()
@@ -97,6 +99,7 @@ pub fn specimens() -> impl Iterator<Item = &'static Specimen> {
 }
 
 /// The specimen called `name`, ignoring case.
+#[must_use]
 pub fn find(name: &str) -> Option<&'static Specimen> {
     specimens().find(|specimen| specimen.name.eq_ignore_ascii_case(name))
 }
@@ -113,6 +116,7 @@ pub struct Preset {
 
 impl Preset {
     /// The default theme in the preset's colors.
+    #[must_use]
     pub fn theme(&self) -> Theme {
         let theme = Theme::dark();
         Theme {

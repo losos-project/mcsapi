@@ -48,7 +48,7 @@ impl ContextMenu {
             | ContextMenuItem::CustomEntry { handler, .. },
         ) = self.items.get(ix)
         {
-            (handler)(context, window, cx)
+            (handler)(context, window, cx);
         }
 
         if self.main_menu.is_some() && !self.keep_open_on_confirm {
@@ -103,12 +103,12 @@ impl ContextMenu {
         })) = self.items.get(ix)
         {
             if let Some(secondary) = secondary_handler {
-                (secondary)(context, window, cx)
+                (secondary)(context, window, cx);
             } else {
-                (handler)(context, window, cx)
+                (handler)(context, window, cx);
             }
         } else if let Some(ContextMenuItem::CustomEntry { handler, .. }) = self.items.get(ix) {
-            (handler)(context, window, cx)
+            (handler)(context, window, cx);
         }
 
         if self.main_menu.is_some() && !self.keep_open_on_confirm {

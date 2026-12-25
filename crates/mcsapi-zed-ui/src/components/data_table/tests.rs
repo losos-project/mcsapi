@@ -31,17 +31,16 @@ fn parse_resize_behavior(
         } else if col.starts_with('*') {
             resize_behavior.push(TableResizeBehavior::MinSize(col.len() as f32 / total_size));
         } else {
-            panic!("invalid test input: unrecognized resize behavior: {}", col);
+            panic!("invalid test input: unrecognized resize behavior: {col}");
         }
     }
 
-    if resize_behavior.len() != expected_cols {
-        panic!(
-            "invalid test input: expected {} columns, got {}",
-            expected_cols,
-            resize_behavior.len()
-        );
-    }
+    assert!(
+        resize_behavior.len() == expected_cols,
+        "invalid test input: expected {} columns, got {}",
+        expected_cols,
+        resize_behavior.len()
+    );
     resize_behavior
 }
 

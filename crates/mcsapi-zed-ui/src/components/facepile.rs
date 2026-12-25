@@ -35,11 +35,13 @@ pub struct Facepile {
 
 impl Facepile {
     /// Creates a new empty facepile.
+    #[must_use]
     pub fn empty() -> Self {
         Self::new(SmallVec::new())
     }
 
     /// Creates a new facepile with the given faces.
+    #[must_use]
     pub fn new(faces: SmallVec<[AnyElement; 2]>) -> Self {
         Self { base: div(), faces }
     }
@@ -75,7 +77,7 @@ impl RenderOnce for Facepile {
                     .into_iter()
                     .enumerate()
                     .rev()
-                    .map(|(ix, player)| div().when(ix > 0, |div| div.ml_neg_1()).child(player)),
+                    .map(|(ix, player)| div().when(ix > 0, gpui::Styled::ml_neg_1).child(player)),
             )
     }
 }

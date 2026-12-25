@@ -46,11 +46,13 @@ impl Desktop {
     }
 
     /// Iterates over workspaces in ID order without allocating.
+    #[must_use]
     pub fn workspaces(&self) -> impl ExactSizeIterator<Item = &Workspace> + DoubleEndedIterator {
         self.workspaces.values()
     }
 
     /// Returns the active workspace.
+    #[must_use]
     pub fn active(&self) -> &Workspace {
         &self.workspaces[&self.active]
     }

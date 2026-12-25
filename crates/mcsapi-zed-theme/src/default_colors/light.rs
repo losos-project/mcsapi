@@ -13,6 +13,7 @@ impl ThemeColors {
     /// Returns the default colors for light themes.
     ///
     /// Themes that do not specify all colors are refined off of these defaults.
+    #[must_use]
     pub fn light() -> Self {
         let system = SystemColors::default();
 

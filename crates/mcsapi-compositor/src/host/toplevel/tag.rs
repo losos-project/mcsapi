@@ -1,5 +1,7 @@
 //! `xdg_toplevel_tag_manager_v1`: a window's stable tag and description.
 
+use std::sync::{Mutex, PoisonError};
+
 use mcsapi::WindowId;
 use smithay::{
     delegate_xdg_toplevel_tag,
@@ -39,14 +41,14 @@ impl<S: Shell + 'static> Host<S> {
 /// Smithay's `XdgToplevelTagSurfaceData`, which 0.7 fills with the
 /// description in place of the tag.
 #[derive(Default)]
-struct Tags(std::sync::Mutex<(Option<String>, Option<String>)>);
+struct Tags(Mutex<(Option<String>, Option<String>)>);
 
 pub(super) fn tag_of(surface: &WlSurface) -> (Option<String>, Option<String>) {
     with_states(surface, |states| {
         states
             .data_map
             .get::<Tags>()
-            .map(|t| t.0.lock().unwrap_or_else(|e| e.into_inner()).clone())
+            .map(|t| t.0.lock().unwrap_or_else(PoisonError::into_inner).clone())
             .unwrap_or_default()
     })
 }
@@ -54,7 +56,7 @@ pub(super) fn tag_of(surface: &WlSurface) -> (Option<String>, Option<String>) {
 fn set_tags(toplevel: &ToplevelSurface, f: impl FnOnce(&mut (Option<String>, Option<String>))) {
     with_states(toplevel.wl_surface(), |states| {
         let tags = states.data_map.get_or_insert_threadsafe(Tags::default);
-        f(&mut tags.0.lock().unwrap_or_else(|e| e.into_inner()));
+        f(&mut tags.0.lock().unwrap_or_else(PoisonError::into_inner));
     });
 }
 

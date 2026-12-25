@@ -30,7 +30,7 @@ impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> RenderOnce
                     let entry_index = row_index * COLS + col_index;
 
                     ButtonLike::new((group_name.clone(), entry_index))
-                        .when(!self.auto_width, |this| this.full_width())
+                        .when(!self.auto_width, FixedWidth::full_width)
                         .rounding(Some(
                             ToggleButtonPosition {
                                 leftmost: col_index == 0,
@@ -114,7 +114,7 @@ impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> RenderOnce
             .children(entries.enumerate().map(|(row_index, row)| {
                 let last_row = row_index == ROWS - 1;
                 h_flex()
-                    .when(!is_outlined_or_filled, |this| this.gap_px())
+                    .when(!is_outlined_or_filled, gpui::Styled::gap_px)
                     .when(is_outlined_or_filled && !last_row, |this| {
                         this.border_b_1().border_color(border_color)
                     })

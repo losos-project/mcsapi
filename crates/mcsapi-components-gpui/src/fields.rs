@@ -153,6 +153,6 @@ impl Textarea {
 impl RenderOnce for Textarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let wide = self.wide.then(|| Self::around(&self.field, window, cx));
-        text_frame(self.field, window, cx).when_some(wide, |frame, wide| frame.min_w(wide))
+        text_frame(self.field, window, cx).when_some(wide, gpui::Styled::min_w)
     }
 }

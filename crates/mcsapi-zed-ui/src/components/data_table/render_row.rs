@@ -38,7 +38,7 @@ pub fn render_table_row(
         .flex_row()
         .id(("table_row", row_index))
         .size_full()
-        .when_some(bg, |row, bg| row.bg(bg))
+        .when_some(bg, gpui::Styled::bg)
         .when(table_context.show_row_hover, |row| {
             row.hover(|s| s.bg(cx.theme().colors().element_hover.opacity(0.6)))
         });
@@ -113,7 +113,7 @@ pub fn render_table_row(
     } else {
         row = row.child(
             render_section(Box::new(cell_iter))
-                .when(!is_absolute_width_table, |this| this.size_full()),
+                .when(!is_absolute_width_table, gpui::Styled::size_full),
         );
     }
 

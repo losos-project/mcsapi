@@ -22,6 +22,7 @@ pub struct AvatarAudioStatusIndicator {
 
 impl AvatarAudioStatusIndicator {
     /// Creates a new `AvatarAudioStatusIndicator`
+    #[must_use]
     pub fn new(audio_status: AudioStatus) -> Self {
         Self {
             audio_status,
@@ -30,6 +31,7 @@ impl AvatarAudioStatusIndicator {
     }
 
     /// Sets the tooltip for the indicator.
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Box::new(tooltip));
         self

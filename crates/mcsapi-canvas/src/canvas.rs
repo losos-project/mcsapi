@@ -130,6 +130,7 @@ impl Canvas {
 
     /// What the pointer does to `rect` in the layer `order`. It also keeps
     /// the pointer from what is under it.
+    #[must_use]
     pub fn sense(&self, id: Id, order: Order, rect: Rect) -> Touch {
         self.state().senses.sense(id, order, rect)
     }

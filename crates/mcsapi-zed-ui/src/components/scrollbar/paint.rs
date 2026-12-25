@@ -47,8 +47,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
 
             let blend_color = track_config
                 .as_ref()
-                .map(|(_, colors)| colors.background)
-                .unwrap_or(colors.surface_background);
+                .map_or(colors.surface_background, |(_, colors)| colors.background);
 
             let blending_color = if hovered || reserved_space.needs_scroll_track() {
                 blend_color
@@ -107,8 +106,8 @@ fn paint_track(
         track_color.fade_out(fade);
     }
 
-    let border_edges = has_border
-        .then(|| match axis {
+    let border_edges = if has_border {
+        match axis {
             ScrollbarAxis::Horizontal => Edges {
                 top: BORDER_WIDTH,
                 ..Default::default()
@@ -117,8 +116,10 @@ fn paint_track(
                 left: BORDER_WIDTH,
                 ..Default::default()
             },
-        })
-        .unwrap_or_default();
+        }
+    } else {
+        Default::default()
+    };
 
     let border_color = if has_border {
         cx.theme().colors().border_variant.opacity(0.6)

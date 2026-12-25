@@ -27,14 +27,20 @@ impl RenderOnce for ButtonLike {
             .h_flex()
             .id(self.id.clone())
             .role(self.aria_role.unwrap_or(Role::Button))
-            .when_some(self.aria_label, |this, label| this.aria_label(label))
+            .when_some(
+                self.aria_label,
+                gpui::StatefulInteractiveElement::aria_label,
+            )
             .when_some(self.aria_keyshortcuts, |this, keyshortcuts| {
                 this.aria_keyshortcuts(keyshortcuts)
             })
             .when_some(self.aria_description, |this, description| {
                 this.aria_description(description)
             })
-            .when_some(self.aria_value, |this, value| this.aria_value(value))
+            .when_some(
+                self.aria_value,
+                gpui::StatefulInteractiveElement::aria_value,
+            )
             .when_some(self.aria_expanded, |this, expanded| {
                 this.aria_expanded(expanded)
             })
@@ -60,12 +66,12 @@ impl RenderOnce for ButtonLike {
             .when_some(self.width, |this, width| {
                 this.w(width).justify_center().text_center()
             })
-            .when(is_outlined, |this| this.border_1())
+            .when(is_outlined, gpui::Styled::border_1)
             .when_some(self.rounding, |this, rounding| {
-                this.when(rounding.top_left, |this| this.rounded_tl_sm())
-                    .when(rounding.top_right, |this| this.rounded_tr_sm())
-                    .when(rounding.bottom_right, |this| this.rounded_br_sm())
-                    .when(rounding.bottom_left, |this| this.rounded_bl_sm())
+                this.when(rounding.top_left, gpui::Styled::rounded_tl_sm)
+                    .when(rounding.top_right, gpui::Styled::rounded_tr_sm)
+                    .when(rounding.bottom_right, gpui::Styled::rounded_br_sm)
+                    .when(rounding.bottom_left, gpui::Styled::rounded_bl_sm)
             })
             .gap(DynamicSpacing::Base04.rems(cx))
             .map(|this| match self.size {
@@ -128,7 +134,7 @@ impl RenderOnce for ButtonLike {
                                     click_count: 1,
                                 },
                             });
-                            (on_right_click)(&click_event, window, cx)
+                            (on_right_click)(&click_event, window, cx);
                         },
                     )
                 },
@@ -139,7 +145,7 @@ impl RenderOnce for ButtonLike {
                     this.on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                         .on_click(move |event, window, cx| {
                             cx.stop_propagation();
-                            (on_click)(event, window, cx)
+                            (on_click)(event, window, cx);
                         })
                 },
             )

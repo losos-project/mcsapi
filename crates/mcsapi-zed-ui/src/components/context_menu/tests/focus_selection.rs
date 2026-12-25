@@ -8,7 +8,7 @@ use menu::{SelectNext, SelectPrevious};
 use std::{cell::Cell, rc::Rc};
 
 fn focus_menu(menu: &Entity<ContextMenu>, cx: &mut VisualTestContext) {
-    cx.update(|window, cx| window.blur(cx));
+    cx.update(gpui::Window::blur);
     cx.run_until_parked();
     cx.update(|window, cx| window.focus(&menu.focus_handle(cx), cx));
     cx.run_until_parked();

@@ -60,9 +60,10 @@ pub(super) fn keystroke_text(
     let delimiter = '-';
 
     if modifiers.function {
-        match vim_mode {
-            false => text.push_str("Fn"),
-            true => text.push_str("fn"),
+        if vim_mode {
+            text.push_str("fn");
+        } else {
+            text.push_str("Fn");
         }
 
         text.push(delimiter);
@@ -111,7 +112,7 @@ pub(super) fn keystroke_text(
     }
 
     if vim_mode {
-        text.push_str(key)
+        text.push_str(key);
     } else {
         let key = match key {
             "pageup" => "PageUp",

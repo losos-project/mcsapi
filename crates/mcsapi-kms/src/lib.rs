@@ -177,11 +177,13 @@ pub struct Sources {
 
 impl Kms {
     /// The output's size in pixels.
+    #[must_use]
     pub fn size(&self) -> Size<i32, Physical> {
         self.size
     }
 
     /// The output's refresh rate in millihertz.
+    #[must_use]
     pub fn refresh_mhz(&self) -> u32 {
         self.refresh_mhz
     }
@@ -189,6 +191,7 @@ impl Kms {
     /// Whether a frame may be drawn now: the seat is ours and the output's
     /// surface can take another frame (see the module's note on triple
     /// buffering). The other displays take it if they can.
+    #[must_use]
     pub fn can_draw(&self) -> bool {
         self.active
             && self.powered

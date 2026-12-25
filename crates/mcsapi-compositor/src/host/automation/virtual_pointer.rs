@@ -1,6 +1,6 @@
 //! `zwlr_virtual_pointer_manager_v1`: a pointer a tool moves and clicks.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use smithay::{
     backend::input::{AxisSource, ButtonState},
@@ -80,7 +80,7 @@ impl<S: Shell + 'static> Dispatch<ZwlrVirtualPointerV1, VirtualPointer> for Host
         let source = || {
             data.0
                 .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .unwrap_or_else(PoisonError::into_inner)
                 .unwrap_or(AxisSource::Wheel)
         };
         let delta = |axis: Axis, value: f64| match axis {
@@ -139,7 +139,7 @@ impl<S: Shell + 'static> Dispatch<ZwlrVirtualPointerV1, VirtualPointer> for Host
                     Ok(wl_pointer::AxisSource::WheelTilt) => AxisSource::WheelTilt,
                     _ => AxisSource::Wheel,
                 };
-                *data.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(source);
+                *data.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(source);
             }
             // Ends finger scrolling, which the host reads from an empty
             // scroll.
@@ -148,7 +148,7 @@ impl<S: Shell + 'static> Dispatch<ZwlrVirtualPointerV1, VirtualPointer> for Host
             }
             // Each event above is delivered as it comes, with its own frame.
             Request::Frame => {
-                *data.0.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                *data.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
             }
             Request::Destroy => {}
             _ => {}

@@ -97,18 +97,21 @@ impl Switch {
     }
 
     /// Sets the color of the switch using the specified [`SwitchColor`].
+    #[must_use]
     pub fn color(mut self, color: SwitchColor) -> Self {
         self.color = color;
         self
     }
 
     /// Sets the disabled state of the [`Switch`].
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
     /// Binds a handler to the [`Switch`] that will be called when clicked.
+    #[must_use]
     pub fn on_click(
         mut self,
         handler: impl Fn(&ToggleState, &mut Window, &mut App) + 'static,
@@ -118,11 +121,13 @@ impl Switch {
     }
 
     /// Sets the label of the [`Switch`].
+    #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
     }
 
+    #[must_use]
     pub fn label_position(
         mut self,
         label_position: impl Into<Option<SwitchLabelPosition>>,
@@ -131,27 +136,32 @@ impl Switch {
         self
     }
 
+    #[must_use]
     pub fn label_size(mut self, size: LabelSize) -> Self {
         self.label_size = size;
         self
     }
 
+    #[must_use]
     pub fn label_color(mut self, color: Color) -> Self {
         self.label_color = color;
         self
     }
 
+    #[must_use]
     pub fn full_width(mut self, full_width: bool) -> Self {
         self.full_width = full_width;
         self
     }
 
     /// Display the keybinding that triggers the switch action.
+    #[must_use]
     pub fn key_binding(mut self, key_binding: impl Into<Option<KeyBinding>>) -> Self {
         self.key_binding = key_binding.into();
         self
     }
 
+    #[must_use]
     pub fn tab_index(mut self, tab_index: impl Into<isize>) -> Self {
         self.tab_index = Some(tab_index.into());
         self
@@ -159,6 +169,7 @@ impl Switch {
 
     /// Sets the label announced by assistive technology.
     /// Defaults to the switch's visible label, if any.
+    #[must_use]
     pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
@@ -166,6 +177,7 @@ impl Switch {
 
     /// Sets the supplementary description announced by assistive technology
     /// after the switch's name, role, and state.
+    #[must_use]
     pub fn aria_description(mut self, description: impl Into<SharedString>) -> Self {
         self.aria_description = Some(description.into());
         self

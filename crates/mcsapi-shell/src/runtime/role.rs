@@ -42,6 +42,7 @@ pub enum Role {
 
 impl Role {
     /// The value of `MCSAPI_ROLE` given to the client.
+    #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::App => "app",
@@ -52,6 +53,7 @@ impl Role {
 
     /// Where a window with this role goes on an output of `size`; `None` for
     /// [`Role::App`], which the shell places.
+    #[must_use]
     pub fn geometry(self, size: (i32, i32)) -> Option<Geometry> {
         let (w, h) = size;
         let rect = |x, y, w: i32, h: i32| Geometry::new((x, y).into(), (w.max(1), h.max(1)).into());

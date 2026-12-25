@@ -18,7 +18,7 @@ pub(super) struct UniformListData {
 }
 
 pub(super) struct VariableRowHeightListData {
-    /// Unlike UniformList, this closure renders only single row, allowing each one to have its own height
+    /// Unlike `UniformList`, this closure renders only single row, allowing each one to have its own height
     pub(super) render_row_fn:
         Box<dyn Fn(usize, &mut Window, &mut App) -> UncheckedTableRow<AnyElement>>,
     pub(super) list_state: ListState,

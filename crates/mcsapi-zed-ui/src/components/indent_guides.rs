@@ -54,6 +54,7 @@ pub struct IndentGuides {
     on_click: Option<Rc<dyn Fn(&IndentGuideLayout, &mut Window, &mut App)>>,
 }
 
+#[must_use]
 pub fn indent_guides(indent_size: Pixels, colors: IndentGuideColors) -> IndentGuides {
     IndentGuides {
         colors,
@@ -70,12 +71,14 @@ impl IndentGuides {
     /// up with the icon column of the list's rows. Ignored when a custom render
     /// function is set via [`Self::with_render_fn`], which is responsible for its
     /// own positioning.
+    #[must_use]
     pub fn with_left_offset(mut self, left_offset: Pixels) -> Self {
         self.left_offset = left_offset;
         self
     }
 
     /// Sets the callback that will be called when the user clicks on an indent guide.
+    #[must_use]
     pub fn on_click(
         mut self,
         on_click: impl Fn(&IndentGuideLayout, &mut Window, &mut App) + 'static,
@@ -85,6 +88,7 @@ impl IndentGuides {
     }
 
     /// Sets the function that computes indents for uniform list decoration.
+    #[must_use]
     pub fn with_compute_indents_fn<V: Render>(
         mut self,
         entity: Entity<V>,
@@ -104,6 +108,7 @@ impl IndentGuides {
     }
 
     /// Sets a custom callback that will be called when the indent guides need to be rendered.
+    #[must_use]
     pub fn with_render_fn<V: Render>(
         mut self,
         entity: Entity<V>,

@@ -26,7 +26,7 @@ pub(super) fn accept_clients<S: Shell + 'static>(
 ) -> Result<OsString> {
     let socket = ListeningSocketSource::new_auto()?;
     let socket_name = socket.socket_name().to_os_string();
-    handle.insert_source(socket, |stream, _, host| {
+    handle.insert_source(socket, |stream, (), host| {
         if let Err(e) = host
             .display
             .insert_client(stream, Arc::new(ClientState::default()))
@@ -68,7 +68,7 @@ pub(super) fn watch_screen_readers<S: Shell + 'static>(
 ) -> Result<mcsapi_a11y::atspi::Bridge> {
     let (sender, requests) = channel::channel();
     let bridge = mcsapi_a11y::atspi::Bridge::new(sender);
-    handle.insert_source(requests, |event, _, host| {
+    handle.insert_source(requests, |event, (), host| {
         if let channel::Event::Msg(request) = event {
             host.redraw.dirty = true;
             host.atspi_request(request);
@@ -83,7 +83,7 @@ pub(super) fn run_jobs<S: Shell + 'static>(
     handle: &LoopHandle<'static, Host<S>>,
     jobs: channel::Channel<Job<S>>,
 ) -> Result {
-    handle.insert_source(jobs, |event, _, host| {
+    handle.insert_source(jobs, |event, (), host| {
         if let channel::Event::Msg(job) = event {
             let job: Job<S> = job;
             host.redraw.dirty = true;
@@ -102,7 +102,7 @@ pub(super) fn start_clients<S: Shell + 'static>(
 ) -> Result {
     handle.insert_source(
         Timer::from_duration(Duration::from_millis(300)),
-        move |_, _, host| {
+        move |_, (), host| {
             for client in &runtime {
                 host.spawn_runtime(client.clone());
             }
@@ -119,7 +119,7 @@ pub(super) fn start_clients<S: Shell + 'static>(
 pub(super) fn watch_children<S: Shell + 'static>(handle: &LoopHandle<'static, Host<S>>) -> Result {
     handle.insert_source(
         Timer::from_duration(Duration::from_secs(1)),
-        |_, _, host| {
+        |_, (), host| {
             host.reap_children();
             host.check_responding();
             TimeoutAction::ToDuration(Duration::from_secs(1))

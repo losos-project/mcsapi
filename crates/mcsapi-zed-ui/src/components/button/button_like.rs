@@ -103,11 +103,13 @@ impl ButtonLike {
         Self::new(id).rounding(ButtonLikeRounding::ALL)
     }
 
+    #[must_use]
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.base = self.base.opacity(opacity);
         self
     }
 
+    #[must_use]
     pub fn height(mut self, height: DefiniteLength) -> Self {
         self.height = Some(height);
         self
@@ -118,6 +120,7 @@ impl ButtonLike {
         self
     }
 
+    #[must_use]
     pub fn on_right_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -126,6 +129,7 @@ impl ButtonLike {
         self
     }
 
+    #[must_use]
     pub fn hoverable_tooltip(
         mut self,
         tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static,

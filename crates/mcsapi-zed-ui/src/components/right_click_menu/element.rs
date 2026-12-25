@@ -65,8 +65,8 @@ impl<M: ManagedView> Element for RightClickMenu<M> {
                 (
                     layout_id,
                     RequestLayoutState {
-                        child_element,
                         child_layout_id,
+                        child_element,
                         menu_element,
                     },
                 )
@@ -138,6 +138,6 @@ impl<M: ManagedView> Element for RightClickMenu<M> {
                     window,
                 );
             },
-        )
+        );
     }
 }

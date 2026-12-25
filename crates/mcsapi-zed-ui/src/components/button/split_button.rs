@@ -55,6 +55,7 @@ impl SplitButton {
         }
     }
 
+    #[must_use]
     pub fn style(mut self, style: SplitButtonStyle) -> Self {
         self.style = style;
         self

@@ -52,7 +52,7 @@ impl<S: Shell + 'static> Host<S> {
                     Command::StartSkydive => self.start_skydive(),
                     Command::StopSkydive(reason) => self.stop_skydive(reason),
                     Command::SetSkydiveHotkey(hotkey) => {
-                        self.skydive.kill_switch.set_hotkey(hotkey)
+                        self.skydive.kill_switch.set_hotkey(hotkey);
                     }
                     Command::SetSkydiveHitRegions(geometries) => {
                         self.skydive.hit_regions = HitRegions::from_geometries(&geometries);

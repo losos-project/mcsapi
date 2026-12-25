@@ -13,14 +13,13 @@ pub(super) fn render_key(
     style: KeyBindingStyle,
 ) -> AnyElement {
     let key_icon = icon_for_key(key, platform_style);
-    match key_icon {
-        Some(icon) => KeyIcon::new(icon, color).size(size).into_any_element(),
-        None => {
-            let key = capitalize(key);
-            match style {
-                KeyBindingStyle::Default => Key::new(&key, color).size(size).into_any_element(),
-                KeyBindingStyle::Label => LabelKey::new(&key, color).size(size).into_any_element(),
-            }
+    if let Some(icon) = key_icon {
+        KeyIcon::new(icon, color).size(size).into_any_element()
+    } else {
+        let key = capitalize(key);
+        match style {
+            KeyBindingStyle::Default => Key::new(&key, color).size(size).into_any_element(),
+            KeyBindingStyle::Label => LabelKey::new(&key, color).size(size).into_any_element(),
         }
     }
 }
@@ -89,6 +88,7 @@ impl Key {
         }
     }
 
+    #[must_use]
     pub fn size(mut self, size: impl Into<Option<AbsoluteLength>>) -> Self {
         self.size = size.into();
         self
@@ -148,6 +148,7 @@ impl RenderOnce for KeyIcon {
 }
 
 impl KeyIcon {
+    #[must_use]
     pub fn new(icon: IconName, color: Option<Color>) -> Self {
         Self {
             icon,
@@ -156,6 +157,7 @@ impl KeyIcon {
         }
     }
 
+    #[must_use]
     pub fn size(mut self, size: impl Into<Option<AbsoluteLength>>) -> Self {
         self.size = size.into();
         self

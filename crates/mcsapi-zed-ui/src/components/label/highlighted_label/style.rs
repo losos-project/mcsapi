@@ -13,6 +13,7 @@ impl HighlightedLabel {
         self.base.base.style()
     }
 
+    #[must_use]
     pub fn flex_1(mut self) -> Self {
         self.style().flex_grow = Some(1.);
         self.style().flex_shrink = Some(1.);
@@ -20,22 +21,26 @@ impl HighlightedLabel {
         self
     }
 
+    #[must_use]
     pub fn flex_none(mut self) -> Self {
         self.style().flex_grow = Some(0.);
         self.style().flex_shrink = Some(0.);
         self
     }
 
+    #[must_use]
     pub fn flex_grow(mut self) -> Self {
         self.style().flex_grow = Some(1.);
         self
     }
 
+    #[must_use]
     pub fn flex_shrink(mut self) -> Self {
         self.style().flex_shrink = Some(1.);
         self
     }
 
+    #[must_use]
     pub fn flex_shrink_0(mut self) -> Self {
         self.style().flex_shrink = Some(0.);
         self

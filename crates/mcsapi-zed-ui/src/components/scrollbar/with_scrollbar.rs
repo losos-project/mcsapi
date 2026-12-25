@@ -2,7 +2,7 @@
 
 use gpui::{
     App, AppContext as _, Axis as ScrollbarAxis, Div, Entity, InteractiveElement, ParentElement,
-    Stateful, StatefulInteractiveElement, Styled, Window, prelude::FluentBuilder as _,
+    Stateful, StatefulInteractiveElement, Window, prelude::FluentBuilder as _,
 };
 
 use super::{
@@ -33,7 +33,7 @@ where
         state.0.update(cx, |state, _cx| {
             state.update_colors(track_color, has_border);
             state.reveal_policy = reveal_policy;
-        })
+        });
     });
     state
 }
@@ -157,11 +157,11 @@ where
         state
             .read(cx)
             .space_to_reserve_for(ScrollbarAxis::Horizontal),
-        |this, space| this.pb(space),
+        gpui::Styled::pb,
     )
     .when_some(
         state.read(cx).space_to_reserve_for(ScrollbarAxis::Vertical),
-        |this, space| this.pr(space),
+        gpui::Styled::pr,
     )
     .child(state.clone())
 }

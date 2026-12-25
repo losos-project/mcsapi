@@ -71,6 +71,7 @@ impl Default for Popover {
 }
 
 impl Popover {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             children: SmallVec::new(),
@@ -78,6 +79,7 @@ impl Popover {
         }
     }
 
+    #[must_use]
     pub fn aside(mut self, aside: impl IntoElement) -> Self
     where
         Self: Sized,
@@ -89,6 +91,6 @@ impl Popover {
 
 impl ParentElement for Popover {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }

@@ -13,6 +13,7 @@ use super::{Display, Kms};
 impl Kms {
     /// Entries per channel in the output's gamma ramp; none where its CRTC
     /// has no ramp.
+    #[must_use]
     pub fn gamma_size(&self) -> Option<u32> {
         self.displays
             .first()

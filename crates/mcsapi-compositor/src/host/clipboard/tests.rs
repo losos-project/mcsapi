@@ -50,7 +50,7 @@ fn reads_every_type_whatever_order_they_come_in() {
     );
     writer.join().unwrap();
     let mut names: Vec<_> = read.iter().map(|(m, b)| (m.as_str(), b.len())).collect();
-    names.sort();
+    names.sort_unstable();
     assert_eq!(names, [("a", 1), ("b", 256 << 10)]);
 }
 

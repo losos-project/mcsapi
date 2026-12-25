@@ -6,6 +6,7 @@ use crate::Style;
 ///
 /// Apply it with `app -stylesheet path.qss` or `QApplication::setStyleSheet`.
 /// Qt Quick apps do not read QSS.
+#[must_use]
 pub fn qt_stylesheet(style: &Style) -> String {
     let p = style.palette();
     let g = &style.geometry;

@@ -8,7 +8,7 @@ pub use minimum_contrast::ensure_minimum_contrast;
 
 /// APCA (Accessible Perceptual Contrast Algorithm) constants
 /// Based on APCA 0.0.98G-4g W3 compatible constants
-/// https://github.com/Myndex/apca-w3
+/// <https://github.com/Myndex/apca-w3>
 struct APCAConstants {
     // Main TRC exponent for monitor perception
     main_trc: f32,
@@ -70,7 +70,7 @@ impl Default for APCAConstants {
 /// - Perceptually uniform across the range
 ///
 /// Common APCA Lc thresholds per ARC Bronze Simple Mode:
-/// https://readtech.org/ARC/tests/bronze-simple-mode/
+/// <https://readtech.org/ARC/tests/bronze-simple-mode>/
 /// - Lc 45: Minimum for large fluent text (36px+)
 /// - Lc 60: Minimum for other content text
 /// - Lc 75: Minimum for body text
@@ -78,7 +78,8 @@ impl Default for APCAConstants {
 ///
 /// Most terminal themes use colors with APCA values of 40-70.
 ///
-/// https://github.com/Myndex/apca-w3
+/// <https://github.com/Myndex/apca-w3>
+#[must_use]
 pub fn apca_contrast(text_color: Hsla, background_color: Hsla) -> f32 {
     let constants = APCAConstants::default();
 

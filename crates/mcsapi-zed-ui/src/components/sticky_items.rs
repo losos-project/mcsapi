@@ -53,6 +53,7 @@ where
     T: StickyCandidate + Clone + 'static,
 {
     /// Adds a decoration element to the sticky items.
+    #[must_use]
     pub fn with_decoration(mut self, decoration: impl StickyItemsDecoration + 'static) -> Self {
         self.decorations.push(Box::new(decoration));
         self

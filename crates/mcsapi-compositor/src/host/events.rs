@@ -139,13 +139,13 @@ impl<S: Shell + 'static> Host<S> {
                 Event::time_msec(&event),
             ),
             InputEvent::DeviceAdded { device } => {
-                self.tablet_event::<B>(TabletInput::Added(device))
+                self.tablet_event::<B>(TabletInput::Added(device));
             }
             InputEvent::DeviceRemoved { device } => {
                 self.tablet_event::<B>(TabletInput::Removed(device));
             }
             InputEvent::TabletToolAxis { event } => {
-                self.tablet_event::<B>(TabletInput::Axis(event))
+                self.tablet_event::<B>(TabletInput::Axis(event));
             }
             InputEvent::TabletToolProximity { event } => {
                 self.tablet_event::<B>(TabletInput::Proximity(event));

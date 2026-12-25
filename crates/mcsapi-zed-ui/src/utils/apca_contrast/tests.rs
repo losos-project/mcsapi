@@ -15,7 +15,7 @@ fn hsla_from_hex(hex: u32) -> Hsla {
 
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
-    let l = (max + min) / 2.0;
+    let l = f32::midpoint(max, min);
 
     if max == min {
         // Achromatic
@@ -53,16 +53,14 @@ fn test_apca_contrast() {
     let contrast = apca_contrast(black, white);
     assert!(
         contrast > 100.0,
-        "Black on white should have high positive contrast, got {}",
-        contrast
+        "Black on white should have high positive contrast, got {contrast}"
     );
 
     // Test white text on black background (should be negative)
     let contrast_reversed = apca_contrast(white, black);
     assert!(
         contrast_reversed < -100.0,
-        "White on black should have high negative contrast, got {}",
-        contrast_reversed
+        "White on black should have high negative contrast, got {contrast_reversed}"
     );
 
     // Same color should have zero contrast
@@ -70,8 +68,7 @@ fn test_apca_contrast() {
     let contrast_same = apca_contrast(gray, gray);
     assert!(
         contrast_same.abs() < 1.0,
-        "Same color should have near-zero contrast, got {}",
-        contrast_same
+        "Same color should have near-zero contrast, got {contrast_same}"
     );
 
     // APCA is NOT commutative - polarity matters
@@ -90,16 +87,14 @@ fn test_srgb_to_y() {
     let y_black = srgb_to_y(black, &constants);
     assert!(
         y_black.abs() < 0.001,
-        "Black should have Y near 0, got {}",
-        y_black
+        "Black should have Y near 0, got {y_black}"
     );
 
     let white = hsla(0.0, 0.0, 1.0, 1.0);
     let y_white = srgb_to_y(white, &constants);
     assert!(
         (y_white - 1.0).abs() < 0.001,
-        "White should have Y near 1, got {}",
-        y_white
+        "White should have Y near 1, got {y_white}"
     );
 }
 
@@ -119,8 +114,7 @@ fn test_ensure_minimum_contrast() {
     let initial_contrast = apca_contrast(light_gray, white_bg).abs();
     assert!(
         initial_contrast < 15.0,
-        "Initial contrast should be low, got {}",
-        initial_contrast
+        "Initial contrast should be low, got {initial_contrast}"
     );
 
     // Should be adjusted to black for better contrast (using APCA Lc 45 as minimum)
@@ -136,8 +130,7 @@ fn test_ensure_minimum_contrast() {
     let initial_contrast = apca_contrast(dark_gray, black_bg).abs();
     assert!(
         initial_contrast < 15.0,
-        "Initial contrast should be low, got {}",
-        initial_contrast
+        "Initial contrast should be low, got {initial_contrast}"
     );
 
     // Should be adjusted to white for better contrast
@@ -164,8 +157,7 @@ fn test_one_light_theme_exact_colors() {
     let contrast = apca_contrast(fg, bg);
     assert!(
         contrast.abs() < 1.0,
-        "Same color should have near-zero APCA contrast, got {}",
-        contrast
+        "Same color should have near-zero APCA contrast, got {contrast}"
     );
 
     // With minimum APCA contrast of 15 (very low, but detectable), it should adjust
@@ -174,15 +166,13 @@ fn test_one_light_theme_exact_colors() {
     let new_contrast = apca_contrast(adjusted, bg).abs();
     assert!(
         new_contrast >= 15.0,
-        "Adjusted contrast {} should be >= 15.0",
-        new_contrast
+        "Adjusted contrast {new_contrast} should be >= 15.0"
     );
 
     // The adjusted color should have sufficient contrast
     let new_contrast = apca_contrast(adjusted, bg).abs();
     assert!(
         new_contrast >= 15.0,
-        "Adjusted APCA contrast {} should be >= 15.0",
-        new_contrast
+        "Adjusted APCA contrast {new_contrast} should be >= 15.0"
     );
 }

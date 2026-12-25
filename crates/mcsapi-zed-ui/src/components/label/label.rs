@@ -65,6 +65,7 @@ impl Label {
 
     /// When enabled, text wrapped in backticks (e.g. `` `code` ``) will be
     /// rendered in the buffer (monospace) font.
+    #[must_use]
     pub fn render_code_spans(mut self) -> Self {
         self.render_code_spans = true;
         self
@@ -76,12 +77,14 @@ impl Label {
     }
 
     /// Truncates the label from the start, keeping the end visible.
+    #[must_use]
     pub fn truncate_start(mut self) -> Self {
         self.base = self.base.truncate_start();
         self
     }
 
     /// Truncates overflowing text with an ellipsis (`…`) in the middle if needed.
+    #[must_use]
     pub fn truncate_middle(mut self) -> Self {
         self.base = self.base.truncate_middle();
         self
@@ -89,6 +92,7 @@ impl Label {
 
     /// Wraps the text and truncates it with an ellipsis (`…`) at the end of
     /// the last visible line if it exceeds the given number of lines.
+    #[must_use]
     pub fn line_clamp(mut self, lines: usize) -> Self {
         self.base = self.base.line_clamp(lines);
         self
@@ -97,31 +101,31 @@ impl Label {
 
 impl RenderOnce for Label {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        if self.render_code_spans {
-            if let Some((stripped, code_ranges)) = parse_backtick_spans(&self.label) {
-                let buffer_font_family = theme::theme_settings(cx).buffer_font(cx).family.clone();
-                let background_color = cx.theme().colors().element_background;
+        if self.render_code_spans
+            && let Some((stripped, code_ranges)) = parse_backtick_spans(&self.label)
+        {
+            let buffer_font_family = theme::theme_settings(cx).buffer_font(cx).family.clone();
+            let background_color = cx.theme().colors().element_background;
 
-                let highlights = code_ranges.iter().map(|range| {
-                    (
-                        range.clone(),
-                        HighlightStyle {
-                            background_color: Some(background_color),
-                            ..Default::default()
-                        },
-                    )
-                });
+            let highlights = code_ranges.iter().map(|range| {
+                (
+                    range.clone(),
+                    HighlightStyle {
+                        background_color: Some(background_color),
+                        ..Default::default()
+                    },
+                )
+            });
 
-                let font_overrides = code_ranges
-                    .iter()
-                    .map(|range| (range.clone(), buffer_font_family.clone()));
+            let font_overrides = code_ranges
+                .iter()
+                .map(|range| (range.clone(), buffer_font_family.clone()));
 
-                return self.base.child(
-                    StyledText::new(stripped)
-                        .with_highlights(highlights)
-                        .with_font_family_overrides(font_overrides),
-                );
-            }
+            return self.base.child(
+                StyledText::new(stripped)
+                    .with_highlights(highlights)
+                    .with_font_family_overrides(font_overrides),
+            );
         }
         self.base.child(self.label)
     }

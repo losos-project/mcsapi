@@ -12,6 +12,7 @@ pub(crate) use one_dark::zed_default_dark;
 ///
 /// This is used to construct the default theme fallback values, as well as to
 /// have a theme available at compile time for tests.
+#[must_use]
 pub fn zed_default_themes() -> ThemeFamily {
     ThemeFamily {
         id: "zed-default".to_string(),

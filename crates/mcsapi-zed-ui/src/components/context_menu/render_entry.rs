@@ -33,11 +33,10 @@ impl ContextMenu {
         // the action's binding the same way the visible accelerator (rendered
         // below) is.
         let keyboard_shortcut = action.as_ref().and_then(|action| {
-            let binding = self
-                .action_context
-                .as_ref()
-                .map(|focus| KeyBinding::for_action_in(&**action, focus, cx))
-                .unwrap_or_else(|| KeyBinding::for_action(&**action, cx));
+            let binding = self.action_context.as_ref().map_or_else(
+                || KeyBinding::for_action(&**action, cx),
+                |focus| KeyBinding::for_action_in(&**action, focus, cx),
+            );
             binding.keyboard_shortcut_text(window, cx)
         });
 
@@ -71,7 +70,7 @@ impl ContextMenu {
                 Role::MenuItem
             })
             .when_some(*toggle, |item, (_, checked)| item.aria_checked(checked))
-            .when(is_active_descendant, |item| item.aria_active_descendant())
+            .when(is_active_descendant, ListItem::aria_active_descendant)
             .aria_label(label.clone())
             .when_some(keyboard_shortcut, |item, keyboard_shortcut| {
                 item.aria_keyshortcuts(keyboard_shortcut)
@@ -87,7 +86,7 @@ impl ContextMenu {
                             .color(icon_color)
                             .size(*icon_size),
                     )
-                    .when(!toggled, |contents| contents.invisible());
+                    .when(!toggled, gpui::Styled::invisible);
 
                 match position {
                     IconPosition::Start => list_item.start_slot(contents),
@@ -99,13 +98,12 @@ impl ContextMenu {
                     .w_full()
                     .justify_between()
                     .child(label_element)
-                    .debug_selector(|| format!("MENU_ITEM-{}", label))
+                    .debug_selector(|| format!("MENU_ITEM-{label}"))
                     .children(action.as_ref().map(|action| {
-                        let binding = self
-                            .action_context
-                            .as_ref()
-                            .map(|focus| KeyBinding::for_action_in(&**action, focus, cx))
-                            .unwrap_or_else(|| KeyBinding::for_action(&**action, cx));
+                        let binding = self.action_context.as_ref().map_or_else(
+                            || KeyBinding::for_action(&**action, cx),
+                            |focus| KeyBinding::for_action_in(&**action, focus, cx),
+                        );
 
                         div()
                             .ml_4()

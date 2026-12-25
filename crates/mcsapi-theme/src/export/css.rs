@@ -20,6 +20,7 @@ use crate::Theme;
 /// assert!(css.contains("--primary: #48b3c0;"));
 /// assert!(css.contains("--radius: 8px;"));
 /// ```
+#[must_use]
 pub fn css_variables(theme: &Theme) -> String {
     let t = theme.tokens();
     let f = &theme.fonts;

@@ -16,7 +16,14 @@ pub struct AnnouncementToast {
     dismiss_on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
 }
 
+impl Default for AnnouncementToast {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AnnouncementToast {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             illustration: None,
@@ -31,37 +38,44 @@ impl AnnouncementToast {
         }
     }
 
+    #[must_use]
     pub fn illustration(mut self, illustration: impl IntoElement) -> Self {
         self.illustration = Some(illustration.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn heading(mut self, heading: impl Into<SharedString>) -> Self {
         self.heading = Some(heading.into());
         self
     }
 
+    #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
         self
     }
 
+    #[must_use]
     pub fn bullet_item(mut self, item: impl IntoElement) -> Self {
         self.bullet_items.push(item.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn bullet_items(mut self, items: impl IntoIterator<Item = impl IntoElement>) -> Self {
         self.bullet_items
             .extend(items.into_iter().map(IntoElement::into_any_element));
         self
     }
 
+    #[must_use]
     pub fn primary_action_label(mut self, primary_action_label: impl Into<SharedString>) -> Self {
         self.primary_action_label = primary_action_label.into();
         self
     }
 
+    #[must_use]
     pub fn primary_on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -70,6 +84,7 @@ impl AnnouncementToast {
         self
     }
 
+    #[must_use]
     pub fn secondary_action_label(
         mut self,
         secondary_action_label: impl Into<SharedString>,
@@ -78,6 +93,7 @@ impl AnnouncementToast {
         self
     }
 
+    #[must_use]
     pub fn secondary_on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -86,6 +102,7 @@ impl AnnouncementToast {
         self
     }
 
+    #[must_use]
     pub fn dismiss_on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -106,7 +123,7 @@ impl RenderOnce for AnnouncementToast {
             .relative()
             .w_full()
             .elevation_3(cx)
-            .when_some(illustration, |this, i| this.child(i))
+            .when_some(illustration, gpui::ParentElement::child)
             .child(
                 v_flex()
                     .p_4()

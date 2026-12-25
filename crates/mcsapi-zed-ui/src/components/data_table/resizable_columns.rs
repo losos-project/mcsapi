@@ -34,10 +34,12 @@ impl ResizableColumnsState {
         }
     }
 
+    #[must_use]
     pub fn cols(&self) -> usize {
         self.widths.cols()
     }
 
+    #[must_use]
     pub fn resize_behavior(&self) -> &TableRow<TableResizeBehavior> {
         &self.resize_behavior
     }
@@ -88,6 +90,7 @@ impl ResizableColumnsState {
         self.widths[col_idx] = self.initial_widths[col_idx];
     }
 
+    #[must_use]
     pub fn pinned_width(&self, pinned_cols: usize, rem_size: Pixels) -> Pixels {
         self.widths[..pinned_cols]
             .iter()
@@ -95,6 +98,7 @@ impl ResizableColumnsState {
             .fold(px(0.), |acc, x| acc + x)
     }
 
+    #[must_use]
     pub fn scrollable_width(&self, pinned_cols: usize, rem_size: Pixels) -> Pixels {
         self.widths[pinned_cols..]
             .iter()

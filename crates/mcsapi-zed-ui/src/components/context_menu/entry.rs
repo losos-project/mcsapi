@@ -48,16 +48,19 @@ impl ContextMenuEntry {
         }
     }
 
+    #[must_use]
     pub fn toggleable(mut self, toggle_position: IconPosition, toggled: bool) -> Self {
         self.toggle = Some((toggle_position, toggled));
         self
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: IconName) -> Self {
         self.icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn custom_icon_path(mut self, path: impl Into<SharedString>) -> Self {
         self.custom_icon_path = Some(path.into());
         self.custom_icon_svg = None; // Clear other icon sources if custom path is set
@@ -65,6 +68,7 @@ impl ContextMenuEntry {
         self
     }
 
+    #[must_use]
     pub fn custom_icon_svg(mut self, svg: impl Into<SharedString>) -> Self {
         self.custom_icon_svg = Some(svg.into());
         self.custom_icon_path = None; // Clear other icon sources if custom path is set
@@ -72,46 +76,55 @@ impl ContextMenuEntry {
         self
     }
 
+    #[must_use]
     pub fn icon_position(mut self, position: IconPosition) -> Self {
         self.icon_position = position;
         self
     }
 
+    #[must_use]
     pub fn icon_size(mut self, icon_size: IconSize) -> Self {
         self.icon_size = icon_size;
         self
     }
 
+    #[must_use]
     pub fn icon_color(mut self, icon_color: Color) -> Self {
         self.icon_color = Some(icon_color);
         self
     }
 
+    #[must_use]
     pub fn toggle(mut self, toggle_position: IconPosition, toggled: bool) -> Self {
         self.toggle = Some((toggle_position, toggled));
         self
     }
 
+    #[must_use]
     pub fn action(mut self, action: Box<dyn Action>) -> Self {
         self.action = Some(action);
         self
     }
 
+    #[must_use]
     pub fn handler(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.handler = Rc::new(move |_, window, cx| handler(window, cx));
         self
     }
 
+    #[must_use]
     pub fn secondary_handler(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.secondary_handler = Some(Rc::new(move |_, window, cx| handler(window, cx)));
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
+    #[must_use]
     pub fn documentation_aside(
         mut self,
         side: DocumentationSide,

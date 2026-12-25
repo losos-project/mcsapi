@@ -27,7 +27,7 @@ fn build_resize_dividers(
     let mut accumulated = px(0.);
 
     for col_idx in range {
-        accumulated = accumulated + widths[col_idx].to_pixels(rem_size);
+        accumulated += widths[col_idx].to_pixels(rem_size);
 
         // Add a resize divider after every column, including the last.
         // For the last column the divider is pulled 1px inward so it isn't clipped

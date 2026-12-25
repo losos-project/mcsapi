@@ -79,7 +79,7 @@ impl RenderOnce for Button {
                         .when(self.truncate, |this| this.min_w_0().overflow_hidden())
                         .when(
                             self.key_binding_position == KeybindingPosition::Start,
-                            |this| this.flex_row_reverse(),
+                            gpui::Styled::flex_row_reverse,
                         )
                         .gap(DynamicSpacing::Base06.rems(cx))
                         .justify_between()
@@ -87,8 +87,8 @@ impl RenderOnce for Button {
                             Label::new(label)
                                 .color(label_color)
                                 .size(self.label_size.unwrap_or_default())
-                                .when_some(self.alpha, |this, alpha| this.alpha(alpha))
-                                .when(self.truncate, |this| this.truncate()),
+                                .when_some(self.alpha, LabelCommon::alpha)
+                                .when(self.truncate, LabelCommon::truncate),
                         )
                         .children(self.key_binding),
                 )

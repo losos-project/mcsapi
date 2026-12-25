@@ -129,7 +129,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         .session_started(&host.socket_name.to_string_lossy());
 
     if let Some(events) = opened.window {
-        handle.insert_source(events, |event, _, host| host.winit_event(event))?;
+        handle.insert_source(events, |event, (), host| host.winit_event(event))?;
     }
     #[cfg(feature = "kms")]
     if let Some(seat) = opened.seat {

@@ -49,11 +49,13 @@ impl TreeViewItem {
         }
     }
 
+    #[must_use]
     pub fn group_name(mut self, group_name: impl Into<SharedString>) -> Self {
         self.group_name = Some(group_name.into());
         self
     }
 
+    #[must_use]
     pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -62,11 +64,13 @@ impl TreeViewItem {
         self
     }
 
+    #[must_use]
     pub fn on_hover(mut self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
         self.on_hover = Some(Box::new(handler));
         self
     }
 
+    #[must_use]
     pub fn on_secondary_mouse_down(
         mut self,
         handler: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
@@ -75,26 +79,31 @@ impl TreeViewItem {
         self
     }
 
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Box::new(tooltip));
         self
     }
 
+    #[must_use]
     pub fn tab_index(mut self, tab_index: isize) -> Self {
         self.tab_index = Some(tab_index);
         self
     }
 
+    #[must_use]
     pub fn expanded(mut self, toggle: bool) -> Self {
         self.expanded = toggle;
         self
     }
 
+    #[must_use]
     pub fn default_expanded(mut self, default_expanded: bool) -> Self {
         self.default_expanded = default_expanded;
         self
     }
 
+    #[must_use]
     pub fn on_toggle(
         mut self,
         on_toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -103,16 +112,19 @@ impl TreeViewItem {
         self
     }
 
+    #[must_use]
     pub fn root_item(mut self, root_item: bool) -> Self {
         self.root_item = root_item;
         self
     }
 
+    #[must_use]
     pub fn focused(mut self, focused: bool) -> Self {
         self.focused = focused;
         self
     }
 
+    #[must_use]
     pub fn track_focus(mut self, focus_handle: &gpui::FocusHandle) -> Self {
         self.focus_handle = Some(focus_handle.clone());
         self

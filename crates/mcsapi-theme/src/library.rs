@@ -74,11 +74,13 @@ impl Library {
     }
 
     /// The directories searched, most important first.
+    #[must_use]
     pub fn dirs(&self) -> &[PathBuf] {
         &self.dirs
     }
 
     /// The file a theme ID is read from, if any directory has one.
+    #[must_use]
     pub fn path(&self, id: &str) -> Option<PathBuf> {
         if !valid_id(id) {
             return None;
@@ -91,6 +93,7 @@ impl Library {
 
     /// Every theme ID available: files in the search directories, then the
     /// built-in themes, without duplicates and sorted.
+    #[must_use]
     pub fn ids(&self) -> Vec<String> {
         let mut ids: Vec<String> = Theme::BUILTIN.iter().map(|id| (*id).to_owned()).collect();
         for dir in &self.dirs {

@@ -131,7 +131,7 @@ pub(super) struct Clipboard<S: Shell + 'static> {
 impl<S: Shell + 'static> Clipboard<S> {
     pub(super) fn new(handle: LoopHandle<'static, Host<S>>) -> Self {
         let (done, results): (Sender<Done>, Channel<Done>) = channel::channel();
-        let inserted = handle.insert_source(results, |event, _, host| {
+        let inserted = handle.insert_source(results, |event, (), host| {
             if let channel::Event::Msg(done) = event {
                 host.clipboard_done(done);
             }

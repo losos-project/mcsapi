@@ -9,6 +9,7 @@ use super::TextInput;
 
 impl TextInput {
     /// Sets the text shown while the field is empty.
+    #[must_use]
     pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
         self.placeholder = placeholder.into();
         self
@@ -16,6 +17,7 @@ impl TextInput {
 
     /// Sets what the field is called, which only a screen reader says. The
     /// placeholder says enough where there is one.
+    #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
         self

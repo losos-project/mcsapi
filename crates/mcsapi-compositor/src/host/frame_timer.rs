@@ -28,7 +28,7 @@ pub(super) enum Tick {
 
 /// Draws a frame when one is due, for as long as the session runs.
 pub(super) fn start<S: Shell + 'static>(handle: &LoopHandle<'static, Host<S>>) -> Result {
-    handle.insert_source(Timer::immediate(), |deadline, _, host| {
+    handle.insert_source(Timer::immediate(), |deadline, (), host| {
         let start = Instant::now();
         host.skydive_rested(start);
         let tick = host.render();

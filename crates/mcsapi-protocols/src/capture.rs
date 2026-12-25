@@ -156,6 +156,7 @@ pub struct Captures {
 
 impl Captures {
     /// Offers the globals.
+    #[must_use]
     pub fn new<D: CaptureHandler>(dh: &DisplayHandle) -> Self {
         dh.create_global::<D, ExtOutputImageCaptureSourceManagerV1, ()>(1, ());
         dh.create_global::<D, ExtForeignToplevelImageCaptureSourceManagerV1, ()>(1, ());

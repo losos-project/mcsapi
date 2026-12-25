@@ -112,22 +112,27 @@ impl ColorScaleSet {
         }
     }
 
+    #[must_use]
     pub fn name(&self) -> &SharedString {
         &self.name
     }
 
+    #[must_use]
     pub fn light(&self) -> &ColorScale {
         &self.light
     }
 
+    #[must_use]
     pub fn light_alpha(&self) -> &ColorScale {
         &self.light_alpha
     }
 
+    #[must_use]
     pub fn dark(&self) -> &ColorScale {
         &self.dark
     }
 
+    #[must_use]
     pub fn dark_alpha(&self) -> &ColorScale {
         &self.dark_alpha
     }

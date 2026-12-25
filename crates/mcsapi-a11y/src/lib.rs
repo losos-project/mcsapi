@@ -112,6 +112,7 @@ pub struct Snapshot {
 
 impl Snapshot {
     /// An element by ID.
+    #[must_use]
     pub fn get(&self, id: u64) -> Option<&Element> {
         self.elements.iter().find(|e| e.id == id)
     }

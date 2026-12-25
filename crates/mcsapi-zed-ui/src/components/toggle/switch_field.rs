@@ -9,7 +9,7 @@ use gpui::{AnyView, ElementId, IntoElement, Styled, Window, prelude::*};
 use super::{Switch, SwitchColor};
 use crate::{Color, IconName, ToggleState, prelude::*};
 
-/// # SwitchField
+/// # `SwitchField`
 ///
 /// A field component that combines a label, description, and switch into one reusable component.
 ///
@@ -63,11 +63,13 @@ impl SwitchField {
         }
     }
 
+    #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -75,16 +77,19 @@ impl SwitchField {
 
     /// Sets the color of the switch using the specified [`SwitchColor`].
     /// This changes the color scheme of the switch when it's in the "on" state.
+    #[must_use]
     pub fn color(mut self, color: SwitchColor) -> Self {
         self.color = color;
         self
     }
 
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Rc::new(tooltip));
         self
     }
 
+    #[must_use]
     pub fn tab_index(mut self, tab_index: isize) -> Self {
         self.tab_index = Some(tab_index);
         self
@@ -114,7 +119,7 @@ impl RenderOnce for SwitchField {
         h_flex()
             .id((self.id.clone(), "container"))
             .when(!self.disabled, |this| {
-                this.hover(|this| this.cursor_pointer())
+                this.hover(gpui::Styled::cursor_pointer)
             })
             .w_full()
             .gap_4()
@@ -146,10 +151,7 @@ impl RenderOnce for SwitchField {
                 Switch::new((self.id.clone(), "switch"), self.toggle_state)
                     .color(self.color)
                     .disabled(self.disabled)
-                    .when_some(
-                        self.tab_index.filter(|_| !self.disabled),
-                        |this, tab_index| this.tab_index(tab_index),
-                    )
+                    .when_some(self.tab_index.filter(|_| !self.disabled), Switch::tab_index)
                     .on_click({
                         let on_click = self.on_click.clone();
                         move |state, window, cx| {

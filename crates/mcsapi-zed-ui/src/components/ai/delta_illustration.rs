@@ -4,7 +4,14 @@ use gpui::{linear_color_stop, linear_gradient, svg};
 #[derive(IntoElement)]
 pub struct DeltaIllustration;
 
+impl Default for DeltaIllustration {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DeltaIllustration {
+    #[must_use]
     pub fn new() -> Self {
         Self
     }

@@ -8,12 +8,12 @@ use core::ptr;
 pub enum Binding {
     /// Every symbol [`HardenedMalloc`](crate::HardenedMalloc) calls resolves
     /// into the object that defines `malloc_object_size`, which only
-    /// hardened_malloc exports.
+    /// `hardened_malloc` exports.
     Hardened,
     /// At least one resolves elsewhere: another allocator was preloaded
-    /// ahead of hardened_malloc, so the Rust heap would mix two allocators.
+    /// ahead of `hardened_malloc`, so the Rust heap would mix two allocators.
     Mixed,
-    /// hardened_malloc is not loaded at all. A program that links this crate
+    /// `hardened_malloc` is not loaded at all. A program that links this crate
     /// but never calls into it gets this: the linker drops a library nothing
     /// references.
     Absent,
@@ -47,7 +47,7 @@ fn object_of(symbol: &core::ffi::CStr) -> *mut c_void {
     };
     unsafe {
         let addr = dlsym(RTLD_DEFAULT, symbol.as_ptr());
-        if addr.is_null() || dladdr(addr, &mut info) == 0 {
+        if addr.is_null() || dladdr(addr, &raw mut info) == 0 {
             return ptr::null_mut();
         }
     }
@@ -55,6 +55,7 @@ fn object_of(symbol: &core::ffi::CStr) -> *mut c_void {
 }
 
 /// Checks where `malloc` and the rest bind in this process.
+#[must_use]
 pub fn binding() -> Binding {
     let hardened = object_of(c"malloc_object_size");
     let all = [
@@ -77,7 +78,7 @@ pub fn binding() -> Binding {
 /// Runs [`binding`] before `main` in every program that links this crate, and
 /// aborts if it is [`Binding::Mixed`]: a heap split between two allocators
 /// crashes later, somewhere unrelated, and silently loses the hardening until
-/// then. LD_PRELOAD of another allocator (jemalloc, a leak checker) is how a
+/// then. `LD_PRELOAD` of another allocator (jemalloc, a leak checker) is how a
 /// process gets there. [`Binding::Absent`] is fine: nothing calls in.
 extern "C" fn check_binding() {
     if binding() == Binding::Mixed {

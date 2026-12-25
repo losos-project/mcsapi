@@ -65,6 +65,7 @@ pub enum ButtonSize {
 }
 
 impl ButtonSize {
+    #[must_use]
     pub fn rems(self) -> Rems {
         match self {
             ButtonSize::Large => rems_from_px(32_f32),

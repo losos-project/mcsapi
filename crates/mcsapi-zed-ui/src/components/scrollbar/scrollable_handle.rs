@@ -87,6 +87,7 @@ impl ScrollableHandle for ScrollHandle {
 }
 
 pub trait ScrollableHandle: 'static + Any + Sized + Clone {
+    #[must_use]
     fn into_scrollbar_element(element: ScrollbarElement<Self>) -> AnyElement {
         element.into_any()
     }

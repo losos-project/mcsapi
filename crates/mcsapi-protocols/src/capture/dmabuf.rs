@@ -61,6 +61,7 @@ impl Captures {
     }
 
     /// Whether the renderer still has to say where dma-buf captures go.
+    #[must_use]
     pub fn dmabuf_unknown(&self) -> bool {
         self.dmabuf.is_none()
     }

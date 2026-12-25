@@ -155,7 +155,7 @@ fn render_worktree(wt: ThreadItemWorktreeInfo, separator_color: Color) -> Div {
                 .size(IconSize::XSmall)
                 .color(Color::Muted),
         )
-        .when_some(worktree_label, |this, label| this.child(label))
+        .when_some(worktree_label, gpui::ParentElement::child)
         .when(show_separator, |this| {
             this.child(
                 Label::new("/")
@@ -164,5 +164,5 @@ fn render_worktree(wt: ThreadItemWorktreeInfo, separator_color: Color) -> Div {
                     .flex_shrink_0(),
             )
         })
-        .when_some(branch_label, |this, label| this.child(label))
+        .when_some(branch_label, gpui::ParentElement::child)
 }

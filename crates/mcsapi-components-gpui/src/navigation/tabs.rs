@@ -61,7 +61,7 @@ impl RenderOnce for Tabs {
                 let active = index == self.selected;
                 let on_click = self.on_change.clone().map(|handler| {
                     Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                        handler(&index, window, cx)
+                        handler(&index, window, cx);
                     }) as Handler<ClickEvent>
                 });
                 pressable(index.into(), false, on_click, &t)

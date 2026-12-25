@@ -1,7 +1,7 @@
 //! `ext_image_copy_capture_manager_v1`: capture sessions, and the buffers
 //! each is told to bring.
 
-use std::sync::{Mutex, atomic::AtomicBool};
+use std::sync::{Mutex, PoisonError, atomic::AtomicBool};
 
 use smithay::reexports::{
     wayland_protocols::ext::image_copy_capture::v1::server::{
@@ -32,7 +32,7 @@ impl Captures {
         session: &ExtImageCopyCaptureSessionV1,
     ) -> Option<(i32, i32)> {
         let data = session.data::<SessionData>()?;
-        let last = *data.size.lock().unwrap_or_else(|e| e.into_inner());
+        let last = *data.size.lock().unwrap_or_else(PoisonError::into_inner);
         match data.source {
             Source::Window(id) if !host.has_window(id) => None,
             source => source.rect(host).map(|r| (r.size.w, r.size.h)).or(last),
@@ -55,7 +55,7 @@ impl Captures {
                 }
                 None => {}
                 Some(size) => {
-                    let mut last = data.size.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut last = data.size.lock().unwrap_or_else(PoisonError::into_inner);
                     if *last != Some(size) {
                         *last = Some(size);
                         send_constraints(&session, size, host.captures().dmabuf_targets());
@@ -124,15 +124,14 @@ impl<D: CaptureHandler> Dispatch<ExtImageCopyCaptureManagerV1, (), D> for Captur
                 source,
                 options,
             } => {
-                let cursor = match options.into_result() {
-                    Ok(options) => options.contains(Options::PaintCursors),
-                    Err(_) => {
-                        manager.post_error(
-                            ext_image_copy_capture_manager_v1::Error::InvalidOption,
-                            "unknown option",
-                        );
-                        return;
-                    }
+                let cursor = if let Ok(options) = options.into_result() {
+                    options.contains(Options::PaintCursors)
+                } else {
+                    manager.post_error(
+                        ext_image_copy_capture_manager_v1::Error::InvalidOption,
+                        "unknown option",
+                    );
+                    return;
                 };
                 let source = source.data::<Source>().copied().unwrap_or(Source::Gone);
                 let session = data_init.init(

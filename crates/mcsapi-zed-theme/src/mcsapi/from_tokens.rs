@@ -23,6 +23,7 @@ fn hsla(color: Color) -> Hsla {
 }
 
 /// The [`Theme`] for an mcsapi theme, named after it.
+#[must_use]
 pub fn theme_from_mcsapi(theme: &mcsapi_theme::Theme) -> Theme {
     let appearance = match theme.scheme {
         Scheme::Dark => Appearance::Dark,
@@ -33,6 +34,7 @@ pub fn theme_from_mcsapi(theme: &mcsapi_theme::Theme) -> Theme {
 
 /// The [`Theme`] for a set of mcsapi tokens, for callers that hold tokens
 /// without the theme they were derived from.
+#[must_use]
 pub fn theme_from_tokens(name: &str, appearance: Appearance, tokens: &Tokens) -> Theme {
     let t = tokens;
     let transparent = t.background.with_alpha(0);

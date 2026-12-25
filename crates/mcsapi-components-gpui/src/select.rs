@@ -106,7 +106,7 @@ impl RenderOnce for Select {
         .role(Role::ComboBox)
         .aria_value(text.clone())
         .aria_expanded(is_open)
-        .when_some(self.label, |trigger, label| trigger.aria_label(label))
+        .when_some(self.label, gpui::StatefulInteractiveElement::aria_label)
         .w(px(self.width))
         .max_w_full()
         .h(px(36.0))

@@ -66,7 +66,7 @@ impl Kms {
                     });
                 }
                 Err(e) => {
-                    warn!(connector = ?found.connector, error = %e, "cannot drive this display")
+                    warn!(connector = ?found.connector, error = %e, "cannot drive this display");
                 }
             }
         }

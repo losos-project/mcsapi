@@ -35,11 +35,13 @@ impl Disclosure {
         }
     }
 
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Box::new(tooltip));
         self
     }
 
+    #[must_use]
     pub fn on_toggle_expanded(
         mut self,
         handler: impl Into<Option<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>>,
@@ -48,28 +50,33 @@ impl Disclosure {
         self
     }
 
+    #[must_use]
     pub fn opened_icon(mut self, icon: IconName) -> Self {
         self.opened_icon = icon;
         self
     }
 
+    #[must_use]
     pub fn closed_icon(mut self, icon: IconName) -> Self {
         self.closed_icon = icon;
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
     /// Sets the shape of the underlying [`IconButton`].
+    #[must_use]
     pub fn shape(mut self, shape: IconButtonShape) -> Self {
         self.shape = Some(shape);
         self
     }
 
     /// Alias for [`Self::on_toggle_expanded`].
+    #[must_use]
     pub fn on_click(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
         self.on_toggle_expanded(Arc::new(handler) as Arc<_>)
     }
@@ -93,9 +100,10 @@ impl RenderOnce for Disclosure {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
         IconButton::new(
             self.id,
-            match self.is_open {
-                true => self.opened_icon,
-                false => self.closed_icon,
+            if self.is_open {
+                self.opened_icon
+            } else {
+                self.closed_icon
             },
         )
         .icon_color(Color::Muted)
@@ -103,7 +111,7 @@ impl RenderOnce for Disclosure {
         .aria_label(if self.is_open { "Collapse" } else { "Expand" })
         .aria_expanded(self.is_open)
         .disabled(self.disabled)
-        .when_some(self.shape, |this, shape| this.shape(shape))
+        .when_some(self.shape, IconButton::shape)
         .toggle_state(self.selected)
         .when_some(self.visible_on_hover.clone(), |this, group_name| {
             this.visible_on_hover(group_name)

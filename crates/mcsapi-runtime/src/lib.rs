@@ -33,6 +33,7 @@ impl AppId {
     ///
     /// Returns `None` for an empty identifier, one with other characters, or
     /// one that starts or ends with `.` or contains `..`.
+    #[must_use]
     pub fn new(id: &str) -> Option<Self> {
         let valid = !id.is_empty()
             && id
@@ -45,6 +46,7 @@ impl AppId {
     }
 
     /// Returns the identifier text.
+    #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -81,6 +83,7 @@ pub struct InstanceId(NonZeroU64);
 
 impl InstanceId {
     /// Returns the numeric identity.
+    #[must_use]
     pub const fn get(self) -> u64 {
         self.0.get()
     }
@@ -130,6 +133,7 @@ pub struct Runtime {
 
 impl Runtime {
     /// Creates an empty runtime.
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -154,11 +158,13 @@ impl Runtime {
     }
 
     /// Returns a registered app's manifest.
+    #[must_use]
     pub fn app(&self, id: &AppId) -> Option<&Manifest> {
         self.apps.get(id)
     }
 
     /// Registered apps, ordered by identifier.
+    #[must_use]
     pub fn apps(&self) -> impl ExactSizeIterator<Item = &Manifest> {
         self.apps.values()
     }
@@ -183,6 +189,7 @@ impl Runtime {
     }
 
     /// Running instances with their apps, ordered by launch.
+    #[must_use]
     pub fn instances(&self) -> impl ExactSizeIterator<Item = (InstanceId, &AppId)> {
         self.instances
             .iter()

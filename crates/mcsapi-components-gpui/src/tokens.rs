@@ -51,6 +51,7 @@ pub(crate) fn hsla(color: mcsapi_ui::theme::Color) -> Hsla {
 
 impl Tokens {
     /// The tokens of a theme from the theming engine.
+    #[must_use]
     pub fn from_spec(theme: &Theme) -> Self {
         theme.tokens().into()
     }
@@ -115,6 +116,7 @@ impl Tokens {
 
     /// Corner radius of cards, dialogs, and alerts: two more than controls,
     /// like the web interface's 6 px controls in 8 px cards.
+    #[must_use]
     pub fn card_radius(&self) -> Pixels {
         self.radius + px(2.0)
     }

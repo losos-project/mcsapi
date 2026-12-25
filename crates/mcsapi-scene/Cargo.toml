@@ -14,3 +14,6 @@ mcsapi-shell.workspace = true
 mcsapi.workspace = true
 smithay = { workspace = true, features = ["renderer_gl"] }
 tracing.workspace = true
+
+[lints]
+workspace = true

@@ -49,28 +49,32 @@ impl Checkbox {
     }
 
     /// Sets the disabled state of the [`Checkbox`].
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
     /// Sets the disabled state of the [`Checkbox`].
+    #[must_use]
     pub fn placeholder(mut self, placeholder: bool) -> Self {
         self.placeholder = placeholder;
         self
     }
 
     /// Binds a handler to the [`Checkbox`] that will be called when clicked.
+    #[must_use]
     pub fn on_click(
         mut self,
         handler: impl Fn(&ToggleState, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_click = Some(Box::new(move |state, _, window, cx| {
-            handler(state, window, cx)
+            handler(state, window, cx);
         }));
         self
     }
 
+    #[must_use]
     pub fn on_click_ext(
         mut self,
         handler: impl Fn(&ToggleState, &ClickEvent, &mut Window, &mut App) + 'static,
@@ -80,6 +84,7 @@ impl Checkbox {
     }
 
     /// Sets the `fill` setting of the checkbox, indicating whether it should be filled.
+    #[must_use]
     pub fn fill(mut self) -> Self {
         self.filled = true;
         self
@@ -87,40 +92,47 @@ impl Checkbox {
 
     /// Makes the checkbox look enabled but without pointer cursor and hover styles.
     /// Primarily used for uninteractive markdown previews.
+    #[must_use]
     pub fn visualization_only(mut self, visualization: bool) -> Self {
         self.visualization = visualization;
         self
     }
 
     /// Sets the style of the checkbox using the specified [`ToggleStyle`].
+    #[must_use]
     pub fn style(mut self, style: ToggleStyle) -> Self {
         self.style = style;
         self
     }
 
     /// Match the style of the checkbox to the current elevation using [`ToggleStyle::ElevationBased`].
+    #[must_use]
     pub fn elevation(mut self, elevation: ElevationIndex) -> Self {
         self.style = ToggleStyle::ElevationBased(elevation);
         self
     }
 
     /// Sets the tooltip for the checkbox.
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Box::new(tooltip));
         self
     }
 
     /// Set the label for the checkbox.
+    #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
     }
 
+    #[must_use]
     pub fn label_size(mut self, size: LabelSize) -> Self {
         self.label_size = size;
         self
     }
 
+    #[must_use]
     pub fn label_color(mut self, color: Color) -> Self {
         self.label_color = color;
         self
@@ -152,6 +164,7 @@ impl Checkbox {
         }
     }
 
+    #[must_use]
     pub fn container_size() -> Pixels {
         px(20.0)
     }

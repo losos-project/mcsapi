@@ -58,11 +58,11 @@ impl RenderOnce for DropdownMenu {
                 Some(
                     a11y_actions(Button::new(self.id.clone(), text))
                         .aria_role(Role::ComboBox)
-                        .when_some(self.aria_label, |this, label| this.aria_label(label))
+                        .when_some(self.aria_label, Button::aria_label)
                         .when_some(aria_description, |this, description| {
                             this.aria_description(description)
                         })
-                        .when_some(aria_value, |this, value| this.aria_value(value))
+                        .when_some(aria_value, Button::aria_value)
                         .aria_expanded(expanded)
                         .style(button_style)
                         .when_some(self.trigger_icon.filter(|_| self.chevron), |this, icon| {
@@ -70,10 +70,10 @@ impl RenderOnce for DropdownMenu {
                                 Icon::new(icon).size(IconSize::XSmall).color(Color::Muted),
                             )
                         })
-                        .when(full_width, |this| this.full_width())
+                        .when(full_width, FixedWidth::full_width)
                         .size(trigger_size)
                         .disabled(self.disabled)
-                        .when_some(self.tab_index, |this, tab_index| this.tab_index(tab_index)),
+                        .when_some(self.tab_index, ButtonCommon::tab_index),
                 ),
                 None,
             ),
@@ -82,11 +82,11 @@ impl RenderOnce for DropdownMenu {
                 Some(
                     a11y_actions_element(ButtonLike::new(self.id.clone()))
                         .aria_role(Role::ComboBox)
-                        .when_some(self.aria_label, |this, label| this.aria_label(label))
+                        .when_some(self.aria_label, ButtonLike::aria_label)
                         .when_some(aria_description, |this, description| {
                             this.aria_description(description)
                         })
-                        .when_some(aria_value, |this, value| this.aria_value(value))
+                        .when_some(aria_value, ButtonLike::aria_value)
                         .aria_expanded(expanded)
                         .child(element)
                         .style(button_style)
@@ -97,10 +97,10 @@ impl RenderOnce for DropdownMenu {
                                     .color(Color::Muted),
                             )
                         })
-                        .when(full_width, |this| this.full_width())
+                        .when(full_width, FixedWidth::full_width)
                         .size(trigger_size)
                         .disabled(self.disabled)
-                        .when_some(self.tab_index, |this, tab_index| this.tab_index(tab_index)),
+                        .when_some(self.tab_index, ButtonCommon::tab_index),
                 ),
             ),
         };
@@ -137,6 +137,6 @@ impl RenderOnce for DropdownMenu {
                 Some(attach) => attach,
                 None => Anchor::BottomRight,
             })
-            .when_some(self.offset, |this, offset| this.offset(offset))
+            .when_some(self.offset, PopoverMenu::offset)
     }
 }

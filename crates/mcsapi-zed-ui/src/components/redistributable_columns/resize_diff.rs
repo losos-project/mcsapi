@@ -23,20 +23,7 @@ impl RedistributableColumnsState {
             left_diff < right_diff
         };
 
-        if !go_left_first {
-            let diff_remaining =
-                Self::propagate_resize_diff(diff, col_idx, &mut widths, resize_behavior, 1);
-
-            if diff_remaining != 0.0 && col_idx > 0 {
-                Self::propagate_resize_diff(
-                    diff_remaining,
-                    col_idx,
-                    &mut widths,
-                    resize_behavior,
-                    -1,
-                );
-            }
-        } else {
+        if go_left_first {
             let diff_remaining =
                 Self::propagate_resize_diff(diff, col_idx, &mut widths, resize_behavior, -1);
 
@@ -47,6 +34,19 @@ impl RedistributableColumnsState {
                     &mut widths,
                     resize_behavior,
                     1,
+                );
+            }
+        } else {
+            let diff_remaining =
+                Self::propagate_resize_diff(diff, col_idx, &mut widths, resize_behavior, 1);
+
+            if diff_remaining != 0.0 && col_idx > 0 {
+                Self::propagate_resize_diff(
+                    diff_remaining,
+                    col_idx,
+                    &mut widths,
+                    resize_behavior,
+                    -1,
                 );
             }
         }
@@ -119,7 +119,7 @@ impl RedistributableColumnsState {
             curr_column -= step_left;
             curr_column += step_right;
         }
-        widths[col_idx] = widths[col_idx] + (diff - diff_remaining);
+        widths[col_idx] += diff - diff_remaining;
 
         diff_remaining
     }

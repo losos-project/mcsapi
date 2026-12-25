@@ -45,6 +45,7 @@ impl TableRenderContext {
         }
     }
 
+    #[must_use]
     pub fn for_column_widths(column_widths: Option<TableRow<Length>>, use_ui_font: bool) -> Self {
         Self {
             striped: false,
@@ -62,6 +63,7 @@ impl TableRenderContext {
     }
 
     /// Sets the per-column visibility mask. Columns whose entry is `true` are hidden.
+    #[must_use]
     pub fn with_column_filter(mut self, column_filter: Option<TableRow<bool>>) -> Self {
         self.column_filter = column_filter;
         self
@@ -72,7 +74,7 @@ impl TableRenderContext {
 pub(super) fn column_is_visible(filter: &Option<TableRow<bool>>, col_idx: usize) -> bool {
     filter
         .as_ref()
-        .map_or(true, |mask| !mask.get(col_idx).copied().unwrap_or(false))
+        .is_none_or(|mask| !mask.get(col_idx).copied().unwrap_or(false))
 }
 
 /// True when the table should render a pinned section and a separate scrollable section.

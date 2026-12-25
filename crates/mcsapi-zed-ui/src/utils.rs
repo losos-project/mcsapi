@@ -42,6 +42,7 @@ pub fn buffer_text_style(cx: &App) -> gpui::TextStyle {
 }
 
 /// Returns the platform-appropriate label for the "reveal in file manager" action.
+#[must_use]
 pub fn reveal_in_file_manager_label(is_remote: bool) -> &'static str {
     if cfg!(target_os = "macos") && !is_remote {
         "Reveal in Finder"
@@ -66,6 +67,7 @@ pub fn reveal_in_file_manager_label(is_remote: bool) -> &'static str {
 /// assert_eq!(capitalize("WORLD"), "WORLD");
 /// assert_eq!(capitalize(""), "");
 /// ```
+#[must_use]
 pub fn capitalize(str: &str) -> String {
     let mut chars = str.chars();
     match chars.next() {

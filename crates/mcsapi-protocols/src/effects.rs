@@ -5,7 +5,7 @@
 //! drawn, for windows and layer-shell surfaces; only the region set on the
 //! root surface counts, clipped to where the window's content is placed.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use smithay::{
     reexports::{
@@ -92,7 +92,10 @@ impl<D: BackgroundEffectsHandler> Dispatch<ExtBackgroundEffectManagerV1, (), D>
                     .data_map
                     .get::<HasBackgroundEffect>()
                     .expect("inserted above");
-                std::mem::replace(&mut *flag.0.lock().unwrap_or_else(|e| e.into_inner()), true)
+                std::mem::replace(
+                    &mut *flag.0.lock().unwrap_or_else(PoisonError::into_inner),
+                    true,
+                )
             });
             if taken {
                 manager.post_error(
@@ -172,7 +175,7 @@ impl<D: BackgroundEffectsHandler> Dispatch<ExtBackgroundEffectSurfaceV1, Weak<Wl
         if let Ok(surface) = surface.upgrade() {
             with_states(&surface, |states| {
                 if let Some(flag) = states.data_map.get::<HasBackgroundEffect>() {
-                    *flag.0.lock().unwrap_or_else(|e| e.into_inner()) = false;
+                    *flag.0.lock().unwrap_or_else(PoisonError::into_inner) = false;
                 }
             });
         }

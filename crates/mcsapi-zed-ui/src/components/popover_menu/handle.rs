@@ -51,6 +51,7 @@ impl<M: ManagedView> PopoverMenuHandle<M> {
         }
     }
 
+    #[must_use]
     pub fn is_deployed(&self) -> bool {
         self.0
             .borrow()

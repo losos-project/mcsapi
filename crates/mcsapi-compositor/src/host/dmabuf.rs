@@ -145,7 +145,7 @@ impl<S: Shell + 'static> Host<S> {
     where
         Src: EventSource<Event = (), Ret = io::Result<()>> + 'static,
     {
-        let inserted = self.loop_handle.insert_source(source, move |_, _, host| {
+        let inserted = self.loop_handle.insert_source(source, move |(), _, host| {
             let dh = host.display.clone();
             host.client_compositor_state(&client)
                 .blocker_cleared(host, &dh);

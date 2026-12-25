@@ -164,7 +164,7 @@ impl Element for IndentGuidesElement {
                             match (prev_hovered_hitbox_id, hovered_hitbox_id) {
                                 (Some(prev_id), Some(id)) => {
                                     if prev_id != id {
-                                        cx.notify(current_view)
+                                        cx.notify(current_view);
                                     }
                                 }
                                 (None, Some(_)) => cx.notify(current_view),

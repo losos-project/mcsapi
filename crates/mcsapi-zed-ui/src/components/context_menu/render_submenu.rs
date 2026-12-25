@@ -52,7 +52,7 @@ impl ContextMenu {
                     .inset(true)
                     .spacing(self.spacing)
                     .aria_role(Role::MenuItem)
-                    .when(is_active_descendant, |item| item.aria_active_descendant())
+                    .when(is_active_descendant, ListItem::aria_active_descendant)
                     .aria_label(label.clone())
                     .toggle_state(toggle_state)
                     .child(

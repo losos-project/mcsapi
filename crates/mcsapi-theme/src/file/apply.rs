@@ -69,8 +69,7 @@ pub(crate) fn parse(
         let color = || {
             let text = text()?;
             crate::accent(text)
-                .map(Ok)
-                .unwrap_or_else(|| text.parse::<Color>())
+                .map_or_else(|| text.parse::<Color>(), Ok)
                 .map_err(|e| error(e.to_string()))
         };
         // Names end up as lines of GTK's settings.ini and in environment

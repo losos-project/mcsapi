@@ -45,7 +45,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
                             scroll_handle.offset().apply_along(*axis, |_| click_offset),
                             cx,
                         );
-                    };
+                    }
 
                     cx.stop_propagation();
                 });
@@ -61,7 +61,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
             move |event: &ScrollWheelEvent, phase, window, cx| {
                 state.update(cx, |state, cx| {
                     if phase.capture() && state.parent_hovered(window) {
-                        state.update_hovered_thumb(&event.position, window, cx)
+                        state.update_hovered_thumb(&event.position, window, cx);
                     }
                 });
             }
@@ -95,7 +95,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
                         }
                     }
                     _ => state.update(cx, |state, cx| match state.update_parent_hovered(window) {
-                        hover @ ParentHoverEvent::Entered | hover @ ParentHoverEvent::Within
+                        hover @ (ParentHoverEvent::Entered | ParentHoverEvent::Within)
                             if event.pressed_button.is_none() =>
                         {
                             if matches!(hover, ParentHoverEvent::Entered) {

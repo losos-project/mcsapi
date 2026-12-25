@@ -17,6 +17,7 @@ pub struct Indicator {
 }
 
 impl Indicator {
+    #[must_use]
     pub fn dot() -> Self {
         Self {
             kind: IndicatorKind::Dot,
@@ -25,6 +26,7 @@ impl Indicator {
         }
     }
 
+    #[must_use]
     pub fn bar() -> Self {
         Self {
             kind: IndicatorKind::Bar,
@@ -43,11 +45,13 @@ impl Indicator {
         }
     }
 
+    #[must_use]
     pub fn color(mut self, color: Color) -> Self {
         self.color = color;
         self
     }
 
+    #[must_use]
     pub fn border_color(mut self, color: Color) -> Self {
         self.border_color = Some(color);
         self

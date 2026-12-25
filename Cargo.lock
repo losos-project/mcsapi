@@ -4229,6 +4229,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-nearest"
+version = "0.1.0"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "mcsapi-node"
 version = "0.1.0"
 dependencies = [

@@ -21,3 +21,6 @@ smithay.workspace = true
 
 [features]
 gpui = ["dep:gpui", "dep:libc"]
+
+[lints]
+workspace = true

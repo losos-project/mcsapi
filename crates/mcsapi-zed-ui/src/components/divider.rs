@@ -44,6 +44,7 @@ pub struct Divider {
 }
 
 impl Divider {
+    #[must_use]
     pub fn horizontal() -> Self {
         Self {
             line_style: DividerStyle::Solid,
@@ -54,6 +55,7 @@ impl Divider {
         }
     }
 
+    #[must_use]
     pub fn vertical() -> Self {
         Self {
             line_style: DividerStyle::Solid,
@@ -64,6 +66,7 @@ impl Divider {
         }
     }
 
+    #[must_use]
     pub fn horizontal_dashed() -> Self {
         Self {
             line_style: DividerStyle::Dashed,
@@ -74,6 +77,7 @@ impl Divider {
         }
     }
 
+    #[must_use]
     pub fn vertical_dashed() -> Self {
         Self {
             line_style: DividerStyle::Dashed,
@@ -84,11 +88,13 @@ impl Divider {
         }
     }
 
+    #[must_use]
     pub fn inset(mut self) -> Self {
         self.inset = true;
         self
     }
 
+    #[must_use]
     pub fn color(mut self, color: DividerColor) -> Self {
         self.color = color;
         self
@@ -98,11 +104,12 @@ impl Divider {
         base.bg(self.color.hsla(cx))
     }
 
+    #[must_use]
     pub fn render_dashed(self, base: Div) -> impl IntoElement {
         base.relative().child(
             canvas(
                 |_, _, _| {},
-                move |bounds, _, window, cx| {
+                move |bounds, (), window, cx| {
                     let mut builder = PathBuilder::stroke(px(1.)).dash_array(&[px(4.), px(2.)]);
                     let (start, end) = match self.direction {
                         DividerDirection::Horizontal => {
@@ -143,12 +150,12 @@ impl RenderOnce for Divider {
                 .h_px()
                 .max_h_px()
                 .w_full()
-                .when(self.inset, |this| this.mx_1p5()),
+                .when(self.inset, gpui::Styled::mx_1p5),
             DividerDirection::Vertical => div()
                 .min_w_0()
                 .w_px()
                 .h_4()
-                .when(self.inset, |this| this.my_1p5()),
+                .when(self.inset, gpui::Styled::my_1p5),
         };
 
         base.style().refine(&self.style);

@@ -32,16 +32,19 @@ impl ButtonLink {
         }
     }
 
+    #[must_use]
     pub fn no_icon(mut self, no_icon: bool) -> Self {
         self.no_icon = no_icon;
         self
     }
 
+    #[must_use]
     pub fn label_size(mut self, label_size: LabelSize) -> Self {
         self.label_size = label_size;
         self
     }
 
+    #[must_use]
     pub fn label_color(mut self, label_color: Color) -> Self {
         self.label_color = label_color;
         self

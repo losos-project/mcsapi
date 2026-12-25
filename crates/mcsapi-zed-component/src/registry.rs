@@ -57,31 +57,37 @@ impl ComponentRegistry {
         self.components.values()
     }
 
+    #[must_use]
     pub fn sorted_previews(&self) -> Vec<ComponentMetadata> {
         let mut previews: Vec<_> = self.previews().cloned().collect();
-        previews.sort_by_key(|a| a.name());
+        previews.sort_by_key(ComponentMetadata::name);
         previews
     }
 
+    #[must_use]
     pub fn components(&self) -> Vec<&ComponentMetadata> {
         self.components.values().collect()
     }
 
+    #[must_use]
     pub fn sorted_components(&self) -> Vec<ComponentMetadata> {
         let mut components: Vec<ComponentMetadata> =
             self.components().into_iter().cloned().collect();
-        components.sort_by_key(|a| a.name());
+        components.sort_by_key(ComponentMetadata::name);
         components
     }
 
+    #[must_use]
     pub fn component_map(&self) -> HashMap<ComponentId, ComponentMetadata> {
         self.components.clone()
     }
 
+    #[must_use]
     pub fn get(&self, id: &ComponentId) -> Option<&ComponentMetadata> {
         self.components.get(id)
     }
 
+    #[must_use]
     pub fn len(&self) -> usize {
         self.components.len()
     }

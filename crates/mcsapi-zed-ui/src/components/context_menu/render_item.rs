@@ -24,7 +24,7 @@ impl ContextMenu {
                 .into_any_element(),
             ContextMenuItem::HeaderWithLink(header, label, url) => {
                 let url = url.clone();
-                let link_id = ElementId::Name(format!("link-{}", url).into());
+                let link_id = ElementId::Name(format!("link-{url}").into());
                 ListSubHeader::new(header.clone())
                     .inset(true)
                     .end_slot(

@@ -10,6 +10,7 @@ impl ThemeColors {
     /// Returns the default colors for dark themes.
     ///
     /// Themes that do not specify all colors are refined off of these defaults.
+    #[must_use]
     pub fn dark() -> Self {
         let system = SystemColors::default();
 

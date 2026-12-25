@@ -27,6 +27,7 @@ impl ProjectEmptyState {
         }
     }
 
+    #[must_use]
     pub fn on_open_project(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -35,6 +36,7 @@ impl ProjectEmptyState {
         self
     }
 
+    #[must_use]
     pub fn on_clone_repo(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,

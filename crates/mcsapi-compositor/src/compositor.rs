@@ -47,12 +47,14 @@ impl<S: Shell + 'static> Compositor<S> {
     }
 
     /// Window size when nested.
+    #[must_use]
     pub fn size(mut self, width: i32, height: i32) -> Self {
         self.size = (width, height);
         self
     }
 
     /// Title of the nested window.
+    #[must_use]
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
         self
@@ -62,6 +64,7 @@ impl<S: Shell + 'static> Compositor<S> {
     /// decides when this is not called; software when neither is. A Mesa
     /// without llvmpipe, or a card whose scanout will not take what it
     /// draws, falls back to the GPU with a warning.
+    #[must_use]
     pub fn renderer(mut self, renderer: Renderer) -> Self {
         self.renderer = Some(renderer);
         self
@@ -70,12 +73,14 @@ impl<S: Shell + 'static> Compositor<S> {
     /// Declares that the output has variable refresh rate, for example when
     /// the parent session drives a VRR monitor. Nested sessions cannot detect
     /// it, so [`OutputTiming::vrr`](mcsapi_shell::OutputTiming::vrr) is `false` unless set here.
+    #[must_use]
     pub fn vrr(mut self, vrr: bool) -> Self {
         self.vrr = vrr;
         self
     }
 
     /// Launches an app once the session is up (see [`Command::Launch`](mcsapi_shell::Command::Launch)).
+    #[must_use]
     pub fn launch(mut self, app: impl Into<String>) -> Self {
         self.launch.push(app.into());
         self
@@ -83,6 +88,7 @@ impl<S: Shell + 'static> Compositor<S> {
 
     /// Starts a runtime client when the session is up, for example a GPUI
     /// panel (see [`RuntimeClient`]).
+    #[must_use]
     pub fn runtime(mut self, client: RuntimeClient) -> Self {
         self.runtime.push(client);
         self
@@ -92,6 +98,7 @@ impl<S: Shell + 'static> Compositor<S> {
     /// [`smithay_gpui`]: `main` starts it, and its windows reach the shell
     /// through [`Shell::gpui_pictures`].
     #[cfg(feature = "gpui")]
+    #[must_use]
     pub fn gpui(mut self, app: impl Into<GpuiApp>) -> Self {
         self.gpui = Some(app.into());
         self
@@ -100,12 +107,14 @@ impl<S: Shell + 'static> Compositor<S> {
     /// Runs a topmost click-through GPUI overlay app inside the compositor,
     /// drawn above all windows, fullscreen apps, and shell chrome.
     #[cfg(feature = "gpui")]
+    #[must_use]
     pub fn skydive_overlay(mut self, app: impl Into<GpuiApp>) -> Self {
         self.skydive_overlay = Some(app.into());
         self
     }
 
     /// Sets the physical global hotkey that toggles Skydive on or off.
+    #[must_use]
     pub fn skydive_hotkey(mut self, sym: Keysym, mods: Modifiers) -> Self {
         self.skydive_hotkey = Some((sym, mods));
         self

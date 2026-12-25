@@ -19,6 +19,7 @@ impl DateTimeType {
     ///
     /// If the [`DateTimeType`] is already a [`NaiveDateTime`], it will be returned as is.
     /// If the [`DateTimeType`] is a [`DateTime<Local>`], it will be converted to a [`NaiveDateTime`].
+    #[must_use]
     pub fn to_naive(self) -> NaiveDateTime {
         match self {
             DateTimeType::Naive(naive) => naive,
@@ -36,6 +37,7 @@ pub struct FormatDistance {
 }
 
 impl FormatDistance {
+    #[must_use]
     pub fn new(date: DateTimeType, base_date: DateTimeType) -> Self {
         Self {
             date,
@@ -46,20 +48,24 @@ impl FormatDistance {
         }
     }
 
+    #[must_use]
     pub fn from_now(date: DateTimeType) -> Self {
         Self::new(date, DateTimeType::Local(Local::now()))
     }
 
+    #[must_use]
     pub fn include_seconds(mut self, include_seconds: bool) -> Self {
         self.include_seconds = include_seconds;
         self
     }
 
+    #[must_use]
     pub fn add_suffix(mut self, add_suffix: bool) -> Self {
         self.add_suffix = add_suffix;
         self
     }
 
+    #[must_use]
     pub fn hide_prefix(mut self, hide_prefix: bool) -> Self {
         self.hide_prefix = hide_prefix;
         self
@@ -97,7 +103,8 @@ fn distance_in_seconds(date: NaiveDateTime, base_date: NaiveDateTime) -> i64 {
 ///
 /// For example, "less than a minute ago", "about 2 hours ago", "3 months from now", etc.
 ///
-/// Use [`format_distance_from_now`] to compare a NaiveDateTime against now.
+/// Use [`format_distance_from_now`] to compare a `NaiveDateTime` against now.
+#[must_use]
 pub fn format_distance(
     date: DateTimeType,
     base_date: NaiveDateTime,
@@ -113,6 +120,7 @@ pub fn format_distance(
 /// Get the time difference between a date and now as relative human readable string.
 ///
 /// For example, "less than a minute ago", "about 2 hours ago", "3 months from now", etc.
+#[must_use]
 pub fn format_distance_from_now(
     datetime: DateTimeType,
     include_seconds: bool,

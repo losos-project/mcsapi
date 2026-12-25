@@ -8,7 +8,7 @@ use std::rc::Rc;
 pub enum ContextMenuItem {
     Separator,
     Header(SharedString),
-    /// title, link_label, link_url
+    /// title, `link_label`, `link_url`
     HeaderWithLink(SharedString, SharedString, SharedString), // This could be folded into header
     Label(SharedString),
     Entry(ContextMenuEntry),

@@ -56,6 +56,7 @@ impl KeybindingHint {
     /// );
     /// # }
     /// ```
+    #[must_use]
     pub fn new(keybinding: KeyBinding, background_color: Hsla) -> Self {
         Self {
             prefix: None,
@@ -85,6 +86,7 @@ impl KeybindingHint {
     ///     .size(Pixels::from(16.0));
     /// # }
     /// ```
+    #[must_use]
     pub fn size(mut self, size: impl Into<Option<Pixels>>) -> Self {
         self.size = size.into();
         self

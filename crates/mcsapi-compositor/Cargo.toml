@@ -48,3 +48,6 @@ tracing-subscriber.workspace = true
 [[example]]
 name = "gpui_bar"
 required-features = ["gpui"]
+
+[lints]
+workspace = true

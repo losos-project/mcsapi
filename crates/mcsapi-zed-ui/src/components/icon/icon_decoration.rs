@@ -22,6 +22,7 @@ pub enum KnockoutIconName {
 
 impl KnockoutIconName {
     /// Returns the path to this icon.
+    #[must_use]
     pub fn path(&self) -> Arc<str> {
         let file_stem: &'static str = self.into();
         format!("icons/knockouts/{file_stem}.svg").into()
@@ -86,12 +87,14 @@ impl IconDecoration {
     }
 
     /// Sets the kind of decoration.
+    #[must_use]
     pub fn kind(mut self, kind: IconDecorationKind) -> Self {
         self.kind = kind;
         self
     }
 
     /// Sets the color of the decoration.
+    #[must_use]
     pub fn color(mut self, color: Hsla) -> Self {
         self.color = color;
         self
@@ -101,30 +104,35 @@ impl IconDecoration {
     ///
     /// Match this to the background of the element the icon will be rendered
     /// on.
+    #[must_use]
     pub fn knockout_color(mut self, color: Hsla) -> Self {
         self.knockout_color = color;
         self
     }
 
     /// Sets the color of the decoration that is used on hover.
+    #[must_use]
     pub fn knockout_hover_color(mut self, color: Hsla) -> Self {
         self.knockout_hover_color = color;
         self
     }
 
     /// Sets the position of the decoration.
+    #[must_use]
     pub fn position(mut self, position: Point<Pixels>) -> Self {
         self.position = position;
         self
     }
 
     /// Sets the size of the decoration.
+    #[must_use]
     pub fn size(mut self, size: Pixels) -> Self {
         self.size = size;
         self
     }
 
     /// Sets the name of the group the decoration belongs to
+    #[must_use]
     pub fn group_name(mut self, name: Option<SharedString>) -> Self {
         self.group_name = name;
         self

@@ -16,6 +16,7 @@ impl LabelLike {
     });
 
     /// Truncates overflowing text with an ellipsis (`…`) at the start if needed.
+    #[must_use]
     pub fn truncate_start(mut self) -> Self {
         self.truncate_start = true;
         self
@@ -23,6 +24,7 @@ impl LabelLike {
 
     /// Truncates overflowing text with an ellipsis (`…`) in the middle if needed.
     /// Preserves the start and end of the text. Useful for filenames.
+    #[must_use]
     pub fn truncate_middle(mut self) -> Self {
         self.truncate_middle = true;
         self
@@ -30,6 +32,7 @@ impl LabelLike {
 
     /// Wraps the text and truncates it with an ellipsis (`…`) at the end of
     /// the last visible line if it exceeds the given number of lines.
+    #[must_use]
     pub fn line_clamp(mut self, lines: usize) -> Self {
         // `line_clamp` alone hard-cuts the text; the ellipsis on the last
         // visible line is only rendered when a text overflow style is set.

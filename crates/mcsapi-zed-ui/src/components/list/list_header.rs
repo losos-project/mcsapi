@@ -47,22 +47,26 @@ impl ListHeader {
         }
     }
 
+    #[must_use]
     pub fn height(mut self, height: impl Into<DefiniteLength>) -> Self {
         self.height = Some(height.into());
         self
     }
 
+    #[must_use]
     pub fn toggle(mut self, toggle: impl Into<Option<bool>>) -> Self {
         self.toggle = toggle.into();
         self
     }
 
     /// Sets the shape of the disclosure button.
+    #[must_use]
     pub fn disclosure_shape(mut self, shape: IconButtonShape) -> Self {
         self.disclosure_shape = Some(shape);
         self
     }
 
+    #[must_use]
     pub fn on_toggle(
         mut self,
         on_toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -71,31 +75,37 @@ impl ListHeader {
         self
     }
 
+    #[must_use]
     pub fn start_slot<E: IntoElement>(mut self, start_slot: impl Into<Option<E>>) -> Self {
         self.start_slot = start_slot.into().map(IntoElement::into_any_element);
         self
     }
 
+    #[must_use]
     pub fn end_slot<E: IntoElement>(mut self, end_slot: impl Into<Option<E>>) -> Self {
         self.end_slot = end_slot.into().map(IntoElement::into_any_element);
         self
     }
 
+    #[must_use]
     pub fn end_hover_slot<E: IntoElement>(mut self, end_hover_slot: impl Into<Option<E>>) -> Self {
         self.end_hover_slot = end_hover_slot.into().map(IntoElement::into_any_element);
         self
     }
 
+    #[must_use]
     pub fn inset(mut self, inset: bool) -> Self {
         self.inset = inset;
         self
     }
 
+    #[must_use]
     pub fn focused(mut self, focused: bool) -> Self {
         self.focused = Some(focused);
         self
     }
 
+    #[must_use]
     pub fn dock(mut self, dock: impl Into<Option<DockSide>>) -> Self {
         self.dock = dock.into();
         self
@@ -127,7 +137,7 @@ impl RenderOnce for ListHeader {
                             _ => this.h_7(),
                         },
                     })
-                    .when(self.inset, |this| this.px_2())
+                    .when(self.inset, gpui::Styled::px_2)
                     .when(self.selected, |this| {
                         this.bg(cx.theme().colors().ghost_element_selected)
                     })
@@ -167,7 +177,7 @@ impl RenderOnce for ListHeader {
                                     .child(Label::new(self.label.clone()).color(Color::Muted))
                                     .when_some(self.on_toggle, |this, on_toggle| {
                                         this.on_click(move |event, window, cx| {
-                                            on_toggle(event, window, cx)
+                                            on_toggle(event, window, cx);
                                         })
                                     }),
                             ),

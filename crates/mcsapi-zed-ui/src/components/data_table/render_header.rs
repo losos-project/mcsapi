@@ -30,7 +30,7 @@ pub fn render_table_header(
         .map(|entity| entity.to_string())
         .unwrap_or_default();
 
-    let shared_element_id: SharedString = format!("table-{}", element_id).into();
+    let shared_element_id: SharedString = format!("table-{element_id}").into();
     let pinned_cols = table_context.pinned_cols;
 
     let outer = h_flex()

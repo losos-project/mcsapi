@@ -30,7 +30,7 @@ pub(super) fn redrawn_area(
     screen: Rectangle<i32, Physical>,
 ) -> Option<Rectangle<i32, Physical>> {
     let area = changed
-        .reduce(|a, b| a.merge(b))
+        .reduce(mcsapi::Rectangle::merge)
         .and_then(|a| a.intersection(screen))?;
     // A blur near the change blurs some of it, and a blur redrawn in
     // part would blur its own output: the area grows to take in each

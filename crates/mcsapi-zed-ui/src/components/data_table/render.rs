@@ -72,7 +72,7 @@ impl RenderOnce for Table {
         };
 
         let (redistributable_entity, resizable_entity, resize_handles) =
-            if let Some(_) = interaction_state.as_ref() {
+            if interaction_state.as_ref().is_some() {
                 match &self.column_width_config {
                     ColumnWidthConfig::Redistributable { columns_state, .. } => (
                         Some(columns_state.clone()),
@@ -104,7 +104,7 @@ impl RenderOnce for Table {
         let is_resizable = resizable_entity.is_some();
 
         let table = div()
-            .when_some(table_width, |this, width| this.w(width))
+            .when_some(table_width, gpui::Styled::w)
             .h_full()
             .v_flex()
             .when_some(self.headers.take(), |this, headers| {
@@ -127,10 +127,9 @@ impl RenderOnce for Table {
                     }
                     let h_scroll_offset = scroll_handle_for_drag
                         .as_ref()
-                        .map(|h| h.offset().x)
-                        .unwrap_or(px(0.));
+                        .map_or(px(0.), |h| h.offset().x);
                     entity.update(cx, |state, cx| {
-                        state.on_drag_move(event, h_scroll_offset, window, cx)
+                        state.on_drag_move(event, h_scroll_offset, window, cx);
                     });
                 })
             })
@@ -151,7 +150,7 @@ impl RenderOnce for Table {
                             cx,
                         )
                     })
-                    .when_some(resize_handles, |parent, handles| parent.child(handles));
+                    .when_some(resize_handles, gpui::ParentElement::child);
 
                 content.into_any_element()
             })

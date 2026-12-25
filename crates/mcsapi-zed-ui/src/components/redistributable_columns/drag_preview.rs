@@ -107,12 +107,12 @@ impl RedistributableColumnsState {
         );
 
         let mut col_position = 0.0;
-        for length in rendered_widths[0..=divider_position].iter() {
+        for length in &rendered_widths[0..=divider_position] {
             col_position += length + divider_width;
         }
 
         let mut total_length_ratio = col_position;
-        for length in rendered_widths[divider_position + 1..].iter() {
+        for length in &rendered_widths[divider_position + 1..] {
             total_length_ratio += length;
         }
         let cols = rendered_behavior.cols();

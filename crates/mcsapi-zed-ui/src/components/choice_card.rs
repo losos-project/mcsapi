@@ -65,18 +65,21 @@ impl ChoiceCard {
     }
 
     /// Secondary text shown below the label and announced by assistive technology.
+    #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
         self
     }
 
     /// Draws the card border, and the radio indicator if any, in the error color.
+    #[must_use]
     pub fn invalid(mut self, invalid: bool) -> Self {
         self.invalid = invalid;
         self
     }
 
     /// The card is only focusable and shows a pointer cursor once a click handler is set.
+    #[must_use]
     pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,

@@ -5,7 +5,7 @@
 //!
 //! ## Related Crates:
 //!
-//! - [`ui_macros`] - proc_macros support for this crate
+//! - [`ui_macros`] - `proc_macros` support for this crate
 //! - `ui_input` - the single line input component
 
 pub mod component_prelude;

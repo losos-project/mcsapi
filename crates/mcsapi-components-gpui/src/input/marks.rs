@@ -127,7 +127,7 @@ mod tests {
         cx.run_until_parked();
         let slid = |cx: &mut gpui::VisualTestContext| field.read_with(cx, |field, _| field.slid);
         assert_eq!(slid(cx), px(0.0), "its start shows until it is used");
-        field.update_in(cx, |field, window, cx| field.focus(window, cx));
+        field.update_in(cx, TextInput::focus);
         cx.run_until_parked();
         assert!(slid(cx) > px(100.0), "then the cursor, which is at the end");
         field.update(cx, |field, cx| field.move_cursor(0, cx));

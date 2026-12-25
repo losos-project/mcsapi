@@ -11,3 +11,6 @@ repository.workspace = true
 # What a screen reader is told of the chrome.
 accesskit.workspace = true
 mcsapi-theme.workspace = true
+
+[lints]
+workspace = true

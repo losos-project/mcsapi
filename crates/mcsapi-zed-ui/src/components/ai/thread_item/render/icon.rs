@@ -11,7 +11,7 @@ impl ThreadItem {
             .size_4()
             .flex_none()
             .justify_center()
-            .when(!self.icon_visible, |this| this.invisible())
+            .when(!self.icon_visible, gpui::Styled::invisible)
     }
 
     pub(super) fn render_icon(&self) -> AnyElement {

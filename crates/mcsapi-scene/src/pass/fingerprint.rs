@@ -89,6 +89,7 @@ impl Fingerprint {
     /// `Some(Some(area))` when only in `area` (the box round the meshes that
     /// went and the ones that came), and `None` when the whole scene may
     /// differ, as when a window moved.
+    #[must_use]
     pub fn changed_since(&self, before: &Self) -> Option<Option<Rectangle<i32, Physical>>> {
         if self.layout != before.layout || self.passes.len() != before.passes.len() {
             return None;

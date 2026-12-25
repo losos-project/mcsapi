@@ -70,12 +70,11 @@ impl ContextMenu {
                         }
                     }))
                     .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                        if matches!(&this.submenu_state, SubmenuState::Open(_)) {
-                            if let Some(padded_bounds) = this.padded_submenu_bounds() {
-                                if padded_bounds.contains(&event.position) {
-                                    return;
-                                }
-                            }
+                        if matches!(&this.submenu_state, SubmenuState::Open(_))
+                            && let Some(padded_bounds) = this.padded_submenu_bounds()
+                            && padded_bounds.contains(&event.position)
+                        {
+                            return;
                         }
 
                         if let Some(parent) = &this.main_menu {
@@ -89,13 +88,13 @@ impl ContextMenu {
                             }
                         }
 
-                        this.cancel(&menu::Cancel, window, cx)
+                        this.cancel(&menu::Cancel, window, cx);
                     }))
                     .when_some(self.end_slot_action.as_ref(), |el, action| {
                         el.on_boxed_action(&**action, cx.listener(ContextMenu::end_slot))
                     })
                     .when(!self.delayed, |mut el| {
-                        for item in self.items.iter() {
+                        for item in &self.items {
                             if let ContextMenuItem::Entry(ContextMenuEntry {
                                 action: Some(action),
                                 disabled: false,

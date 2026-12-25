@@ -97,6 +97,7 @@ pub struct Foreign {
 
 impl Foreign {
     /// Offers the globals.
+    #[must_use]
     pub fn new<D: ForeignHandler>(dh: &DisplayHandle) -> Self {
         dh.create_global::<D, ZwlrForeignToplevelManagerV1, ()>(3, ());
         Self {

@@ -17,11 +17,13 @@ pub struct RightClickMenu<M: ManagedView> {
 }
 
 impl<M: ManagedView> RightClickMenu<M> {
+    #[must_use]
     pub fn menu(mut self, f: impl Fn(&mut Window, &mut App) -> Entity<M> + 'static) -> Self {
         self.menu_builder = Some(Rc::new(move |window, cx| Some(f(window, cx))));
         self
     }
 
+    #[must_use]
     pub fn maybe_menu(
         mut self,
         f: impl Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static,
@@ -30,6 +32,7 @@ impl<M: ManagedView> RightClickMenu<M> {
         self
     }
 
+    #[must_use]
     pub fn trigger<F, E>(mut self, e: F) -> Self
     where
         F: FnOnce(bool, &mut Window, &mut App) -> E + 'static,
@@ -43,12 +46,14 @@ impl<M: ManagedView> RightClickMenu<M> {
 
     /// anchor defines which corner of the menu to anchor to the attachment point
     /// (by default the cursor position, but see attach)
+    #[must_use]
     pub fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = Some(anchor);
         self
     }
 
     /// attach defines which corner of the handle to attach the menu's anchor to
+    #[must_use]
     pub fn attach(mut self, attach: Anchor) -> Self {
         self.attach = Some(attach);
         self

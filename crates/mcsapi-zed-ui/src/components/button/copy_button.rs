@@ -20,8 +20,7 @@ impl CopyButtonState {
 
     fn is_copied(&self) -> bool {
         self.copied_at
-            .map(|t| t.elapsed() < COPIED_STATE_DURATION)
-            .unwrap_or(false)
+            .is_some_and(|t| t.elapsed() < COPIED_STATE_DURATION)
     }
 
     fn mark_copied(&mut self) {
@@ -53,26 +52,31 @@ impl CopyButton {
         }
     }
 
+    #[must_use]
     pub fn icon_size(mut self, icon_size: IconSize) -> Self {
         self.icon_size = icon_size;
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
+    #[must_use]
     pub fn tooltip_label(mut self, tooltip_label: impl Into<SharedString>) -> Self {
         self.tooltip_label = tooltip_label.into();
         self
     }
 
+    #[must_use]
     pub fn visible_on_hover(mut self, visible_on_hover: impl Into<SharedString>) -> Self {
         self.visible_on_hover = Some(visible_on_hover.into());
         self
     }
 
+    #[must_use]
     pub fn custom_on_click(
         mut self,
         custom_on_click: impl Fn(&mut Window, &mut App) + 'static,
@@ -121,7 +125,7 @@ impl RenderOnce for CopyButton {
                     cx.background_executor().timer(COPIED_STATE_DURATION).await;
                     cx.update(|cx| {
                         cx.notify(state_id);
-                    })
+                    });
                 })
                 .detach();
             });

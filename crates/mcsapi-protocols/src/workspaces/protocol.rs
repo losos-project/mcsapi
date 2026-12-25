@@ -1,7 +1,7 @@
 //! The protocol's objects, and what a pager asks through them.
 
 use super::{Workspaces, WorkspacesHandler};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use smithay::reexports::{
     wayland_protocols::ext::workspace::v1::server::{
@@ -71,7 +71,8 @@ impl<D: WorkspacesHandler> Dispatch<ExtWorkspaceManagerV1, Pending, D> for Works
     ) {
         match request {
             ext_workspace_manager_v1::Request::Commit => {
-                let ids = std::mem::take(&mut *pending.0.lock().unwrap_or_else(|e| e.into_inner()));
+                let ids =
+                    std::mem::take(&mut *pending.0.lock().unwrap_or_else(PoisonError::into_inner));
                 host.activate_workspaces(ids);
             }
             ext_workspace_manager_v1::Request::Stop => {
@@ -132,7 +133,7 @@ impl<D: WorkspacesHandler> Dispatch<ExtWorkspaceHandleV1, String, D> for Workspa
             pending
                 .0
                 .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .unwrap_or_else(PoisonError::into_inner)
                 .push(id.clone());
         }
     }

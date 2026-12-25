@@ -20,6 +20,7 @@ pub enum IconSize {
 }
 
 impl IconSize {
+    #[must_use]
     pub fn rems(self) -> Rems {
         match self {
             IconSize::Indicator => rems_from_px(10_f32),

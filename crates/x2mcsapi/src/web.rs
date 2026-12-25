@@ -12,6 +12,7 @@ use crate::{Style, font_list};
 /// from `mcsapi-components-gpui`, submit buttons like a primary one, fields
 /// like an `Input`, and dialogs like a `Dialog`. Rules use `!important`
 /// because they must win over the page's own stylesheet.
+#[must_use]
 pub fn web_css(style: &Style) -> String {
     let p = style.palette();
     let g = &style.geometry;

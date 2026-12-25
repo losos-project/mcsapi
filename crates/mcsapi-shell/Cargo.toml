@@ -21,3 +21,6 @@ tracing.workspace = true
 [features]
 # Pictures of GPUI windows, for a shell that draws with them.
 gpui = ["dep:smithay-gpui", "smithay-gpui/gpui"]
+
+[lints]
+workspace = true

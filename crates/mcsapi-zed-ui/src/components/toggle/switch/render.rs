@@ -38,7 +38,7 @@ impl RenderOnce for Switch {
         let switch = div()
             .id((self.id.clone(), "switch"))
             .role(Role::Switch)
-            .when_some(aria_label, |this, label| this.aria_label(label))
+            .when_some(aria_label, gpui::StatefulInteractiveElement::aria_label)
             .when_some(aria_keyshortcuts, |this, keyshortcuts| {
                 this.aria_keyshortcuts(keyshortcuts)
             })
@@ -64,7 +64,7 @@ impl RenderOnce for Switch {
                         })
                         .when_some(self.on_click.clone(), |this, on_click| {
                             this.on_click(move |_, window, cx| {
-                                on_click(&self.toggle_state.inverse(), window, cx)
+                                on_click(&self.toggle_state.inverse(), window, cx);
                             })
                         })
                 },
@@ -76,8 +76,8 @@ impl RenderOnce for Switch {
                     .group(group_id.clone())
                     .child(
                         h_flex()
-                            .when(is_on, |on| on.justify_end())
-                            .when(!is_on, |off| off.justify_start())
+                            .when(is_on, gpui::Styled::justify_end)
+                            .when(!is_on, gpui::Styled::justify_start)
                             .size_full()
                             .rounded_full()
                             .px(DynamicSpacing::Base02.px(cx))
@@ -132,7 +132,7 @@ impl RenderOnce for Switch {
                 self.on_click.filter(|_| !self.disabled),
                 |this, on_click| {
                     this.on_click(move |_, window, cx| {
-                        on_click(&self.toggle_state.inverse(), window, cx)
+                        on_click(&self.toggle_state.inverse(), window, cx);
                     })
                 },
             )

@@ -62,7 +62,7 @@ impl RenderOnce for ThreadItem {
             .border_r_2()
             .border_color(gpui::transparent_black())
             .when(self.focused, |s| s.border_color(color.panel_focused_border))
-            .when(self.rounded, |s| s.rounded_sm())
+            .when(self.rounded, gpui::Styled::rounded_sm)
             .hover(|s| s.bg(color.ghost_element_hover))
             .active(|s| s.bg(color.ghost_element_active))
             .on_hover(self.on_hover)
@@ -99,14 +99,12 @@ impl RenderOnce for ThreadItem {
                                                 .group_name("thread-item"),
                                         )
                                     })
-                                    .child(
-                                        h_flex()
-                                            .pr_1p5()
-                                            .child(slot)
-                                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                                cx.stop_propagation()
-                                            }),
-                                    ),
+                                    .child(h_flex().pr_1p5().child(slot).on_mouse_down(
+                                        MouseButton::Left,
+                                        |_, _, cx| {
+                                            cx.stop_propagation();
+                                        },
+                                    )),
                             )
                         })
                     }),
@@ -130,24 +128,24 @@ impl ThreadItem {
         } else if self.title_generating {
             Label::new(title)
                 .color(Color::Muted)
-                .when(!opaque_window, |label| label.truncate())
+                .when(!opaque_window, LabelCommon::truncate)
                 .with_animation(
                     "generating-title",
                     Animation::new(Duration::from_secs(2))
                         .repeat()
                         .with_easing(pulsating_between(0.4, 0.8)),
-                    |label, delta| label.alpha(delta),
+                    LabelCommon::alpha,
                 )
                 .into_any_element()
         } else if highlight_positions.is_empty() {
             Label::new(title)
-                .when_some(self.title_label_color, |label, color| label.color(color))
-                .when(!opaque_window, |label| label.truncate())
+                .when_some(self.title_label_color, LabelCommon::color)
+                .when(!opaque_window, LabelCommon::truncate)
                 .into_any_element()
         } else {
             HighlightedLabel::new(title, highlight_positions)
-                .when_some(self.title_label_color, |label, color| label.color(color))
-                .when(!opaque_window, |label| label.truncate())
+                .when_some(self.title_label_color, LabelCommon::color)
+                .when(!opaque_window, LabelCommon::truncate)
                 .into_any_element()
         }
     }

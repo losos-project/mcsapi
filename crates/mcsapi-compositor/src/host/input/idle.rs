@@ -23,7 +23,7 @@ impl<S: Shell + 'static> Host<S> {
     /// Recomputes whether a visible surface inhibits idling, on a window the
     /// shell lets keep the session awake.
     pub(in crate::host) fn update_idle_inhibit(&mut self, placements: &[Placement]) {
-        self.inputs.inhibitors.retain(|s| s.is_alive());
+        self.inputs.inhibitors.retain(Resource::is_alive);
         let visible = self.inputs.inhibitors.iter().any(|surface| {
             let mut root = surface.clone();
             while let Some(parent) = get_parent(&root) {

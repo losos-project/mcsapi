@@ -31,21 +31,20 @@ impl ContextMenu {
                     if let Some(ignore_until) = this.ignore_blur_until {
                         if Instant::now() < ignore_until {
                             return;
-                        } else {
-                            this.ignore_blur_until = None;
+                        }
+                        this.ignore_blur_until = None;
+                    }
+
+                    if this.main_menu.is_none()
+                        && let SubmenuState::Open(open_submenu) = &this.submenu_state
+                    {
+                        let submenu_focus = open_submenu.entity.read(cx).focus_handle.clone();
+                        if submenu_focus.contains_focused(window, cx) {
+                            return;
                         }
                     }
 
-                    if this.main_menu.is_none() {
-                        if let SubmenuState::Open(open_submenu) = &this.submenu_state {
-                            let submenu_focus = open_submenu.entity.read(cx).focus_handle.clone();
-                            if submenu_focus.contains_focused(window, cx) {
-                                return;
-                            }
-                        }
-                    }
-
-                    this.cancel(&menu::Cancel, window, cx)
+                    this.cancel(&menu::Cancel, window, cx);
                 },
             );
             window.refresh();
@@ -127,22 +126,20 @@ impl ContextMenu {
                         if let Some(ignore_until) = this.ignore_blur_until {
                             if Instant::now() < ignore_until {
                                 return;
-                            } else {
-                                this.ignore_blur_until = None;
+                            }
+                            this.ignore_blur_until = None;
+                        }
+
+                        if this.main_menu.is_none()
+                            && let SubmenuState::Open(open_submenu) = &this.submenu_state
+                        {
+                            let submenu_focus = open_submenu.entity.read(cx).focus_handle.clone();
+                            if submenu_focus.contains_focused(window, cx) {
+                                return;
                             }
                         }
 
-                        if this.main_menu.is_none() {
-                            if let SubmenuState::Open(open_submenu) = &this.submenu_state {
-                                let submenu_focus =
-                                    open_submenu.entity.read(cx).focus_handle.clone();
-                                if submenu_focus.contains_focused(window, cx) {
-                                    return;
-                                }
-                            }
-                        }
-
-                        this.cancel(&menu::Cancel, window, cx)
+                        this.cancel(&menu::Cancel, window, cx);
                     },
                 ),
                 keep_open_on_confirm: false,

@@ -56,9 +56,9 @@ impl SpinnerVariant {
 
     fn duration(&self) -> Duration {
         match self {
-            SpinnerVariant::Dots => Duration::from_millis(1000),
-            SpinnerVariant::DotsVariant => Duration::from_millis(1000),
-            SpinnerVariant::Sand => Duration::from_millis(2000),
+            SpinnerVariant::Dots => Duration::from_secs(1),
+            SpinnerVariant::DotsVariant => Duration::from_secs(1),
+            SpinnerVariant::Sand => Duration::from_secs(2),
         }
     }
 
@@ -71,11 +71,19 @@ impl SpinnerVariant {
     }
 }
 
+impl Default for SpinnerLabel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SpinnerLabel {
+    #[must_use]
     pub fn new() -> Self {
         Self::with_variant(SpinnerVariant::default())
     }
 
+    #[must_use]
     pub fn with_variant(variant: SpinnerVariant) -> Self {
         let frames = variant.frames();
         let duration = variant.duration();
@@ -88,14 +96,17 @@ impl SpinnerLabel {
         }
     }
 
+    #[must_use]
     pub fn dots() -> Self {
         Self::with_variant(SpinnerVariant::Dots)
     }
 
+    #[must_use]
     pub fn dots_variant() -> Self {
         Self::with_variant(SpinnerVariant::DotsVariant)
     }
 
+    #[must_use]
     pub fn sand() -> Self {
         Self::with_variant(SpinnerVariant::Sand)
     }

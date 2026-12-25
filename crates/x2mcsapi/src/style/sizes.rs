@@ -32,6 +32,7 @@ pub struct Geometry {
 
 impl Geometry {
     /// The sizes the components have with `tokens`.
+    #[must_use]
     pub fn of(tokens: &Tokens) -> Self {
         let (control, small) = (ButtonSize::Default, ButtonSize::Sm);
         let radius = f32::from(tokens.radius);
@@ -71,6 +72,7 @@ pub struct Fonts {
 impl Fonts {
     /// The theme's families, then an emoji font and a generic CSS family
     /// for what those lack.
+    #[must_use]
     pub fn of(fonts: &ThemeFonts) -> Self {
         let families = |family: &str, generic: &str| {
             [family, "Noto Emoji", generic].map(str::to_owned).to_vec()

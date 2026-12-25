@@ -33,6 +33,7 @@ pub struct Oklch {
 }
 
 /// Converts an [`Hsla`] color into the OKLab color space.
+#[must_use]
 pub fn hsla_to_oklab(color: Hsla) -> Oklab {
     let oklab = palette::Oklab::from_color(hsla_to_linear(color));
     Oklab {
@@ -43,6 +44,7 @@ pub fn hsla_to_oklab(color: Hsla) -> Oklab {
 }
 
 /// Converts an [`Hsla`] color into the OKLCh color space.
+#[must_use]
 pub fn hsla_to_oklch(color: Hsla) -> Oklch {
     let oklch = palette::Oklch::from_color(hsla_to_linear(color));
     Oklch {
@@ -54,6 +56,7 @@ pub fn hsla_to_oklch(color: Hsla) -> Oklch {
 
 /// Converts an [`Oklch`] color back into [`Hsla`], using `alpha` for the
 /// resulting alpha channel. Channels outside the sRGB gamut are clamped.
+#[must_use]
 pub fn oklch_to_hsla(color: Oklch, alpha: f32) -> Hsla {
     let oklch = palette::Oklch {
         l: color.l,

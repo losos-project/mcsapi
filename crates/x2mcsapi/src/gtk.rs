@@ -11,6 +11,7 @@ use crate::{Style, font_list};
 /// XDG data directory, then launch apps with `GTK_THEME=<name>`. Libadwaita
 /// apps ignore `GTK_THEME` for most widgets, but read the named colors when
 /// the file is also installed as `~/.config/gtk-4.0/gtk.css`.
+#[must_use]
 pub fn gtk_css(style: &Style) -> String {
     let p = style.palette();
     let g = &style.geometry;
@@ -54,7 +55,7 @@ pub fn gtk_css(style: &Style) -> String {
     let entry_height = (g.control_height - 2.0 * (g.input_padding_y + g.border_width)).max(0.0);
     let _ = write!(
         css,
-        r#"
+        r"
 window, .background {{
   background-color: @theme_bg_color;
   color: @theme_fg_color;
@@ -126,7 +127,7 @@ separator {{
 textview, .monospace {{
   font-family: {mono};
 }}
-"#,
+",
         font = font_list(&f.proportional),
         weight = f.weight,
         body_size = f.body_size,
@@ -149,6 +150,7 @@ textview, .monospace {{
 
 /// [`gtk_css`] plus GTK 4 only rules, such as the focus ring of entries whose
 /// text child holds the focus. GTK 3 rejects these selectors.
+#[must_use]
 pub fn gtk4_css(style: &Style) -> String {
     let mut css = gtk_css(style);
     let _ = write!(

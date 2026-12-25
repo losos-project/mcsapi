@@ -84,7 +84,7 @@ pub(super) fn error_alert(
             [sized(
                 ErrorAlert::new(&Sample::error())
                     .docs(Sample::docs())
-                    .on_dismiss(|_, _, _| {}),
+                    .on_dismiss(|(), _, _| {}),
             )],
         ),
         row(

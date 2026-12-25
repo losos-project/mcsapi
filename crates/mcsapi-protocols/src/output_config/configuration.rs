@@ -1,7 +1,7 @@
 //! A configuration a client builds, and whether it keeps the output as it is.
 
 use super::{OutputConfig, OutputConfigHandler};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use smithay::reexports::{
     wayland_protocols_wlr::output_management::v1::server::{
@@ -74,7 +74,7 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>,
         _dh: &DisplayHandle,
         data_init: &mut DataInit<'_, D>,
     ) {
-        let mut pending = pending.lock().unwrap_or_else(|e| e.into_inner());
+        let mut pending = pending.lock().unwrap_or_else(PoisonError::into_inner);
         let configured = |pending: &Pending| {
             if pending.head.is_some() {
                 configuration.post_error(
@@ -126,7 +126,7 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>,
                     .and_then(|h| h.data::<Mutex<HeadChange>>())
                     .is_some_and(|c| {
                         c.lock()
-                            .unwrap_or_else(|e| e.into_inner())
+                            .unwrap_or_else(PoisonError::into_inner)
                             .keeps(mode, host.vrr())
                     });
                 if keeps {

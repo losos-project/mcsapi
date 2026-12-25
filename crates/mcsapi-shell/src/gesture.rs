@@ -60,6 +60,7 @@ pub enum GestureEvent {
 
 impl GestureEvent {
     /// Whether this starts a gesture.
+    #[must_use]
     pub fn is_begin(&self) -> bool {
         matches!(
             self,
@@ -68,6 +69,7 @@ impl GestureEvent {
     }
 
     /// Whether this ends a gesture.
+    #[must_use]
     pub fn is_end(&self) -> bool {
         matches!(
             self,

@@ -22,11 +22,11 @@ impl ContextMenu {
                     this.suppress_focus_selection = true;
                     window.focus(&this.focus_handle.clone(), cx);
 
-                    if let SubmenuState::Open(open_submenu) = &this.submenu_state {
-                        if open_submenu.item_index != ix {
-                            this.close_submenu(false, cx);
-                            cx.notify();
-                        }
+                    if let SubmenuState::Open(open_submenu) = &this.submenu_state
+                        && open_submenu.item_index != ix
+                    {
+                        this.close_submenu(false, cx);
+                        cx.notify();
                     }
                 }
             }))
@@ -66,8 +66,7 @@ impl ContextMenu {
                                 // (prevents accidental close when moving diagonally toward submenu)
                                 let should_close = parent
                                     .submenu_safety_threshold_x
-                                    .map(|threshold_x| mouse_pos.x < threshold_x)
-                                    .unwrap_or(true);
+                                    .is_none_or(|threshold_x| mouse_pos.x < threshold_x);
 
                                 if should_close {
                                     parent.close_submenu(true, cx);

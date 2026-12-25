@@ -87,6 +87,7 @@ pub struct DiagnosticColors {
 }
 
 impl StatusColors {
+    #[must_use]
     pub fn dark() -> Self {
         Self {
             conflict: red().dark().step_9(),
@@ -134,6 +135,7 @@ impl StatusColors {
         }
     }
 
+    #[must_use]
     pub fn light() -> Self {
         Self {
             conflict: red().light().step_9(),
@@ -181,6 +183,7 @@ impl StatusColors {
         }
     }
 
+    #[must_use]
     pub fn diagnostic(&self) -> DiagnosticColors {
         DiagnosticColors {
             error: self.error,

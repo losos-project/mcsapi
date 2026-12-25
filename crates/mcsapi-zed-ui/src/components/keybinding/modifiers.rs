@@ -50,7 +50,7 @@ pub(super) fn render_modifiers_with_style(
     };
 
     let table = {
-        use KeyOrIcon::*;
+        use KeyOrIcon::Key;
 
         [
             Modifier {

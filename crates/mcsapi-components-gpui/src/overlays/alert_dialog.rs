@@ -1,4 +1,4 @@
-//! shadcn's AlertDialog.
+//! shadcn's `AlertDialog`.
 
 use std::rc::Rc;
 
@@ -17,7 +17,7 @@ pub enum AlertDialogAction {
     Cancel,
 }
 
-/// shadcn's AlertDialog: a modal question with confirm and cancel buttons.
+/// shadcn's `AlertDialog`: a modal question with confirm and cancel buttons.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct AlertDialog {
@@ -88,7 +88,7 @@ impl RenderOnce for AlertDialog {
         let answer = |action| {
             let handler = handler.clone();
             move |_: &gpui::ClickEvent, window: &mut Window, cx: &mut App| {
-                handler(&action, window, cx)
+                handler(&action, window, cx);
             }
         };
         let title = self.title.clone();

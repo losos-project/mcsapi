@@ -70,10 +70,10 @@ pub struct ContextMenu {
     submenu_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     submenu_trigger_mouse_down: bool,
     ignore_blur_until: Option<Instant>,
-    /// When set to true, the next on_focus_in callback will not automatically
+    /// When set to true, the next `on_focus_in` callback will not automatically
     /// select an item. This prevents a visual flash where a submenu close in
-    /// on_hover(false) returns focus to the main menu and on_focus_in
-    /// re-selects the first item before the next on_hover(true) clears it.
+    /// `on_hover(false)` returns focus to the main menu and `on_focus_in`
+    /// re-selects the first item before the next `on_hover(true)` clears it.
     /// Always true when accessibility support is disabled.
     suppress_focus_selection: bool,
 }
@@ -117,21 +117,20 @@ impl ContextMenu {
                 if let Some(ignore_until) = context_menu.ignore_blur_until {
                     if Instant::now() < ignore_until {
                         return;
-                    } else {
-                        context_menu.ignore_blur_until = None;
+                    }
+                    context_menu.ignore_blur_until = None;
+                }
+
+                if context_menu.main_menu.is_none()
+                    && let SubmenuState::Open(open_submenu) = &context_menu.submenu_state
+                {
+                    let submenu_focus = open_submenu.entity.read(cx).focus_handle.clone();
+                    if submenu_focus.contains_focused(window, cx) {
+                        return;
                     }
                 }
 
-                if context_menu.main_menu.is_none() {
-                    if let SubmenuState::Open(open_submenu) = &context_menu.submenu_state {
-                        let submenu_focus = open_submenu.entity.read(cx).focus_handle.clone();
-                        if submenu_focus.contains_focused(window, cx) {
-                            return;
-                        }
-                    }
-                }
-
-                context_menu.cancel(&menu::Cancel, window, cx)
+                context_menu.cancel(&menu::Cancel, window, cx);
             },
         );
         window.refresh();

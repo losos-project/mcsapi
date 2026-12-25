@@ -20,7 +20,7 @@ impl TextInput {
         if event.modifiers.shift {
             self.select_to(index, cx);
         } else {
-            self.move_to(index, cx)
+            self.move_to(index, cx);
         }
     }
 
@@ -42,7 +42,7 @@ impl TextInput {
     pub(super) fn move_to(&mut self, offset: usize, cx: &mut Context<Self>) {
         self.selected_range = offset..offset;
         self.selection_reversed = false;
-        cx.notify()
+        cx.notify();
     }
 
     pub(super) fn cursor_offset(&self) -> usize {
@@ -55,15 +55,15 @@ impl TextInput {
 
     pub(super) fn select_to(&mut self, offset: usize, cx: &mut Context<Self>) {
         if self.selection_reversed {
-            self.selected_range.start = offset
+            self.selected_range.start = offset;
         } else {
-            self.selected_range.end = offset
-        };
+            self.selected_range.end = offset;
+        }
         if self.selected_range.end < self.selected_range.start {
             self.selection_reversed = !self.selection_reversed;
             self.selected_range = self.selected_range.end..self.selected_range.start;
         }
-        cx.notify()
+        cx.notify();
     }
 
     /// The shaped line holding content offset `offset`.

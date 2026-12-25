@@ -34,12 +34,14 @@ impl Desktop {
 
     /// The active workspace's ID.
     #[napi(getter)]
+    #[must_use]
     pub fn active_workspace(&self) -> i64 {
         self.inner.active().id().get() as i64
     }
 
     /// Returns a snapshot of the active workspace.
     #[napi]
+    #[must_use]
     pub fn active(&self) -> WorkspaceState {
         let active = self.inner.active().id();
         workspace_state(self.inner.active(), active)
@@ -47,6 +49,7 @@ impl Desktop {
 
     /// Returns snapshots of every workspace in ID order.
     #[napi]
+    #[must_use]
     pub fn workspaces(&self) -> Vec<WorkspaceState> {
         let active = self.inner.active().id();
         self.inner

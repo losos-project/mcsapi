@@ -35,6 +35,7 @@ fn json_string(text: &str) -> String {
 ///  "fonts":{"sans":"Inter",...},"icons":{"theme":"Papirus-Dark",...},
 ///  "portal":{"color_scheme":1,"accent_color":[0.28,0.7,0.75],"contrast":0}}
 /// ```
+#[must_use]
 pub fn json(id: &str, theme: &Theme) -> String {
     let p = &theme.palette;
     let t = theme.tokens();

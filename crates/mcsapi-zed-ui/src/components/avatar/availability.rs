@@ -20,6 +20,7 @@ pub struct AvatarAvailabilityIndicator {
 
 impl AvatarAvailabilityIndicator {
     /// Creates a new indicator
+    #[must_use]
     pub fn new(availability: CollaboratorAvailability) -> Self {
         Self {
             availability,
@@ -29,11 +30,13 @@ impl AvatarAvailabilityIndicator {
     }
 
     /// Sets the size of the [`Avatar`](crate::Avatar) this indicator appears on.
+    #[must_use]
     pub fn avatar_size(mut self, size: impl Into<Option<Pixels>>) -> Self {
         self.avatar_size = size.into();
         self
     }
 
+    #[must_use]
     pub fn border_color(mut self, color: impl Into<Hsla>) -> Self {
         self.border_color = Some(color.into());
         self

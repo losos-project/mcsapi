@@ -17,7 +17,7 @@ impl ChoiceCard {
                 div().size_3().flex_none().child(
                     canvas(
                         |_, _, _| {},
-                        move |bounds, _, window, cx| {
+                        move |bounds, (), window, cx| {
                             let bounds = window.pixel_snap_bounds(bounds);
                             let radius = bounds.size.width.min(bounds.size.height) / 2.;
                             window.paint_quad(quad(

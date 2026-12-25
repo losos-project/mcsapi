@@ -43,7 +43,7 @@ impl RenderOnce for KeyBinding {
                 .children(keystrokes.iter().map(|keystroke| {
                     h_flex()
                         .flex_none()
-                        .when(self.style == KeyBindingStyle::Default, |this| this.py_0p5())
+                        .when(self.style == KeyBindingStyle::Default, gpui::Styled::py_0p5)
                         .rounded_xs()
                         .text_color(color.unwrap_or(Color::Muted).color(cx))
                         .children(render_keybinding_keystroke_with_style(

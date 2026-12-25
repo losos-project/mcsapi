@@ -14,7 +14,7 @@ pub(super) fn watch<S: Shell + 'static>(
     handle: &LoopHandle<'static, Host<S>>,
     sources: Sources,
 ) -> Result {
-    handle.insert_source(sources.input, |event, _, host| {
+    handle.insert_source(sources.input, |event, (), host| {
         host.input(event);
         host.run_commands();
     })?;
@@ -27,7 +27,7 @@ pub(super) fn watch<S: Shell + 'static>(
         }
         DrmEvent::Error(e) => tracing::error!(error = %e, "DRM error"),
     })?;
-    handle.insert_source(sources.session, |event, _, host| {
+    handle.insert_source(sources.session, |event, (), host| {
         host.redraw.dirty = true;
         if let Backend::Kms(k) = &mut host.backend {
             match event {
@@ -40,7 +40,7 @@ pub(super) fn watch<S: Shell + 'static>(
         }
     })?;
     // A display plugged in or out shows up as a change of its GPU.
-    handle.insert_source(sources.udev, |event, _, host| {
+    handle.insert_source(sources.udev, |event, (), host| {
         if let UdevEvent::Changed { .. } = event
             && let Backend::Kms(k) = &mut host.backend
         {

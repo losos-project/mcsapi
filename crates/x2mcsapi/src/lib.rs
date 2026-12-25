@@ -58,6 +58,7 @@ fn font_list(families: &[String]) -> String {
 
 /// Every target, with the file path it is installed at under the output
 /// directory used by [`install`].
+#[must_use]
 pub fn targets(style: &Style) -> [(&'static str, String); 6] {
     [
         ("web/x2mcsapi.css", web_css(style)),

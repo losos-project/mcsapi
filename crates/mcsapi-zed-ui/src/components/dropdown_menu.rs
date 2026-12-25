@@ -93,16 +93,19 @@ impl DropdownMenu {
         }
     }
 
+    #[must_use]
     pub fn style(mut self, style: DropdownStyle) -> Self {
         self.style = style;
         self
     }
 
+    #[must_use]
     pub fn trigger_size(mut self, size: ButtonSize) -> Self {
         self.trigger_size = size;
         self
     }
 
+    #[must_use]
     pub fn trigger_tooltip(
         mut self,
         tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static,
@@ -111,38 +114,45 @@ impl DropdownMenu {
         self
     }
 
+    #[must_use]
     pub fn trigger_icon(mut self, icon: IconName) -> Self {
         self.trigger_icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn full_width(mut self, full_width: bool) -> Self {
         self.full_width = full_width;
         self
     }
 
+    #[must_use]
     pub fn handle(mut self, handle: PopoverMenuHandle<ContextMenu>) -> Self {
         self.handle = Some(handle);
         self
     }
 
     /// Defines which corner of the handle to attach the menu's anchor to.
+    #[must_use]
     pub fn attach(mut self, attach: Anchor) -> Self {
         self.attach = Some(attach);
         self
     }
 
     /// Offsets the position of the menu by that many pixels.
+    #[must_use]
     pub fn offset(mut self, offset: Point<Pixels>) -> Self {
         self.offset = Some(offset);
         self
     }
 
+    #[must_use]
     pub fn tab_index(mut self, arg: isize) -> Self {
         self.tab_index = Some(arg);
         self
     }
 
+    #[must_use]
     pub fn no_chevron(mut self) -> Self {
         self.chevron = false;
         self
@@ -150,6 +160,7 @@ impl DropdownMenu {
 
     /// Sets the label announced by assistive technology.
     /// Defaults to the trigger's visible label (typically the current value).
+    #[must_use]
     pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
@@ -157,6 +168,7 @@ impl DropdownMenu {
 
     /// Sets the supplementary description announced by assistive technology
     /// after the combobox's name, role, and value.
+    #[must_use]
     pub fn aria_description(mut self, description: impl Into<SharedString>) -> Self {
         self.aria_description = Some(description.into());
         self
@@ -164,6 +176,7 @@ impl DropdownMenu {
 
     /// Sets the current value announced by assistive technology (the selected
     /// option). Defaults to the trigger's visible text label.
+    #[must_use]
     pub fn aria_value(mut self, value: impl Into<SharedString>) -> Self {
         self.aria_value = Some(value.into());
         self

@@ -76,7 +76,7 @@ fn main() -> miette::Result<()> {
         match arg.as_str() {
             "--theme" => match args.next() {
                 Some(name) if PRESETS.iter().any(|p| p.name.eq_ignore_ascii_case(&name)) => {
-                    options.preset = Some(name)
+                    options.preset = Some(name);
                 }
                 Some(name) => return Err(bad(format!("no theme preset named {name}")).into()),
                 None => return Err(bad("--theme needs a preset").into()),

@@ -82,8 +82,8 @@ mod tests {
             text: None,
             pressed: true,
             mods: Modifiers {
-                ctrl,
                 shift,
+                ctrl,
                 ..Default::default()
             },
         };

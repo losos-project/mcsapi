@@ -39,21 +39,25 @@ impl AiSettingItem {
         }
     }
 
+    #[must_use]
     pub fn icon(mut self, element: impl IntoElement) -> Self {
         self.icon = Some(element.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn detail_label(mut self, detail: impl Into<SharedString>) -> Self {
         self.detail_label = Some(detail.into());
         self
     }
 
+    #[must_use]
     pub fn action(mut self, element: impl IntoElement) -> Self {
         self.actions.push(element.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn details(mut self, element: impl IntoElement) -> Self {
         self.details = Some(element.into_any_element());
         self
@@ -73,8 +77,8 @@ impl RenderOnce for AiSettingItem {
             details,
         } = self;
 
-        let source_id = format!("source-{}", id);
-        let icon_id = format!("icon-{}", id);
+        let source_id = format!("source-{id}");
+        let icon_id = format!("icon-{id}");
         let status_tooltip = status.tooltip_text();
         let source_tooltip = source.tooltip_text(&label);
 
@@ -102,11 +106,11 @@ impl RenderOnce for AiSettingItem {
             div()
                 .child(icon_element)
                 .with_animation(
-                    format!("icon-pulse-{}", id),
+                    format!("icon-pulse-{id}"),
                     Animation::new(Duration::from_secs(2))
                         .repeat()
                         .with_easing(pulsating_between(0.4, 0.8)),
-                    |element, delta| element.opacity(delta),
+                    gpui::Styled::opacity,
                 )
                 .into_any_element()
         } else {

@@ -19,11 +19,13 @@ pub struct Rgba {
 
 impl Rgba {
     /// Returns this color with a different alpha.
+    #[must_use]
     pub fn with_alpha(self, a: u8) -> Self {
         Self { a, ..self }
     }
 
     /// Formats as `rgba(r, g, b, a)`, which Qt and GTK 3 accept.
+    #[must_use]
     pub fn css_rgba(self) -> String {
         format!(
             "rgba({}, {}, {}, {})",

@@ -78,6 +78,7 @@ impl ScrollbarRevealPolicy {
 }
 
 impl ScrollbarStyle {
+    #[must_use]
     pub const fn to_pixels(&self) -> Pixels {
         match self {
             ScrollbarStyle::Regular => px(6.),

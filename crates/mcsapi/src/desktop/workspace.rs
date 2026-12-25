@@ -24,11 +24,13 @@ pub struct Workspace {
 
 impl Workspace {
     /// Returns this workspace's stable identity.
+    #[must_use]
     pub const fn id(&self) -> WorkspaceId {
         self.id
     }
 
     /// Returns windows in tiling order without allocating.
+    #[must_use]
     pub fn windows(&self) -> Windows<'_> {
         Windows {
             inner: self.windows.iter(),
@@ -39,11 +41,13 @@ impl Workspace {
     }
 
     /// Returns the focused window, or `None` for an empty workspace.
+    #[must_use]
     pub fn focused(&self) -> Option<WindowId> {
         self.focused
     }
 
     /// Returns the current layout.
+    #[must_use]
     pub const fn layout(&self) -> Layout {
         self.layout
     }

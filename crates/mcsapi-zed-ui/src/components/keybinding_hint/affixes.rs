@@ -93,6 +93,7 @@ impl KeybindingHint {
     ///     .prefix("Cut:");
     /// # }
     /// ```
+    #[must_use]
     pub fn prefix(mut self, prefix: impl Into<SharedString>) -> Self {
         self.prefix = Some(prefix.into());
         self
@@ -117,6 +118,7 @@ impl KeybindingHint {
     ///     .suffix("Find");
     /// # }
     /// ```
+    #[must_use]
     pub fn suffix(mut self, suffix: impl Into<SharedString>) -> Self {
         self.suffix = Some(suffix.into());
         self

@@ -122,7 +122,7 @@ impl RenderOnce for Spinner {
         let width = (self.size / 8.0).max(1.5);
         canvas(
             |_, _, _| {},
-            move |bounds, _, window, _| {
+            move |bounds, (), window, _| {
                 let turns = EPOCH.get_or_init(Instant::now).elapsed().as_secs_f32() / 0.9;
                 let start = turns.fract() * std::f32::consts::TAU;
                 if let Some(path) = arc(bounds, start, 4.5, width) {

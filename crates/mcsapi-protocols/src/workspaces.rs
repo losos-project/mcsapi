@@ -54,6 +54,7 @@ pub struct Workspaces {
 
 impl Workspaces {
     /// Offers the global.
+    #[must_use]
     pub fn new<D: WorkspacesHandler>(dh: &DisplayHandle) -> Self {
         dh.create_global::<D, ExtWorkspaceManagerV1, ()>(1, ());
         Self::default()

@@ -1,4 +1,4 @@
-//! shadcn's Toggle and ToggleGroup.
+//! shadcn's Toggle and `ToggleGroup`.
 
 use std::rc::Rc;
 
@@ -61,7 +61,7 @@ impl RenderOnce for Toggle {
         let pressed = self.pressed;
         let on_click = self.on_toggle.map(|handler| {
             Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                handler(&!pressed, window, cx)
+                handler(&!pressed, window, cx);
             }) as Handler<ClickEvent>
         });
         let (muted, foreground) = (t.muted, t.foreground);
@@ -90,7 +90,7 @@ impl RenderOnce for Toggle {
     }
 }
 
-/// shadcn's ToggleGroup with single selection.
+/// shadcn's `ToggleGroup` with single selection.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct ToggleGroup {
@@ -158,7 +158,7 @@ impl RenderOnce for ToggleGroup {
                 toggle.height = 30.0;
                 if let Some(handler) = self.on_select.clone() {
                     toggle = toggle.on_toggle(move |pressed, window, cx| {
-                        handler(&pressed.then_some(index), window, cx)
+                        handler(&pressed.then_some(index), window, cx);
                     });
                 }
                 toggle

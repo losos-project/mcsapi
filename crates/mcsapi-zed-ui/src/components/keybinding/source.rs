@@ -42,6 +42,7 @@ impl Clone for Source {
 }
 
 impl KeyBinding {
+    #[must_use]
     pub fn has_binding(&self, window: &Window) -> bool {
         match &self.source {
             Source::Action {

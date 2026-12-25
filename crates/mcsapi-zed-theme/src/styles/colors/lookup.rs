@@ -7,6 +7,7 @@ use super::{ThemeColorField, ThemeColors};
 use crate::ActiveTheme;
 
 impl ThemeColors {
+    #[must_use]
     pub fn color(&self, field: ThemeColorField) -> Hsla {
         match field {
             ThemeColorField::Border => self.border,
@@ -140,6 +141,7 @@ impl ThemeColors {
         ThemeColorField::iter().map(move |field| (field, self.color(field)))
     }
 
+    #[must_use]
     pub fn to_vec(&self) -> Vec<(ThemeColorField, Hsla)> {
         self.iter().collect()
     }

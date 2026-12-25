@@ -350,6 +350,7 @@ pub struct ThemeColors {
 }
 
 impl ThemeColors {
+    #[must_use]
     pub fn surface_overlay_background(&self) -> Hsla {
         if self.background.a >= 1.0 || self.surface_background.a >= 1.0 {
             self.background.blend(self.surface_background)

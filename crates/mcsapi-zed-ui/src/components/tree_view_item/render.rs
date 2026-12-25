@@ -33,7 +33,7 @@ impl RenderOnce for TreeViewItem {
 
         h_flex()
             .id(self.id)
-            .when_some(self.group_name, |this, group| this.group(group))
+            .when_some(self.group_name, gpui::InteractiveElement::group)
             .w_full()
             .child(
                 h_flex()
@@ -91,7 +91,7 @@ impl RenderOnce for TreeViewItem {
                         }
                     })
                     .when_some(self.focus_handle, |this, handle| this.track_focus(&handle))
-                    .when_some(self.tab_index, |this, index| this.tab_index(index))
+                    .when_some(self.tab_index, gpui::InteractiveElement::tab_index)
                     .when_some(self.on_hover, |this, on_hover| this.on_hover(on_hover))
                     .when_some(
                         self.on_click.filter(|_| !self.disabled),
@@ -99,7 +99,7 @@ impl RenderOnce for TreeViewItem {
                     )
                     .when_some(self.on_secondary_mouse_down, |this, on_mouse_down| {
                         this.on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                            (on_mouse_down)(event, window, cx)
+                            (on_mouse_down)(event, window, cx);
                         })
                     })
                     .when_some(self.tooltip, |this, tooltip| this.tooltip(tooltip)),

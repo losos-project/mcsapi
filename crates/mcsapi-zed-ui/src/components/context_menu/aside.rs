@@ -31,8 +31,8 @@ impl DocumentationAside {
             .w_full()
             .p_2()
             .overflow_hidden()
-            .when(style.is_wide_window, |this| this.max_w_96())
-            .when(!style.is_wide_window, |this| this.max_w_48())
+            .when(style.is_wide_window, gpui::Styled::max_w_96)
+            .when(!style.is_wide_window, gpui::Styled::max_w_48)
             .child((self.render)(cx))
     }
 }

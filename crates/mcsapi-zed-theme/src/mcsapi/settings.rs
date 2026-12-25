@@ -17,6 +17,7 @@ pub struct McsapiThemeSettings {
 
 impl McsapiThemeSettings {
     /// The fonts of `fonts`, at the default density.
+    #[must_use]
     pub fn new(fonts: &mcsapi_theme::Fonts) -> Self {
         let font = |family: &str, weight: f32| Font {
             family: family.to_owned().into(),
@@ -35,6 +36,7 @@ impl McsapiThemeSettings {
     }
 
     /// These settings at another density.
+    #[must_use]
     pub fn with_density(mut self, density: UiDensity) -> Self {
         self.ui_density = density;
         self

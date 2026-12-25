@@ -53,11 +53,13 @@ impl<M: ManagedView> PopoverMenu<M> {
         }
     }
 
+    #[must_use]
     pub fn full_width(mut self, full_width: bool) -> Self {
         self.full_width = full_width;
         self
     }
 
+    #[must_use]
     pub fn menu(
         mut self,
         f: impl Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static,
@@ -66,11 +68,13 @@ impl<M: ManagedView> PopoverMenu<M> {
         self
     }
 
+    #[must_use]
     pub fn with_handle(mut self, handle: PopoverMenuHandle<M>) -> Self {
         self.trigger_handle = Some(handle);
         self
     }
 
+    #[must_use]
     pub fn trigger<T: PopoverTrigger>(mut self, t: T) -> Self {
         let on_open = self.on_open.clone();
         self.child_builder = Some(Box::new(move |menu, builder| {
@@ -78,7 +82,7 @@ impl<M: ManagedView> PopoverMenu<M> {
             t.toggle_state(open)
                 .when_some(builder, |el, builder| {
                     el.on_click(move |_event, window, cx| {
-                        show_menu(&builder, &menu, on_open.clone(), window, cx)
+                        show_menu(&builder, &menu, on_open.clone(), window, cx);
                     })
                 })
                 .into_any_element()
@@ -87,6 +91,7 @@ impl<M: ManagedView> PopoverMenu<M> {
     }
 
     /// This method prevents the trigger button tooltip from being seen when the menu is open.
+    #[must_use]
     pub fn trigger_with_tooltip<T: PopoverTrigger + ButtonCommon>(
         mut self,
         t: T,
@@ -98,7 +103,7 @@ impl<M: ManagedView> PopoverMenu<M> {
             t.toggle_state(open)
                 .when_some(builder, |el, builder| {
                     el.on_click(move |_, window, cx| {
-                        show_menu(&builder, &menu, on_open.clone(), window, cx)
+                        show_menu(&builder, &menu, on_open.clone(), window, cx);
                     })
                     .when(!open, |t| {
                         t.tooltip(move |window, cx| tooltip_builder(window, cx))
@@ -111,24 +116,28 @@ impl<M: ManagedView> PopoverMenu<M> {
 
     /// Defines which corner of the menu to anchor to the attachment point.
     /// By default, it uses the cursor position. Also see the `attach` method.
+    #[must_use]
     pub fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = anchor;
         self
     }
 
     /// Defines which corner of the handle to attach the menu's anchor to.
+    #[must_use]
     pub fn attach(mut self, attach: Anchor) -> Self {
         self.attach = Some(attach);
         self
     }
 
     /// Offsets the position of the content by that many pixels.
+    #[must_use]
     pub fn offset(mut self, offset: Point<Pixels>) -> Self {
         self.offset = Some(offset);
         self
     }
 
     /// Attaches something upon opening the menu.
+    #[must_use]
     pub fn on_open(mut self, on_open: Rc<dyn Fn(&mut Window, &mut App)>) -> Self {
         self.on_open = Some(on_open);
         self

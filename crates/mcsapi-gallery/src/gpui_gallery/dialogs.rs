@@ -32,7 +32,7 @@ pub(super) fn dialog(
                     entity.update(cx, |this, cx| {
                         this.profile_open = false;
                         cx.notify();
-                    })
+                    });
                 })
                 .child(Label::new("Name"))
                 .child(Input::new(&view.profile_name))

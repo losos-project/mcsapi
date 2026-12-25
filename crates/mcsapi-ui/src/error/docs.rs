@@ -36,6 +36,7 @@ impl Docs {
     }
 
     /// An offline copy in `local`, the published site at `online`.
+    #[must_use]
     pub fn new(local: Option<PathBuf>, online: Option<String>) -> Self {
         Self {
             local,
@@ -44,6 +45,7 @@ impl Docs {
     }
 
     /// Whether there is no documentation at all, offline or online.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.local.is_none() && self.online.is_none()
     }
@@ -53,6 +55,7 @@ impl Docs {
     ///
     /// A heading the offline copy lacks, because the page was rewritten
     /// since the error named it, falls back to the top of the page.
+    #[must_use]
     pub fn url(&self, link: &DocLink) -> Option<String> {
         self.local_url(link).or_else(|| self.online_url(link))
     }
@@ -72,6 +75,7 @@ impl Docs {
     /// The address of `link` on the published site, whatever the offline
     /// copy has: the one to give a person who will read it on another
     /// device.
+    #[must_use]
     pub fn online_url(&self, link: &DocLink) -> Option<String> {
         let base = self.online.as_deref()?;
         // The index page is the site's root.

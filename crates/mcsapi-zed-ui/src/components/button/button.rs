@@ -118,24 +118,28 @@ impl Button {
     }
 
     /// Sets the color of the button's label.
+    #[must_use]
     pub fn color(mut self, label_color: impl Into<Option<Color>>) -> Self {
         self.label_color = label_color.into();
         self
     }
 
     /// Defines the size of the button's label.
+    #[must_use]
     pub fn label_size(mut self, label_size: impl Into<Option<LabelSize>>) -> Self {
         self.label_size = label_size.into();
         self
     }
 
     /// Sets the label used when the button is in a selected state.
+    #[must_use]
     pub fn selected_label<L: Into<SharedString>>(mut self, label: impl Into<Option<L>>) -> Self {
         self.selected_label = label.into().map(Into::into);
         self
     }
 
     /// Sets the label color used when the button is in a selected state.
+    #[must_use]
     pub fn selected_label_color(mut self, color: impl Into<Option<Color>>) -> Self {
         self.selected_label_color = color.into();
         self
@@ -144,6 +148,7 @@ impl Button {
     /// Sets an icon to display at the start (left) of the button label.
     ///
     /// The icon's color will be overridden to `Color::Disabled` when the button is disabled.
+    #[must_use]
     pub fn start_icon(mut self, icon: impl Into<Option<Icon>>) -> Self {
         self.start_icon = icon.into();
         self
@@ -152,12 +157,14 @@ impl Button {
     /// Sets an icon to display at the end (right) of the button label.
     ///
     /// The icon's color will be overridden to `Color::Disabled` when the button is disabled.
+    #[must_use]
     pub fn end_icon(mut self, icon: impl Into<Option<Icon>>) -> Self {
         self.end_icon = icon.into();
         self
     }
 
     /// Display the keybinding that triggers the button action.
+    #[must_use]
     pub fn key_binding(mut self, key_binding: impl Into<Option<KeyBinding>>) -> Self {
         self.key_binding = key_binding.into();
         self
@@ -167,12 +174,14 @@ impl Button {
     ///
     /// This method allows you to specify where the keybinding should be displayed
     /// in relation to the button's label.
+    #[must_use]
     pub fn key_binding_position(mut self, position: KeybindingPosition) -> Self {
         self.key_binding_position = position;
         self
     }
 
     /// Sets the alpha property of the color of label.
+    #[must_use]
     pub fn alpha(mut self, alpha: f32) -> Self {
         self.alpha = Some(alpha);
         self
@@ -182,6 +191,7 @@ impl Button {
     ///
     /// Buttons with static labels should _never_ be truncated, ensure
     /// this is only used when the label is dynamic and may overflow.
+    #[must_use]
     pub fn truncate(mut self, truncate: bool) -> Self {
         self.truncate = truncate;
         self
@@ -191,6 +201,7 @@ impl Button {
     ///
     /// When `loading` is `true`, any `start_icon` is ignored. and a rotating
     /// loading spinner is shown instead.
+    #[must_use]
     pub fn loading(mut self, loading: bool) -> Self {
         self.loading = loading;
         self

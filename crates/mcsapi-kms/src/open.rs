@@ -119,6 +119,7 @@ impl Kms {
 
 /// Whether to run on the bare seat: `MCSAPI_BACKEND=kms` or `=winit` decides;
 /// otherwise when there is no Wayland or X11 session to nest in.
+#[must_use]
 pub fn wanted() -> bool {
     match std::env::var("MCSAPI_BACKEND").as_deref() {
         Ok("kms" | "drm") => true,
