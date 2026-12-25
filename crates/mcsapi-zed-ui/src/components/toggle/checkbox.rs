@@ -1,0 +1,158 @@
+//! The checkbox.
+
+mod preview;
+mod render;
+
+use gpui::{AnyView, ClickEvent, ElementId, Hsla, IntoElement, Window};
+
+use super::ToggleStyle;
+use crate::{Color, ElevationIndex, ToggleState, prelude::*};
+
+/// # Checkbox
+///
+/// Checkboxes are used for multiple choices, not for mutually exclusive choices.
+/// Each checkbox works independently from other checkboxes in the list,
+/// therefore checking an additional box does not affect any other selections.
+#[derive(IntoElement, RegisterComponent)]
+pub struct Checkbox {
+    id: ElementId,
+    toggle_state: ToggleState,
+    style: ToggleStyle,
+    disabled: bool,
+    placeholder: bool,
+    filled: bool,
+    visualization: bool,
+    label: Option<SharedString>,
+    label_size: LabelSize,
+    label_color: Color,
+    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    on_click: Option<Box<dyn Fn(&ToggleState, &ClickEvent, &mut Window, &mut App) + 'static>>,
+}
+
+impl Checkbox {
+    /// Creates a new [`Checkbox`].
+    pub fn new(id: impl Into<ElementId>, checked: ToggleState) -> Self {
+        Self {
+            id: id.into(),
+            toggle_state: checked,
+            style: ToggleStyle::default(),
+            disabled: false,
+            placeholder: false,
+            filled: false,
+            visualization: false,
+            label: None,
+            label_size: LabelSize::Default,
+            label_color: Color::Muted,
+            tooltip: None,
+            on_click: None,
+        }
+    }
+
+    /// Sets the disabled state of the [`Checkbox`].
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Sets the disabled state of the [`Checkbox`].
+    pub fn placeholder(mut self, placeholder: bool) -> Self {
+        self.placeholder = placeholder;
+        self
+    }
+
+    /// Binds a handler to the [`Checkbox`] that will be called when clicked.
+    pub fn on_click(
+        mut self,
+        handler: impl Fn(&ToggleState, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_click = Some(Box::new(move |state, _, window, cx| {
+            handler(state, window, cx)
+        }));
+        self
+    }
+
+    pub fn on_click_ext(
+        mut self,
+        handler: impl Fn(&ToggleState, &ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_click = Some(Box::new(handler));
+        self
+    }
+
+    /// Sets the `fill` setting of the checkbox, indicating whether it should be filled.
+    pub fn fill(mut self) -> Self {
+        self.filled = true;
+        self
+    }
+
+    /// Makes the checkbox look enabled but without pointer cursor and hover styles.
+    /// Primarily used for uninteractive markdown previews.
+    pub fn visualization_only(mut self, visualization: bool) -> Self {
+        self.visualization = visualization;
+        self
+    }
+
+    /// Sets the style of the checkbox using the specified [`ToggleStyle`].
+    pub fn style(mut self, style: ToggleStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Match the style of the checkbox to the current elevation using [`ToggleStyle::ElevationBased`].
+    pub fn elevation(mut self, elevation: ElevationIndex) -> Self {
+        self.style = ToggleStyle::ElevationBased(elevation);
+        self
+    }
+
+    /// Sets the tooltip for the checkbox.
+    pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
+        self.tooltip = Some(Box::new(tooltip));
+        self
+    }
+
+    /// Set the label for the checkbox.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn label_size(mut self, size: LabelSize) -> Self {
+        self.label_size = size;
+        self
+    }
+
+    pub fn label_color(mut self, color: Color) -> Self {
+        self.label_color = color;
+        self
+    }
+}
+
+impl Checkbox {
+    fn bg_color(&self, cx: &App) -> Hsla {
+        let style = self.style.clone();
+        match (style, self.filled) {
+            (ToggleStyle::Ghost, false) => cx.theme().colors().ghost_element_background,
+            (ToggleStyle::Ghost, true) => cx.theme().colors().element_background,
+            (ToggleStyle::ElevationBased(_), false) => gpui::transparent_black(),
+            (ToggleStyle::ElevationBased(elevation), true) => elevation.darker_bg(cx),
+            (ToggleStyle::Custom(_), false) => gpui::transparent_black(),
+            (ToggleStyle::Custom(color), true) => color.opacity(0.2),
+        }
+    }
+
+    fn border_color(&self, cx: &App) -> Hsla {
+        if self.disabled {
+            return cx.theme().colors().border_variant;
+        }
+
+        match self.style.clone() {
+            ToggleStyle::Ghost => cx.theme().colors().border,
+            ToggleStyle::ElevationBased(_) => cx.theme().colors().border,
+            ToggleStyle::Custom(color) => color.opacity(0.3),
+        }
+    }
+
+    pub fn container_size() -> Pixels {
+        px(20.0)
+    }
+}
