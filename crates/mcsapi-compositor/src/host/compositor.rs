@@ -22,7 +22,8 @@ use smithay::{
 use smithay::wayland::compositor::add_pre_commit_hook;
 
 use super::{Host, client::ClientState};
-use crate::Shell;
+use mcsapi_protocols::input_method::InputMethod;
+use mcsapi_shell::Shell;
 
 impl<S: Shell> BufferHandler for Host<S> {
     fn buffer_destroyed(&mut self, _buffer: &wl_buffer::WlBuffer) {}
@@ -76,7 +77,7 @@ impl<S: Shell + 'static> CompositorHandler for Host<S> {
         self.icon_committed(surface);
         self.size_committed(surface);
         self.wlr_commit(surface);
-        self.input_popup_commit(surface);
+        InputMethod::popup_committed(self, surface);
         self.popups.commit(surface);
         if let Some(PopupKind::Xdg(popup)) = self.popups.find_popup(surface)
             && !popup.is_initial_configure_sent()

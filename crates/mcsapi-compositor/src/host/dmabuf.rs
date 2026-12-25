@@ -23,7 +23,7 @@ use smithay::{
 use tracing::warn;
 
 use super::{Host, backend::Backend};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// Offers buffers from the GPU, and explicit fences for them, on the bare
 /// seat only: the feedback names the DRM device clients should allocate on,

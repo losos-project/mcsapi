@@ -18,7 +18,8 @@ use smithay::{
 };
 
 use super::Host;
-use crate::Shell;
+use mcsapi_protocols::text_input::TextInputHandler as _;
+use mcsapi_shell::Shell;
 
 impl<S: Shell + 'static> SeatHandler for Host<S> {
     type KeyboardFocus = WlSurface;

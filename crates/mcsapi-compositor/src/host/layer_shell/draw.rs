@@ -13,8 +13,9 @@ use smithay::{
     wayland::shell::wlr_layer::Layer as WlrLayer,
 };
 
-use super::super::{Host, effects};
-use crate::{Blur, Shell};
+use super::super::Host;
+use mcsapi_protocols::effects::surface_blurs;
+use mcsapi_shell::{Blur, Shell};
 
 impl<S: Shell + 'static> Host<S> {
     pub(in crate::host) fn wlr_send_frames(&self, now: Duration) {
@@ -39,7 +40,7 @@ pub(in crate::host) fn wlr_elements(
     map.layers_on(layer)
         .filter_map(|l| {
             let geometry = map.layer_geometry(l)?;
-            let blurs = effects::surface_blurs(l.wl_surface(), geometry.loc, geometry);
+            let blurs = surface_blurs(l.wl_surface(), geometry.loc, geometry);
             let elements = l.render_elements(renderer, geometry.loc.to_physical(1), scale, 1.0);
             Some((blurs, elements))
         })

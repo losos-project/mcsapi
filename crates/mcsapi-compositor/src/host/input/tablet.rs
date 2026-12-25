@@ -12,7 +12,7 @@ use smithay::{
 };
 
 use super::super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// The tablet events [`Host::tablet_event`] takes, from any input backend.
 pub(in crate::host) enum TabletInput<B: InputBackend> {

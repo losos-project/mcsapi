@@ -8,7 +8,7 @@ use smithay::{
 };
 
 use super::super::{Host, Layer};
-use crate::{Role, Shell};
+use mcsapi_shell::{Role, Shell};
 
 /// What a layer client under the pointer is.
 enum Hit<'a> {

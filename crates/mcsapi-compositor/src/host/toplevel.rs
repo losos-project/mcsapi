@@ -38,7 +38,7 @@ use self::{
     tag::tag_of,
 };
 use super::Host;
-use crate::{Shell, WindowHint};
+use mcsapi_shell::{Shell, WindowHint};
 
 mod activation;
 mod icon;

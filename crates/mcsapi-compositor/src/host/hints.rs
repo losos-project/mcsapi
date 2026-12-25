@@ -16,7 +16,7 @@
 //!   the next refresh.
 //!
 //! Content type and the tearing hint are recorded for the surface
-//! ([`ContentTypeSurfaceCachedState`], [`TearingCachedState`]); both are
+//! ([`ContentTypeSurfaceCachedState`], see [`Tearing`]); both are
 //! hints the protocols let the compositor ignore, and frames stay in step
 //! with the refresh.
 //!
@@ -25,10 +25,7 @@
 use smithay::{
     delegate_alpha_modifier, delegate_content_type, delegate_fractional_scale,
     delegate_single_pixel_buffer, delegate_viewporter,
-    reexports::{
-        wayland_protocols::wp::tearing_control::v1::server::wp_tearing_control_manager_v1::WpTearingControlManagerV1,
-        wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
-    },
+    reexports::wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
     wayland::{
         alpha_modifier::AlphaModifierState,
         compositor::with_states,
@@ -42,9 +39,8 @@ use smithay::{
 };
 
 use super::Host;
-use crate::Shell;
-
-mod tearing;
+use mcsapi_protocols::tearing::Tearing;
+use mcsapi_shell::Shell;
 
 /// The globals; held so they live as long as the display.
 pub(super) struct Hints {
@@ -57,7 +53,7 @@ pub(super) struct Hints {
 
 impl Hints {
     pub(super) fn new<S: Shell + 'static>(dh: &DisplayHandle) -> Self {
-        dh.create_global::<Host<S>, WpTearingControlManagerV1, ()>(1, ());
+        Tearing::offer::<Host<S>>(dh);
         Self {
             _viewporter: ViewporterState::new::<Host<S>>(dh),
             _fractional_scale: FractionalScaleManagerState::new::<Host<S>>(dh),

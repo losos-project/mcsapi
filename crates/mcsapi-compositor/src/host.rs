@@ -41,14 +41,18 @@ use smithay::wayland::{
 };
 
 use self::{
-    backend::Backend, damage::Seen, gestures::GestureRoute, launch::RuntimeChild, panels::Layer,
-    pass::Fingerprint, pictures::Pictures, pointer::Route,
+    backend::Backend, gestures::GestureRoute, launch::RuntimeChild, panels::Layer, pointer::Route,
 };
-use crate::{
-    Command, Reserved, Shell, a11y, accesskit, blur,
-    frames::FrameStats,
+use crate::frames::FrameStats;
+use mcsapi_a11y as a11y;
+use mcsapi_protocols::{
+    capture::Captures, foreign::Foreign, input_method::InputMethod, output_config::OutputConfig,
+    text_input::TextInputs, workspaces::Workspaces,
+};
+use mcsapi_scene::{blurrer, damage::Seen, paint, pass::Fingerprint, pictures::Pictures};
+use mcsapi_shell::{
+    Command, Reserved, Shell,
     skydive::{AgentCursorState, CaptureRequest, HitRegions, KillSwitch},
-    text_input::TextInputs,
 };
 
 mod access;
@@ -64,11 +68,9 @@ mod client;
 mod clipboard;
 mod commands;
 mod compositor;
-pub(crate) mod cursor;
-mod damage;
+mod cursor;
 #[cfg(feature = "kms")]
 mod dmabuf;
-mod effects;
 mod elements;
 mod events;
 mod foreign;
@@ -76,12 +78,9 @@ mod frame_timer;
 mod gestures;
 #[cfg(feature = "gpui")]
 mod gpui;
-#[cfg(feature = "kms")]
-pub(crate) mod held;
 mod hints;
 mod inject;
 mod input;
-mod input_method;
 mod keyboard;
 mod keys;
 mod launch;
@@ -89,15 +88,13 @@ mod layer_shell;
 mod lock;
 mod output;
 mod output_config;
-mod paint;
 mod painted;
 mod panels;
-mod pass;
-mod pictures;
 mod pointer;
 mod popups;
 mod prepare;
 mod present;
+mod protocols;
 mod readback;
 mod render;
 mod repaint;
@@ -111,12 +108,10 @@ mod skydive;
 mod sources;
 mod stage;
 mod start;
-mod surfaces;
 mod sync;
 #[cfg(test)]
 mod testing;
 mod text;
-mod textures;
 mod timing;
 mod toplevel;
 mod waiting;
@@ -125,10 +120,6 @@ mod workspaces;
 mod xdg_shell;
 
 pub(crate) use run::run;
-#[cfg(feature = "kms")]
-pub(crate) use surfaces::draw_cursor;
-#[cfg(feature = "kms")]
-pub(crate) use timing::refresh;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -173,13 +164,13 @@ pub(crate) struct Host<S: Shell> {
     cursors: cursor::Cursors,
     layer_shell: layer_shell::LayerShell,
     lock: lock::Lock,
-    foreign: foreign::Foreign,
-    screen_capture: capture::Captures,
-    workspaces: workspaces::Workspaces,
+    foreign: Foreign,
+    screen_capture: Captures,
+    workspaces: Workspaces,
     automation: automation::Automation,
-    input_method: input_method::InputMethod,
+    input_method: InputMethod,
     timing: timing::Timing,
-    output_config: output_config::OutputConfig,
+    output_config: OutputConfig,
     security: security::Security<S>,
     responding: responding::Responding,
     text_inputs: TextInputs,
@@ -205,7 +196,7 @@ pub(crate) struct Host<S: Shell> {
     /// one, which after a cursor-only frame is a few cursor-sized squares.
     presented: VecDeque<Vec<Rectangle<i32, Physical>>>,
     gl: Option<Arc<glow::Context>>,
-    blurrer: Option<blur::Blurrer>,
+    blurrer: Option<blurrer::Blurrer>,
     /// Set once creating the blurrer failed, so it isn't retried every frame.
     blur_unavailable: bool,
     /// Where the windows are copied for [`Shell::window_pictures`].
@@ -276,7 +267,7 @@ pub(crate) struct Host<S: Shell> {
     chrome_access: Option<accesskit::TreeUpdate>,
     merger: a11y::Merger,
     #[cfg(feature = "atspi")]
-    atspi: Option<crate::atspi::Bridge>,
+    atspi: Option<mcsapi_a11y::atspi::Bridge>,
     /// Pending frame capture requests waiting for the next frame.
     captures: Vec<CaptureRequest>,
     /// Agent commands, carried out one per frame: a tree or capture taken right after input should show

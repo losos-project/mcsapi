@@ -6,7 +6,7 @@
 //! created with [`unsandboxed`] as their filter, so a sandboxed client never
 //! sees them; nor may it open a further context.
 //!
-//! The shell can open such a socket too ([`crate::Command::Sandbox`]), for a
+//! The shell can open such a socket too ([`mcsapi_shell::Command::Sandbox`]), for a
 //! sandbox it runs itself and so has no Wayland connection to ask through.
 
 use std::{
@@ -31,7 +31,7 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::{Host, client::ClientState};
-use crate::{Sandbox, Shell};
+use mcsapi_shell::{Sandbox, Shell};
 
 pub(super) struct Security<S: Shell + 'static> {
     _state: SecurityContextState,
@@ -49,7 +49,7 @@ impl<S: Shell + 'static> Security<S> {
         }
     }
 
-    /// Listens at `socket` for clients of `sandbox` ([`crate::Command::Sandbox`]).
+    /// Listens at `socket` for clients of `sandbox` ([`mcsapi_shell::Command::Sandbox`]).
     pub(super) fn listen(&mut self, socket: PathBuf, sandbox: Sandbox) {
         self.close(&socket);
         let listener = match bind(&socket) {

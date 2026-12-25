@@ -24,6 +24,11 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 | `crates/mcsapi-runtime` | App registration and instance lifecycle; no UI dependency. |
 | `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt) from the `Theme`. |
 | `crates/mcsapi-compositor` | Smithay host that runs a desktop nested in a window; `Hot` shell wrapper for hot-patching. |
+| `crates/mcsapi-shell` | The `Shell` trait a desktop shell implements to run under `mcsapi-compositor`, and the types it speaks: placements, commands, presses, gestures, workspaces, Skydive. |
+| `crates/mcsapi-protocols` | The Wayland protocols the compositor speaks beyond Smithay's: outputs, window and workspace lists, capture, input methods, background blur and tearing. Each is a state type and a handler trait. |
+| `crates/mcsapi-scene` | What a frame is drawn with: the canvas painter, the blur, the cursor, textures and the damage between frames. |
+| `crates/mcsapi-kms` | The bare seat behind the compositor's `kms` feature: DRM/KMS output, libinput input and seat access through libseat. |
+| `crates/mcsapi-a11y` | One accessibility tree out of the shell chrome, the title bars and the apps' own trees, and with the `atspi` feature the AT-SPI bridge that publishes it. |
 | `crates/smithay-gpui` | GPUI with no display server: a `Runtime` runs a GPUI app, draws its windows offscreen and returns RGBA frames; `mcsapi-compositor`'s `gpui` feature textures them into the chrome. Needs the `gpui` feature, and Vulkan (lavapipe on a machine with no GPU) to run its tests. |
 | `crates/mcsapi-mcp` | Stateless MCP server exposing the policy as tools. |
 | `bindings/node` | napi-rs Node addon; a workspace member sharing the root `Cargo.lock`. |

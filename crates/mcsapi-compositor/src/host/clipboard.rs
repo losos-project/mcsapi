@@ -55,7 +55,7 @@ use tracing::warn;
 
 use self::{transfer::SelectionTransferGuard, write::write_selection};
 use super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 const SELECTION_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a client gets to hand over the selection: a machine's window

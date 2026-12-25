@@ -11,7 +11,7 @@ use super::{
     Done, MAX_KEPT_BYTES, SELECTION_READ_TIMEOUT, TEXT,
     transfer::{SelectionTransferGuard, pipe, read_all},
 };
-use crate::{KeyInput, Keysym, Shell};
+use mcsapi_shell::Shell;
 
 impl<S: Shell + 'static> Host<S> {
     /// A paste into the chrome: the host's selection at once,
@@ -65,50 +65,5 @@ impl<S: Shell + 'static> Host<S> {
         }
         self.chrome_events.push(Event::Pasted(text));
         self.dirty = true;
-    }
-}
-
-impl KeyInput {
-    /// Whether it is the press that pastes: Ctrl+V, Shift+Insert or a key
-    /// of its own.
-    pub(in crate::host) fn pastes(&self) -> bool {
-        let mods = self.mods;
-        let (ctrl, shift) = (mods.ctrl && !mods.alt, mods.shift && !mods.alt);
-        self.pressed
-            && match self.sym {
-                Keysym::v | Keysym::V => ctrl && !shift,
-                Keysym::Insert => shift && !ctrl,
-                Keysym::XF86_Paste => true,
-                _ => false,
-            }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ctrl_v_and_shift_insert_paste() {
-        let key = |sym, ctrl, shift| KeyInput {
-            sym,
-            text: None,
-            pressed: true,
-            mods: crate::Modifiers {
-                ctrl,
-                shift,
-                ..Default::default()
-            },
-        };
-        assert!(key(Keysym::v, true, false).pastes());
-        assert!(key(Keysym::Insert, false, true).pastes());
-        assert!(!key(Keysym::v, false, false).pastes());
-        // A terminal's own, which it keeps.
-        assert!(!key(Keysym::V, true, true).pastes());
-        let released = KeyInput {
-            pressed: false,
-            ..key(Keysym::v, true, false)
-        };
-        assert!(!released.pastes());
     }
 }
