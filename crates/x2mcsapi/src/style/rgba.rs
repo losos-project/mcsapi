@@ -38,8 +38,8 @@ impl Rgba {
 }
 
 impl From<Color> for Rgba {
-    fn from(c: Color) -> Self {
-        let [r, g, b, a] = c.to_array();
+    fn from(color: Color) -> Self {
+        let [r, g, b, a] = color.to_array();
         Self { r, g, b, a }
     }
 }

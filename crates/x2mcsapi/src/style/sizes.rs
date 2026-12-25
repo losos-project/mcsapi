@@ -50,6 +50,12 @@ impl Geometry {
             ring_width: 2.0,
         }
     }
+
+    /// A text field's `min-height` in GTK and Qt, which leave its padding and
+    /// border out of that.
+    pub(crate) fn entry_height(&self) -> f32 {
+        (self.control_height - 2.0 * (self.input_padding_y + self.border_width)).max(0.0)
+    }
 }
 
 /// Font families and sizes, most preferred family first.

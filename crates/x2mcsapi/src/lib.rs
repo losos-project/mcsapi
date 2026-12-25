@@ -58,6 +58,9 @@ fn font_list(families: &[String]) -> String {
 
 /// Every target, with the file path it is installed at under the output
 /// directory used by [`install`].
+///
+/// Under an XDG data directory such as `~/.local/share`, `GTK_THEME=x2mcsapi`
+/// selects the generated GTK theme.
 #[must_use]
 pub fn targets(style: &Style) -> [(&'static str, String); 6] {
     [
@@ -72,8 +75,9 @@ pub fn targets(style: &Style) -> [(&'static str, String); 6] {
 
 /// Writes every target from [`targets`] under `dir`, creating directories.
 ///
-/// With `dir` set to an XDG data directory such as `~/.local/share`,
-/// `GTK_THEME=x2mcsapi` selects the generated GTK theme.
+/// # Errors
+///
+/// When a directory or a file cannot be written.
 pub fn install(style: &Style, dir: &std::path::Path) -> std::io::Result<Vec<std::path::PathBuf>> {
     let mut written = Vec::new();
     for (relative, contents) in targets(style) {
