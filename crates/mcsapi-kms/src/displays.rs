@@ -7,14 +7,40 @@ use smithay::{
         allocator::{Format, Fourcc, Modifier, gbm::GbmAllocator},
         drm::{DrmDeviceFd, GbmBufferedSurface},
     },
+    desktop::utils::OutputPresentationFeedback,
     reexports::drm::control::{Mode, connector, crtc},
 };
 use tracing::{info, warn};
 
 use super::{
-    Display, Kms, Result,
+    Kms, Result,
     connected::{connected, refresh_mhz},
 };
+use mcsapi_scene::held::Held;
+
+/// One display: its connector, the CRTC scanning out to it at its mode, and
+/// the surface its frames go through.
+pub(super) struct Display {
+    pub(super) connector: connector::Handle,
+    pub(super) crtc: crtc::Handle,
+    pub(super) mode: Mode,
+    pub(super) surface: GbmBufferedSurface<GbmAllocator<DrmDeviceFd>, ()>,
+    /// The frames handed to the surface whose vblank has not come yet,
+    /// oldest first. The first waits for its page flip, a second for the
+    /// vblank that shows the first.
+    pub(super) queued: VecDeque<Queued>,
+    /// The gamma ramp a `zwlr_gamma_control_v1` client replaced, to put
+    /// back when it lets go: red, then green, then blue.
+    pub(super) replaced_gamma: Option<Vec<u16>>,
+}
+
+/// A frame handed to a display's surface: the client surfaces it drew, and
+/// their presentation feedback, on the output's display only. Dropping it
+/// discards the feedback.
+pub(super) struct Queued {
+    pub(super) elements: Held,
+    pub(super) feedback: Option<OutputPresentationFeedback>,
+}
 
 impl Kms {
     /// Follows the displays connected now: drives each new one, lets go of

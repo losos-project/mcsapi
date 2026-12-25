@@ -53,25 +53,20 @@
 #![deny(missing_docs)]
 #![deny(unsafe_op_in_unsafe_fn)]
 
-use std::collections::VecDeque;
-
 use smithay::{
     backend::{
         allocator::{format::FormatSet, gbm::GbmAllocator},
-        drm::{DrmDevice, DrmDeviceFd, DrmDeviceNotifier, DrmNode, GbmBufferedSurface},
+        drm::{DrmDevice, DrmDeviceFd, DrmDeviceNotifier, DrmNode},
         libinput::LibinputInputBackend,
         renderer::gles::GlesRenderer,
         session::libseat::{LibSeatSession, LibSeatSessionNotifier},
         udev::UdevBackend,
     },
-    desktop::utils::OutputPresentationFeedback,
-    reexports::{
-        drm::control::{Mode, connector, crtc},
-        input::Libinput,
-    },
+    reexports::input::Libinput,
     utils::{Physical, Size},
 };
 
+use self::displays::Display;
 use mcsapi_scene::{Renderer as Rendering, held::Held};
 
 mod connected;
@@ -137,30 +132,6 @@ pub struct Kms {
     pub active: bool,
     /// Whether the displays are on: `zwlr_output_power_v1` turns them off.
     powered: bool,
-}
-
-/// One display: its connector, the CRTC scanning out to it at its mode, and
-/// the surface its frames go through.
-struct Display {
-    connector: connector::Handle,
-    crtc: crtc::Handle,
-    mode: Mode,
-    surface: GbmBufferedSurface<GbmAllocator<DrmDeviceFd>, ()>,
-    /// The frames handed to the surface whose vblank has not come yet,
-    /// oldest first. The first waits for its page flip, a second for the
-    /// vblank that shows the first.
-    queued: VecDeque<Queued>,
-    /// The gamma ramp a `zwlr_gamma_control_v1` client replaced, to put
-    /// back when it lets go: red, then green, then blue.
-    replaced_gamma: Option<Vec<u16>>,
-}
-
-/// A frame handed to a display's surface: the client surfaces it drew, and
-/// their presentation feedback, on the output's display only. Dropping it
-/// discards the feedback.
-struct Queued {
-    elements: Held,
-    feedback: Option<OutputPresentationFeedback>,
 }
 
 /// Event sources the host puts on its loop.

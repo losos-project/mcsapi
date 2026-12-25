@@ -60,10 +60,10 @@ impl Kms {
     }
 
     /// The `zwp_linux_dmabuf_v1` feedback for every surface: the buffers
-    /// this renderer can sample from, or where that is the processor, the
-    /// GPU can copy for it, allocated on the GPU's render node.
-    /// Every client surface is composited into the offscreen frame, none
-    /// is scanned out directly, so there is no scanout tranche to offer.
+    /// this renderer can sample from, or the GPU can copy for it where it is
+    /// the processor. None is scanned out directly, so there is no scanout tranche.
+    /// # Errors
+    /// When there is no GPU to draw on, or the table of formats cannot be made.
     pub fn dmabuf_feedback(&self) -> io::Result<DmabufFeedback> {
         let formats = match (self.rendering, &self.copier) {
             (Rendering::Gpu, _) => self.renderer.dmabuf_formats(),
