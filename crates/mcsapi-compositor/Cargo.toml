@@ -10,12 +10,15 @@ repository.workspace = true
 [dependencies]
 # `enumn` names a role of the version GPUI uses in the one used here.
 accesskit = { workspace = true, features = ["enumn"] }
-# Publishes the accessibility tree over AT-SPI (D-Bus) for screen readers.
-accesskit_unix = { version = "0.24.2", optional = true }
 dioxus-devtools = { version = "0.7.10", optional = true }
 glow = "0.18"
 mcsapi.workspace = true
+mcsapi-a11y.workspace = true
 mcsapi-canvas.workspace = true
+mcsapi-kms = { workspace = true, optional = true }
+mcsapi-protocols.workspace = true
+mcsapi-scene.workspace = true
+mcsapi-shell.workspace = true
 libc.workspace = true
 smithay-gpui = { workspace = true, optional = true }
 smithay = { workspace = true, features = ["backend_winit", "desktop", "renderer_gl"] }
@@ -27,21 +30,14 @@ xcursor = "0.3.11"
 [features]
 default = ["atspi"]
 # Screen readers and other AT-SPI clients see the chrome.
-atspi = ["dep:accesskit_unix"]
+atspi = ["mcsapi-a11y/atspi"]
 # Run on the bare seat when there is no session to nest in: DRM/KMS output,
 # libinput input, and the seat through libseat (logind or seatd). Needs
 # libdrm, libgbm, libinput, libudev and libseat.
-kms = [
-    "smithay/backend_drm",
-    "smithay/backend_gbm",
-    "smithay/backend_egl",
-    "smithay/backend_libinput",
-    "smithay/backend_session_libseat",
-    "smithay/backend_udev",
-]
+kms = ["dep:mcsapi-kms"]
 # Draw GPUI windows offscreen (see smithay-gpui) and hand their pictures to the
 # shell as textures, for chrome, decorations or a wallpaper made of GPUI.
-gpui = ["dep:smithay-gpui", "smithay-gpui/gpui"]
+gpui = ["dep:smithay-gpui", "mcsapi-shell/gpui", "smithay-gpui/gpui"]
 # Hot-patch a `Hot`-wrapped shell from `dx serve --hot-patch` in debug builds.
 hotpatch = ["dep:dioxus-devtools", "dep:subsecond"]
 

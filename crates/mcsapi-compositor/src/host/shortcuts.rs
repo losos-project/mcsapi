@@ -15,7 +15,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 #[cfg(test)]
 mod tests;

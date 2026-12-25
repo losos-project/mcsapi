@@ -16,8 +16,13 @@ mcsapi-theme = { path = "crates/mcsapi-theme", version = "0.1.0" }
 mcsapi-runtime = { path = "crates/mcsapi-runtime", version = "0.1.0" }
 mcsapi-components-gpui = { path = "crates/mcsapi-components-gpui", version = "0.1.0" }
 smithay-gpui = { path = "crates/smithay-gpui", version = "0.1.0" }
+mcsapi-a11y = { path = "crates/mcsapi-a11y", version = "0.1.0" }
 mcsapi-canvas = { path = "crates/mcsapi-canvas", version = "0.1.0" }
 mcsapi-compositor = { path = "crates/mcsapi-compositor", version = "0.1.0" }
+mcsapi-kms = { path = "crates/mcsapi-kms", version = "0.1.0" }
+mcsapi-protocols = { path = "crates/mcsapi-protocols", version = "0.1.0" }
+mcsapi-scene = { path = "crates/mcsapi-scene", version = "0.1.0" }
+mcsapi-shell = { path = "crates/mcsapi-shell", version = "0.1.0" }
 mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
 serde_json = "1"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }

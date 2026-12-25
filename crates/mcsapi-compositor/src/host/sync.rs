@@ -6,7 +6,11 @@ use smithay::{
 };
 
 use super::{Host, pointer::Route};
-use crate::Shell;
+use mcsapi_protocols::{
+    capture::Captures, foreign::Foreign, input_method::InputMethod, output_config::OutputConfig,
+    workspaces::Workspaces,
+};
+use mcsapi_shell::Shell;
 
 impl<S: Shell + 'static> Host<S> {
     /// Pushes placements to toplevels and the space, and syncs keyboard focus.
@@ -90,10 +94,10 @@ impl<S: Shell + 'static> Host<S> {
             }
         }
         self.update_idle_inhibit(&placements);
-        self.update_foreign();
-        self.update_workspaces();
-        self.update_capture_sessions();
-        self.place_input_popups();
-        self.update_output_heads();
+        Foreign::update(self);
+        Workspaces::update(self);
+        Captures::update_sessions(self);
+        InputMethod::place_popups(self);
+        OutputConfig::update(self);
     }
 }

@@ -1,0 +1,16 @@
+[package]
+name = "mcsapi-scene"
+description = "What mcsapi-compositor draws a frame with: the canvas painter, the blur, the cursor and the damage between frames"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+glow = "0.18"
+mcsapi-canvas.workspace = true
+mcsapi-shell.workspace = true
+mcsapi.workspace = true
+smithay = { workspace = true, features = ["renderer_gl"] }
+tracing.workspace = true

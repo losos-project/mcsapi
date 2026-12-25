@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use super::super::{Host, waiting::Waiting};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// `root` and its popups, each a surface tree of its own.
 fn with_popups(root: WlSurface) -> impl Iterator<Item = WlSurface> {

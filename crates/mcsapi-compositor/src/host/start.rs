@@ -25,15 +25,17 @@ use smithay::{
 use smithay::wayland::dmabuf::DmabufState;
 
 use super::{
-    Host, Result, automation, capture, clipboard, cursor, effects, foreign, hints, input,
-    input_method, layer_shell, lock, output_config, repaint, responding, run::Setup, security,
-    skydive, timing, toplevel, workspaces,
+    Host, Result, automation, clipboard, cursor, hints, input, layer_shell, lock, repaint,
+    responding, run::Setup, security, skydive, timing, toplevel,
 };
-use crate::{
+use crate::frames::FrameStats;
+use mcsapi_protocols::{
+    capture::Captures, effects::BackgroundEffects, foreign::Foreign, input_method::InputMethod,
+    output_config::OutputConfig, text_input::TextInputs, workspaces::Workspaces,
+};
+use mcsapi_shell::{
     Reserved, Shell,
-    frames::FrameStats,
     skydive::{AgentCursorState, HitRegions, KillSwitch},
-    text_input::TextInputs,
 };
 
 #[cfg(feature = "gpui")]
@@ -68,7 +70,7 @@ impl<S: Shell + 'static> Host<S> {
             xdg_shell_state: XdgShellState::new::<Host<S>>(dh),
             _xdg_decoration_state: XdgDecorationState::new::<Host<S>>(dh),
             // Beside the two every compositor has, the byte orders screen
-            // captures can be written in (`capture::FORMATS`): a client sharing
+            // captures can be written in (`FORMATS` in `mcsapi_protocols::capture`): a client sharing
             // the screen allocates its buffers in whichever it negotiated.
             shm_state: ShmState::new::<Host<S>>(
                 dh,
@@ -84,12 +86,11 @@ impl<S: Shell + 'static> Host<S> {
             dmabuf_global,
             #[cfg(feature = "kms")]
             syncobj_state,
-            #[cfg(feature = "kms")]
             loop_handle: handle.clone(),
             automation: automation::Automation::new::<S>(dh, &primary_selection_state),
             primary_selection_state,
             _hints: {
-                effects::create_global::<S>(dh);
+                BackgroundEffects::offer::<Self>(dh);
                 hints::Hints::new::<S>(dh)
             },
             toplevels: toplevel::Toplevels::new::<S>(dh),
@@ -97,16 +98,16 @@ impl<S: Shell + 'static> Host<S> {
             cursors: cursor::Cursors::new::<S>(dh),
             layer_shell: layer_shell::LayerShell::new::<S>(dh),
             lock: lock::Lock::new::<S>(dh),
-            foreign: foreign::Foreign::new::<S>(dh),
-            screen_capture: capture::Captures::new::<S>(dh),
-            workspaces: workspaces::Workspaces::new::<S>(dh),
-            input_method: input_method::InputMethod::new::<S>(dh),
+            foreign: Foreign::new::<Self>(dh),
+            screen_capture: Captures::new::<Self>(dh),
+            workspaces: Workspaces::new::<Self>(dh),
+            input_method: InputMethod::new::<Self>(dh),
             timing: timing::Timing::new::<S>(dh),
-            output_config: output_config::OutputConfig::new::<S>(dh),
+            output_config: OutputConfig::new::<Self>(dh),
             security: security::Security::new(dh, handle.clone()),
             responding: responding::Responding::default(),
             text_inputs: {
-                TextInputs::global::<S>(dh);
+                TextInputs::global::<Self>(dh);
                 TextInputs::default()
             },
             seat_state: setup.seat_state,

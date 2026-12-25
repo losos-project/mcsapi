@@ -1,0 +1,23 @@
+[package]
+name = "mcsapi-shell"
+description = "What a desktop shell implements to run under mcsapi-compositor: the Shell trait and the types it speaks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# `enumn` names a role of the version GPUI uses in the one used here.
+accesskit = { workspace = true, features = ["enumn"] }
+mcsapi-a11y.workspace = true
+mcsapi-canvas.workspace = true
+mcsapi.workspace = true
+# Its key names.
+smithay.workspace = true
+smithay-gpui = { workspace = true, optional = true }
+tracing.workspace = true
+
+[features]
+# Pictures of GPUI windows, for a shell that draws with them.
+gpui = ["dep:smithay-gpui", "smithay-gpui/gpui"]

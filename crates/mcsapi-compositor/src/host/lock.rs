@@ -35,7 +35,7 @@ use smithay::{
 };
 
 use super::{Host, security::unsandboxed};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 pub(super) struct Lock {
     state: SessionLockManagerState,

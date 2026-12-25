@@ -17,10 +17,12 @@ use super::{
     output::open_output,
     sources,
 };
-use crate::{Compositor, Keysym, Modifiers, Shell, a11y};
+use crate::Compositor;
+use mcsapi_a11y as a11y;
+use mcsapi_shell::{Keysym, Modifiers, Shell};
 
 #[cfg(feature = "gpui")]
-use crate::GpuiApp;
+use mcsapi_shell::GpuiApp;
 
 #[cfg(feature = "kms")]
 use super::bare_seat;

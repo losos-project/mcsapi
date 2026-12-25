@@ -8,7 +8,7 @@ use smithay::{
 };
 
 use super::{Host, client::sandbox_of, panels::Layer};
-use crate::{Role, Shell};
+use mcsapi_shell::{Role, Shell};
 
 impl<S: Shell + 'static> Host<S> {
     /// Starts managing a toplevel on its initial commit, when its app ID and

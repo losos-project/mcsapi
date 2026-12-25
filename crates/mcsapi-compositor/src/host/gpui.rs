@@ -13,10 +13,12 @@ use tracing::warn;
 
 use self::access::Access;
 use super::Host;
-use super::paint::Painter;
-use super::textures::{Pixels, Textures};
-use crate::{GpuiApp, GpuiPicture, GpuiPictures, Shell};
 use mcsapi_canvas::{TextureId, Vec2};
+use mcsapi_scene::{
+    paint::Painter,
+    textures::{Pixels, Textures},
+};
+use mcsapi_shell::{GpuiApp, GpuiPicture, GpuiPictures, Shell};
 
 /// The app's thread and a texture for each window it has drawn.
 pub(super) struct Layer {

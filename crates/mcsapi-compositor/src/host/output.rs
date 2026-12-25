@@ -8,7 +8,7 @@ use smithay::{
 };
 
 use super::{Host, backend::Backend};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// The session's one output, as big as `backend` and refreshing as it does.
 pub(super) fn open_output<S: Shell + 'static>(

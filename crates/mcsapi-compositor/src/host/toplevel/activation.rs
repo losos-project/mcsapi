@@ -11,7 +11,7 @@ use smithay::{
 };
 
 use super::{super::Host, Toplevels};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// How long an activation token stays usable: long enough for a slow app to
 /// start and map its window.

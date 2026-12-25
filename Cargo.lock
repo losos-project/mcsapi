@@ -4128,6 +4128,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-a11y"
+version = "0.1.0"
+dependencies = [
+ "accesskit 0.25.2",
+ "accesskit_unix 0.24.2",
+ "mcsapi",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
 name = "mcsapi-canvas"
 version = "0.1.0"
 dependencies = [
@@ -4154,12 +4165,16 @@ name = "mcsapi-compositor"
 version = "0.1.0"
 dependencies = [
  "accesskit 0.25.2",
- "accesskit_unix 0.24.2",
  "dioxus-devtools",
  "glow 0.18.0",
  "libc",
  "mcsapi",
+ "mcsapi-a11y",
  "mcsapi-canvas",
+ "mcsapi-kms",
+ "mcsapi-protocols",
+ "mcsapi-scene",
+ "mcsapi-shell",
  "smithay",
  "smithay-gpui",
  "subsecond",
@@ -4186,6 +4201,15 @@ dependencies = [
 [[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
+
+[[package]]
+name = "mcsapi-kms"
+version = "0.1.0"
+dependencies = [
+ "mcsapi-scene",
+ "smithay",
+ "tracing",
+]
 
 [[package]]
 name = "mcsapi-mcp"
@@ -4215,11 +4239,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-protocols"
+version = "0.1.0"
+dependencies = [
+ "glow 0.18.0",
+ "mcsapi",
+ "mcsapi-scene",
+ "mcsapi-shell",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
 name = "mcsapi-runtime"
 version = "0.1.0"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "mcsapi-scene"
+version = "0.1.0"
+dependencies = [
+ "glow 0.18.0",
+ "mcsapi",
+ "mcsapi-canvas",
+ "mcsapi-shell",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
+name = "mcsapi-shell"
+version = "0.1.0"
+dependencies = [
+ "accesskit 0.25.2",
+ "mcsapi",
+ "mcsapi-a11y",
+ "mcsapi-canvas",
+ "smithay",
+ "smithay-gpui",
+ "tracing",
 ]
 
 [[package]]

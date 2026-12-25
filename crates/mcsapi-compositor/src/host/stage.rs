@@ -12,18 +12,21 @@ use super::{
     Result,
     blurs::{blur_behind, blur_rect},
     elements::ClientElements,
-    paint,
+};
+use crate::frames::Laps;
+use mcsapi_scene::{
+    blurrer, paint,
     pass::Pass,
     surfaces::{draw_moved_surfaces, draw_surfaces},
 };
-use crate::{Blur, Placement, blur, frames::Laps};
+use mcsapi_shell::{Blur, Placement};
 
 /// Everything a frame's layers are drawn with, bottom to top, while the
 /// frame itself has the renderer.
 pub(super) struct Stage<'a> {
     pub(super) layers: Layers<'a>,
     pub(super) painter: &'a mut paint::Painter,
-    pub(super) blurrer: &'a mut Option<blur::Blurrer>,
+    pub(super) blurrer: &'a mut Option<blurrer::Blurrer>,
     pub(super) blur_unavailable: &'a mut bool,
     pub(super) scale: Scale<f64>,
     pub(super) laps: Laps,

@@ -36,7 +36,8 @@ use smithay::{
 };
 
 use super::{Host, client::ClientState};
-use crate::Shell;
+use mcsapi_scene::refresh::refresh;
+use mcsapi_shell::Shell;
 
 mod roots;
 
@@ -58,20 +59,6 @@ impl Timing {
             clock: Clock::new(),
             pending: None,
         }
-    }
-}
-
-/// The refresh a presentation reports for `millihertz`: variable with
-/// adaptive sync, where it is the fastest rate.
-pub(crate) fn refresh(millihertz: u32, vrr: bool) -> Refresh {
-    if millihertz == 0 {
-        return Refresh::Unknown;
-    }
-    let period = Duration::from_nanos(1_000_000_000_000 / u64::from(millihertz));
-    if vrr {
-        Refresh::variable(period)
-    } else {
-        Refresh::fixed(period)
     }
 }
 

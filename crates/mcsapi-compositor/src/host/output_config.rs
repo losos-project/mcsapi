@@ -1,72 +1,81 @@
-//! The display, for tools from other projects:
-//!
-//! - `zwlr_output_manager_v1` (wlr-randr, kanshi, nwg-displays) lists the
-//!   one output with its current mode, position, scale and adaptive sync.
-//!   A configuration that keeps all of that succeeds; one that changes it
-//!   fails, since the mode is the display's preferred one on the bare seat
-//!   and the window's size nested, and there is no other output to place.
-//! - `zwlr_output_power_manager_v1` (wlopm, swayidle) turns the display
-//!   off and on: on the bare seat its planes are disabled and DPMS goes
-//!   off; nested, the window keeps the last frame. No frame is drawn while
-//!   it is off, so clients get no frame callbacks.
-//! - `zwlr_gamma_control_manager_v1` (gammastep, wlsunset) sets the CRTC's
-//!   gamma ramp on the bare seat, one client at a time, and puts the old
-//!   ramp back when that client lets go. Nested there is no ramp to set,
-//!   and the control fails at once.
-//!
-//! Sandboxed clients see none of them.
+//! The display's mode, power and gamma, for the tools that set them.
 
+use std::sync::Mutex;
+
+use mcsapi_protocols::output_config::{
+    HeadChange, Mode, OutputConfig, OutputConfigHandler, Pending,
+};
+use mcsapi_shell::Shell;
 use smithay::reexports::{
     wayland_protocols_wlr::{
         gamma_control::v1::server::{
             zwlr_gamma_control_manager_v1::ZwlrGammaControlManagerV1,
             zwlr_gamma_control_v1::ZwlrGammaControlV1,
         },
-        output_management::v1::server::zwlr_output_manager_v1::ZwlrOutputManagerV1,
+        output_management::v1::server::{
+            zwlr_output_configuration_head_v1::ZwlrOutputConfigurationHeadV1,
+            zwlr_output_configuration_v1::ZwlrOutputConfigurationV1,
+            zwlr_output_head_v1::ZwlrOutputHeadV1, zwlr_output_manager_v1::ZwlrOutputManagerV1,
+            zwlr_output_mode_v1::ZwlrOutputModeV1,
+        },
         output_power_management::v1::server::{
             zwlr_output_power_manager_v1::ZwlrOutputPowerManagerV1,
             zwlr_output_power_v1::ZwlrOutputPowerV1,
         },
     },
-    wayland_server::DisplayHandle,
+    wayland_server::{delegate_dispatch, delegate_global_dispatch},
 };
 
-use self::heads::{Head, Mode};
 use super::Host;
-use crate::Shell;
 
-mod change;
-mod configuration;
-mod gamma;
-mod heads;
-mod power;
+#[cfg(feature = "kms")]
+use super::Backend;
 
-pub(super) struct OutputConfig {
-    heads: Vec<Head>,
-    /// What clients were last told; a configuration for an older serial is
-    /// cancelled.
-    mode: Option<Mode>,
-    vrr: bool,
-    serial: u32,
-    powers: Vec<ZwlrOutputPowerV1>,
-    /// Whether the display is on.
-    pub(super) powered: bool,
-    gamma: Option<ZwlrGammaControlV1>,
-}
+impl<S: Shell + 'static> OutputConfigHandler for Host<S> {
+    fn output_config(&mut self) -> &mut OutputConfig {
+        &mut self.output_config
+    }
 
-impl OutputConfig {
-    pub(super) fn new<S: Shell + 'static>(dh: &DisplayHandle) -> Self {
-        dh.create_global::<Host<S>, ZwlrOutputManagerV1, ()>(4, ());
-        dh.create_global::<Host<S>, ZwlrOutputPowerManagerV1, ()>(1, ());
-        dh.create_global::<Host<S>, ZwlrGammaControlManagerV1, ()>(1, ());
-        Self {
-            heads: Vec::new(),
-            mode: None,
-            vrr: false,
-            serial: 1,
-            powers: Vec::new(),
-            powered: true,
-            gamma: None,
+    fn vrr(&self) -> bool {
+        self.vrr
+    }
+
+    fn power_display(&mut self, on: bool) {
+        // What the screen showed while off is not trusted to be there.
+        self.dirty = true;
+        match &mut self.backend {
+            #[cfg(feature = "kms")]
+            Backend::Kms(k) => k.set_power(on),
+            _ => tracing::debug!(on, "a window has no display to power"),
+        }
+    }
+
+    fn gamma_size(&self) -> Option<u32> {
+        match &self.backend {
+            #[cfg(feature = "kms")]
+            Backend::Kms(k) => k.gamma_size(),
+            _ => None,
+        }
+    }
+
+    fn set_gamma(&mut self, ramp: Option<&[u16]>) -> std::io::Result<()> {
+        match &mut self.backend {
+            #[cfg(feature = "kms")]
+            Backend::Kms(k) => k.set_gamma(ramp),
+            _ => ramp.map_or(Ok(()), |_| Err(std::io::ErrorKind::Unsupported.into())),
         }
     }
 }
+
+delegate_global_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputManagerV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputManagerV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputConfigurationV1: Mutex<Pending>] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputConfigurationHeadV1: Mutex<HeadChange>] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputHeadV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputModeV1: Mode] => OutputConfig);
+delegate_global_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputPowerManagerV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputPowerManagerV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrOutputPowerV1: ()] => OutputConfig);
+delegate_global_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrGammaControlManagerV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrGammaControlManagerV1: ()] => OutputConfig);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrGammaControlV1: ()] => OutputConfig);

@@ -16,7 +16,7 @@ use smithay::{
 };
 
 use super::super::Host;
-use crate::{Icon, IconImage, Shell, WindowHint};
+use mcsapi_shell::{Icon, IconImage, Shell, WindowHint};
 
 impl<S: Shell + 'static> Host<S> {
     /// After a commit: a new icon takes effect with it.

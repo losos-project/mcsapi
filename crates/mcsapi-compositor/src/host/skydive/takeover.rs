@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use mcsapi_canvas::Pos2;
 
 use super::super::Host;
-use crate::{Command, Shell};
+use mcsapi_shell::{Command, Shell};
 
 /// Who has the pointer and the keyboard while Skydive runs.
 #[derive(Clone, Copy, Debug, Default)]

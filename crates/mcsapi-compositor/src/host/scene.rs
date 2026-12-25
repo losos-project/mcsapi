@@ -11,15 +11,17 @@ use super::{
     Host, Result,
     backend::Backend,
     blurs::redrawn_area,
-    cursor,
-    damage::surface_damage,
     painted::Painted,
-    pictures::copy_windows,
-    readback::{FrameCaptures, read_frame},
+    readback::FrameCaptures,
     stage::{Layers, Stage},
+};
+use crate::frames::Laps;
+use mcsapi_protocols::capture::Captures;
+use mcsapi_scene::{
+    cursor, damage::surface_damage, pictures::copy_windows, readback::read_frame,
     surfaces::draw_cursor,
 };
-use crate::{Blur, Shell, frames::Laps};
+use mcsapi_shell::{Blur, Shell};
 
 /// What [`Host::draw`] did with the scene.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -51,14 +53,9 @@ impl<S: Shell> Host<S> {
         let offscreen = self.backend.offscreen();
         self.make_scene(size)?;
         self.learn_capture_formats();
-        let blits = self.dmabuf_blits();
+        let blits = Captures::dmabuf_blits(self);
         // Windows a capture draws on their own, after the frame.
-        let alone: Vec<WindowId> = self
-            .windows
-            .keys()
-            .copied()
-            .filter(|&id| self.drawn_alone(id))
-            .collect();
+        let alone: Vec<WindowId> = self.windows.keys().copied().collect();
         let gl = self.gl()?;
         self.update_painter(&gl)?;
         let elements = self.gather_elements(&painted.placements);
@@ -172,7 +169,7 @@ impl<S: Shell> Host<S> {
         }
         drop(framebuffer);
         let drew_alone =
-            self.draw_windows_alone(&gl, &painted.placements, &elements.windows, &alone);
+            Captures::draw_windows_alone(self, &gl, &painted.placements, &elements.windows, &alone);
         // The GPU may still be reading the client buffers; they stay held
         // until the frame is on screen (see `Kms::in_flight`). Before the
         // copy to the screen, so a frame that then fails to reach it does
@@ -184,7 +181,7 @@ impl<S: Shell> Host<S> {
         #[cfg(not(feature = "kms"))]
         drop(cursor_elements);
         if bare.is_some() || with_cursor.is_some() || !blits.is_empty() || drew_alone {
-            self.deliver_captures(bare.as_ref(), with_cursor.as_ref());
+            Captures::deliver(self, bare.as_ref(), with_cursor.as_ref());
         }
         let captures = FrameCaptures {
             full: with_cursor.filter(|_| wants_full),

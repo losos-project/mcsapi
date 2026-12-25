@@ -31,7 +31,7 @@ use smithay::{
 };
 
 use super::{Host, shortcuts::Shortcuts};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 mod constraints;
 mod idle;

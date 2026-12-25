@@ -3,11 +3,9 @@
 use mcsapi_canvas::{Color32, Input as Told, Order, Painter, Rect};
 use smithay::utils::{Physical, Size};
 
-use super::{
-    Host,
-    pass::{Fingerprint, Pass},
-};
-use crate::{Blur, Placement, Shell, WindowPictures, skydive::Arrow};
+use super::Host;
+use mcsapi_scene::pass::{Fingerprint, Pass};
+use mcsapi_shell::{Blur, Placement, Shell, WindowPictures, skydive::Arrow};
 
 /// What the canvases painted for a frame, and where windows and blurs go.
 pub(super) struct Painted {

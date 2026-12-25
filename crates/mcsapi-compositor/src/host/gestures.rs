@@ -7,7 +7,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::{GestureEvent, Shell};
+use mcsapi_shell::{GestureEvent, Shell};
 
 /// Who receives a touchpad gesture from its begin to its end.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

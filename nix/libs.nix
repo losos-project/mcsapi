@@ -10,6 +10,12 @@
     openssl
     vulkan-loader
     libxcb
+    # mcsapi-kms: the display, the input devices and the seat.
+    libdrm
+    libgbm
+    libinput
+    seatd
+    udev
     # mcsapi-hardened-malloc; the cc wrapper's -L and rpath find it.
     graphene-hardened-malloc
   ];

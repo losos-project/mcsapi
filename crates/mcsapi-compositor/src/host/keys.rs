@@ -3,7 +3,8 @@
 use smithay::input::keyboard::{FilterResult, KeysymHandle, ModifiersState};
 
 use super::Host;
-use crate::{KeyInput, KeyRoute, Modifiers, Shell};
+use mcsapi_protocols::input_method::InputMethod;
+use mcsapi_shell::{KeyInput, KeyRoute, Modifiers, Shell};
 
 #[cfg(feature = "kms")]
 use super::backend::Backend;
@@ -26,7 +27,7 @@ impl<S: Shell + 'static> Host<S> {
         // the compositor owns the keyboard.
         #[cfg(feature = "kms")]
         if let Backend::Kms(k) = &mut self.backend {
-            let first = crate::Keysym::XF86_Switch_VT_1.raw();
+            let first = mcsapi_shell::Keysym::XF86_Switch_VT_1.raw();
             let raw = modified.raw();
             if (first..first + 12).contains(&raw) {
                 if pressed {
@@ -62,7 +63,7 @@ impl<S: Shell + 'static> Host<S> {
         // What would go to a Wayland client goes to an input method's
         // keyboard grab instead while it is active.
         let forward = |host: &mut Self| match time {
-            Some(time) if host.input_method_key(keycode, pressed, time) => {
+            Some(time) if InputMethod::key(host, keycode, pressed, time) => {
                 FilterResult::Intercept(())
             }
             _ => FilterResult::Forward,
@@ -124,7 +125,7 @@ mod tests {
     use mcsapi::WindowId;
 
     use super::*;
-    use crate::Placement;
+    use mcsapi_shell::Placement;
 
     struct TestShell {
         keys: Vec<bool>,
@@ -161,7 +162,7 @@ mod tests {
     fn consumed_key_release_reaches_shell_but_not_client() {
         let mut shell = TestShell { keys: Vec::new() };
         let key = |pressed| KeyInput {
-            sym: crate::Keysym::Escape,
+            sym: mcsapi_shell::Keysym::Escape,
             text: None,
             pressed,
             mods: Modifiers::default(),

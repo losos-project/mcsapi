@@ -5,7 +5,7 @@ use std::time::Duration;
 use mcsapi::WindowId;
 
 use super::Hot;
-use crate::{Blur, OutputTiming, Placement, Shell, WindowPictures};
+use mcsapi_shell::{Blur, OutputTiming, Placement, Shell, WindowPictures};
 
 #[derive(Default)]
 struct TestShell {

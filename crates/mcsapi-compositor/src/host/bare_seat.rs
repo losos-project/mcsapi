@@ -6,7 +6,8 @@ use smithay::{
 };
 
 use super::{Host, Result, backend::Backend};
-use crate::{Shell, kms::Sources};
+use mcsapi_kms::Sources;
+use mcsapi_shell::Shell;
 
 /// Follows the seat's input, vblanks, VT switches and displays.
 pub(super) fn watch<S: Shell + 'static>(

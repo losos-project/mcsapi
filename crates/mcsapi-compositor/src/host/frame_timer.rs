@@ -11,7 +11,8 @@ use smithay::{
 };
 
 use super::{Host, Result};
-use crate::{OutputTiming, Shell, frames::FrameStats};
+use crate::frames::FrameStats;
+use mcsapi_shell::{OutputTiming, Shell};
 
 /// What one tick of the frame timer did.
 pub(super) enum Tick {

@@ -4,8 +4,10 @@ use smithay::input::keyboard::XkbConfig;
 use tracing::warn;
 
 use super::Host;
-use crate::{
-    Command, Shell, a11y, accesskit,
+use mcsapi_a11y as a11y;
+use mcsapi_protocols::input_method::InputMethod;
+use mcsapi_shell::{
+    Command, Shell,
     skydive::{CaptureRequest, HitRegions},
 };
 
@@ -73,7 +75,7 @@ impl<S: Shell + 'static> Host<S> {
             warn!(?layout, ?variant, error = ?e, "cannot set keymap");
             return;
         }
-        self.send_input_method_keymap();
+        InputMethod::send_keymap(self);
     }
 
     /// Carries out the next queued agent command, if it is its turn.

@@ -9,7 +9,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// Who receives pointer input until all buttons are released.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

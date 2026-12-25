@@ -5,7 +5,8 @@ use smithay::utils::{Physical, Rectangle};
 use tracing::warn;
 
 use super::stage::reset_gl;
-use crate::{Blur, blur};
+use mcsapi_scene::blurrer;
+use mcsapi_shell::Blur;
 
 /// How far around its area a blur reads what it blurs, generously: the
 /// strongest dual Kawase pass samples a few dozen pixels out.
@@ -67,7 +68,7 @@ pub(super) fn blur_rect(blur: &Blur) -> Rectangle<i32, Physical> {
 /// Blurs `blurs` in what the frame being drawn holds so far, creating the
 /// blurrer the first time.
 pub(super) fn blur_behind(
-    blurrer: &mut Option<blur::Blurrer>,
+    blurrer: &mut Option<blurrer::Blurrer>,
     unavailable: &mut bool,
     gl: &glow::Context,
     screen_px: [u32; 2],
@@ -78,7 +79,7 @@ pub(super) fn blur_behind(
     }
     if blurrer.is_none() && !*unavailable {
         // SAFETY: the frame's context is current while it is open.
-        match unsafe { blur::Blurrer::new(gl) } {
+        match unsafe { blurrer::Blurrer::new(gl) } {
             Ok(b) => *blurrer = Some(b),
             Err(e) => {
                 *unavailable = true;

@@ -14,7 +14,7 @@ use smithay::{
 };
 
 use super::super::Host;
-use crate::{Shell, WindowHint};
+use mcsapi_shell::{Shell, WindowHint};
 
 impl<S: Shell + 'static> Host<S> {
     /// The toplevel behind an `xdg_toplevel`, mapped or not yet.

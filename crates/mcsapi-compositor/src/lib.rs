@@ -77,61 +77,27 @@
 #![deny(missing_docs)]
 #![deny(unsafe_op_in_unsafe_fn)]
 
-pub mod a11y;
-#[cfg(feature = "atspi")]
-mod atspi;
-mod blur;
-mod client;
-mod command;
 mod compositor;
 mod frames;
-mod gesture;
-#[cfg(feature = "gpui")]
-mod gpui_pictures;
 mod host;
 mod hot;
-mod input;
-#[cfg(feature = "kms")]
-mod kms;
-mod output_timing;
-mod placement;
-mod press;
-mod rasterizer;
 mod remote;
-mod renderer;
-mod runtime;
-mod shader;
-mod shell;
-mod skydive;
-mod text_input;
-mod window_pictures;
-mod workspace;
 
 pub use accesskit;
-pub use blur::Blur;
-pub use client::{ClientRequest, Icon, IconImage, Sandbox, TextField, WindowHint};
-pub use command::{Capture, Command};
 pub use compositor::Compositor;
-pub use gesture::GestureEvent;
-pub use mcsapi_canvas as canvas;
-pub use smithay::input::keyboard::Keysym;
-
-#[cfg(feature = "gpui")]
-pub use gpui_pictures::{GpuiApp, GpuiPicture, GpuiPictures};
 pub use hot::Hot;
-pub use input::{Input, MouseButton};
-pub use output_timing::OutputTiming;
-pub use placement::{Edges, Motion, Placement};
-pub use press::{KeyInput, KeyRoute, Modifiers, Press};
-pub use remote::{Job, Remote};
-pub use renderer::Renderer;
-pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
-pub use shell::Shell;
-pub use skydive::{
-    AgentCursorState, CaptureRequest, DOUBLE_ESC_WINDOW, HitRegions, KillSwitch, KillSwitchAction,
-    StopReason,
+pub use mcsapi_a11y as a11y;
+pub use mcsapi_canvas as canvas;
+pub use mcsapi_scene::Renderer;
+pub use mcsapi_shell::{
+    AfterExit, AgentCursorState, Blur, Capture, CaptureRequest, ClientRequest, Command,
+    DOUBLE_ESC_WINDOW, Edge, Edges, GestureEvent, HitRegions, Icon, IconImage, Input, KeyInput,
+    KeyRoute, Keysym, KillSwitch, KillSwitchAction, Modifiers, Motion, MouseButton, OutputTiming,
+    Placement, Press, Reserved, Role, RuntimeClient, Sandbox, Shell, StopReason, TextField,
+    WindowHint, WindowPictures, WorkspaceInfo,
 };
 #[cfg(feature = "gpui")]
+pub use mcsapi_shell::{GpuiApp, GpuiPicture, GpuiPictures};
+pub use remote::{Job, Remote};
+#[cfg(feature = "gpui")]
 pub use smithay_gpui;
-pub use window_pictures::WindowPictures;
-pub use workspace::WorkspaceInfo;

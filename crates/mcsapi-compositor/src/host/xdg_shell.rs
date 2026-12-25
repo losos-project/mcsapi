@@ -19,7 +19,7 @@ use smithay::{
 };
 
 use super::{Host, pointer::Route};
-use crate::{ClientRequest, Shell};
+use mcsapi_shell::{ClientRequest, Shell};
 
 impl<S: Shell + 'static> XdgShellHandler for Host<S> {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {

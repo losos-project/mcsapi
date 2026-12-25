@@ -1,20 +1,10 @@
-//! Window lists for taskbars, docks and window switchers outside the shell:
-//!
-//! - `ext_foreign_toplevel_list_v1`: each window's title and app ID.
-//! - `zwlr_foreign_toplevel_manager_v1`: the same plus parent, whether the
-//!   window is focused or maximized, and requests to focus, close, maximize
-//!   or minimize it (waybar's taskbar, rofi's window mode). Focusing goes
-//!   through `Shell::activate`, maximizing and minimizing through
-//!   `Shell::client_request`, as if the window had asked; restoring a
-//!   minimized window focuses it. Minimized and fullscreen are not reported,
-//!   since the shell does not say which of its unplaced windows are
-//!   minimized.
-//!
-//! Both list every window, so sandboxed clients do not see them.
+//! The windows, for taskbars, docks and window switchers outside the shell.
 
 use std::collections::HashMap;
 
 use mcsapi::WindowId;
+use mcsapi_protocols::foreign::{Ask, Foreign, ForeignHandler, HandleData, Info};
+use mcsapi_shell::{ClientRequest, Shell};
 use smithay::{
     delegate_foreign_toplevel_list,
     desktop::Window,
@@ -23,56 +13,16 @@ use smithay::{
             zwlr_foreign_toplevel_handle_v1::ZwlrForeignToplevelHandleV1,
             zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1,
         },
-        wayland_server::DisplayHandle,
+        wayland_server::{delegate_dispatch, delegate_global_dispatch},
     },
     wayland::{
         compositor::with_states,
-        foreign_toplevel_list::{
-            ForeignToplevelHandle, ForeignToplevelListHandler, ForeignToplevelListState,
-        },
+        foreign_toplevel_list::{ForeignToplevelListHandler, ForeignToplevelListState},
         shell::xdg::XdgToplevelSurfaceData,
     },
 };
 
-use super::{Host, security::unsandboxed};
-use crate::Shell;
-
-mod update;
-mod wlr;
-
-/// What the lists were last told about a window.
-#[derive(Clone, Default, PartialEq)]
-struct Info {
-    title: String,
-    app_id: String,
-    parent: Option<WindowId>,
-    activated: bool,
-    maximized: bool,
-}
-
-struct Entry {
-    info: Info,
-    ext: ForeignToplevelHandle,
-    /// One per bound wlr manager.
-    wlr: Vec<ZwlrForeignToplevelHandleV1>,
-}
-
-pub(super) struct Foreign {
-    list: ForeignToplevelListState,
-    managers: Vec<ZwlrForeignToplevelManagerV1>,
-    windows: HashMap<WindowId, Entry>,
-}
-
-impl Foreign {
-    pub(super) fn new<S: Shell + 'static>(dh: &DisplayHandle) -> Self {
-        dh.create_global::<Host<S>, ZwlrForeignToplevelManagerV1, ()>(3, ());
-        Self {
-            list: ForeignToplevelListState::new_with_filter::<Host<S>>(dh, unsandboxed),
-            managers: Vec::new(),
-            windows: HashMap::new(),
-        }
-    }
-}
+use super::Host;
 
 impl<S: Shell + 'static> Host<S> {
     /// A window's title and app ID, as its client reports them.
@@ -98,21 +48,52 @@ impl<S: Shell + 'static> Host<S> {
     }
 }
 
-impl<S: Shell + 'static> Host<S> {
-    /// The window an `ext_foreign_toplevel_list_v1` handle stands for.
-    pub(super) fn foreign_window(&self, identifier: &str) -> Option<WindowId> {
-        self.foreign
-            .windows
+impl<S: Shell + 'static> ForeignHandler for Host<S> {
+    fn foreign(&mut self) -> &mut Foreign {
+        &mut self.foreign
+    }
+
+    fn listed_windows(&self) -> HashMap<WindowId, Info> {
+        let placements = self.shell.placements();
+        let focused = self.shell.focused();
+        self.windows
             .iter()
-            .find(|(_, entry)| entry.ext.identifier() == identifier)
-            .map(|(&id, _)| id)
+            .map(|(&id, window)| {
+                let (title, app_id) = Self::names(window);
+                let parent = window.toplevel().and_then(|t| self.parent_of(t));
+                let info = Info {
+                    title,
+                    app_id,
+                    parent,
+                    activated: focused == Some(id),
+                    maximized: placements.iter().any(|p| p.window == id && p.maximized),
+                };
+                (id, info)
+            })
+            .collect()
+    }
+
+    fn asked(&mut self, window: WindowId, ask: Ask) {
+        if !self.windows.contains_key(&window) {
+            return;
+        }
+        match ask {
+            Ask::Activate => self.shell.activate(window),
+            Ask::Close => self.close(window),
+            Ask::Maximize => self.shell.client_request(window, ClientRequest::Maximize),
+            Ask::Minimize => self.shell.client_request(window, ClientRequest::Minimize),
+        }
+        self.sync();
     }
 }
 
 impl<S: Shell + 'static> ForeignToplevelListHandler for Host<S> {
     fn foreign_toplevel_list_state(&mut self) -> &mut ForeignToplevelListState {
-        &mut self.foreign.list
+        self.foreign.list()
     }
 }
 
 delegate_foreign_toplevel_list!(@<S: Shell + 'static> Host<S>);
+delegate_global_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrForeignToplevelManagerV1: ()] => Foreign);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrForeignToplevelManagerV1: ()] => Foreign);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [ZwlrForeignToplevelHandleV1: HandleData] => Foreign);

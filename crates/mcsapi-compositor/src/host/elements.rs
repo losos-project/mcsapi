@@ -12,13 +12,14 @@ use smithay::{
 use super::{
     Host,
     bounds::{Bounds, WindowElement},
-    effects, layer_shell,
+    layer_shell,
     painted::Painted,
 };
-use crate::{Blur, Placement, Role, Shell};
+use mcsapi_protocols::effects::surface_blurs;
+use mcsapi_shell::{Blur, Placement, Role, Shell};
 
 #[cfg(feature = "kms")]
-use super::held::Held;
+use mcsapi_scene::held::Held;
 
 /// One client's surfaces, front to back.
 type Surfaces = Vec<WaylandSurfaceRenderElement<GlesRenderer>>;
@@ -132,7 +133,7 @@ impl<S: Shell> Host<S> {
                 .map(|(w, loc)| {
                     let blurs = w
                         .toplevel()
-                        .map(|t| effects::surface_blurs(t.wl_surface(), loc, p.client))
+                        .map(|t| surface_blurs(t.wl_surface(), loc, p.client))
                         .unwrap_or_default();
                     let alpha = p.motion.map_or(1.0, |m| f32::from(m.opacity) / 255.0);
                     let elements = Bounds(p.client).elements(w, renderer, loc, screen, alpha);

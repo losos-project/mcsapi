@@ -24,7 +24,7 @@ macro_rules! hot {
 // After the macro, which it calls.
 mod shell;
 
-/// A [`Shell`](crate::Shell) whose methods are hot-patched in debug builds.
+/// A [`Shell`](mcsapi_shell::Shell) whose methods are hot-patched in debug builds.
 ///
 /// Wrap the shell with it and run the binary under `dx serve --hot-patch`
 /// with the `hotpatch` feature: editing a `Shell` method in the binary's own

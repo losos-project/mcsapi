@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::{Role, Shell};
+use mcsapi_shell::{Role, Shell};
 
 /// Per-client Wayland state.
 #[derive(Default)]
@@ -21,7 +21,7 @@ pub(super) struct ClientState {
     pub(super) role: Option<Role>,
     /// The sandbox a client connected through, which keeps it from the
     /// privileged globals (see `security`).
-    pub(super) sandbox: Option<crate::Sandbox>,
+    pub(super) sandbox: Option<mcsapi_shell::Sandbox>,
 }
 
 impl ClientData for ClientState {
@@ -39,6 +39,6 @@ impl<S: Shell> Host<S> {
 }
 
 /// The sandbox `surface`'s client connected through, if it did.
-pub(super) fn sandbox_of(surface: &WlSurface) -> Option<crate::Sandbox> {
+pub(super) fn sandbox_of(surface: &WlSurface) -> Option<mcsapi_shell::Sandbox> {
     surface.client()?.get_data::<ClientState>()?.sandbox.clone()
 }

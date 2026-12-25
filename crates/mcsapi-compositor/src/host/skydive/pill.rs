@@ -3,9 +3,9 @@
 use std::collections::HashSet;
 
 use super::super::Host;
-use crate::{KeyInput, Keysym, Shell};
 #[cfg(feature = "gpui")]
 use mcsapi_canvas::Vec2;
+use mcsapi_shell::{KeyInput, Keysym, Shell};
 #[cfg(feature = "gpui")]
 use smithay_gpui::{Input, Request};
 
@@ -113,7 +113,7 @@ impl<S: Shell> Host<S> {
 #[cfg(test)]
 mod tests {
     use super::Pill;
-    use crate::{KeyInput, Keysym, Modifiers};
+    use mcsapi_shell::{KeyInput, Keysym, Modifiers};
 
     fn key(sym: Keysym, pressed: bool, logo: bool) -> KeyInput {
         KeyInput {

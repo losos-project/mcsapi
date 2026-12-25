@@ -1,4 +1,4 @@
-//! Input the shell injects ([`crate::Command::Input`]), fed through the same
+//! Input the shell injects ([`mcsapi_shell::Command::Input`]), fed through the same
 //! paths as the seat's.
 
 use smithay::{
@@ -8,8 +8,8 @@ use smithay::{
 use tracing::warn;
 
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host};
-use crate::{Input, KeyInput, Modifiers, MouseButton, Shell};
 use mcsapi_canvas::Pos2;
+use mcsapi_shell::{Input, KeyInput, Modifiers, MouseButton, Shell};
 
 impl<S: Shell> Host<S> {
     /// Feeds injected input through the same paths as the seat's.

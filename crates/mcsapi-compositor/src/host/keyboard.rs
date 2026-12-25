@@ -7,7 +7,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 impl<S: Shell> Host<S> {
     /// Routes one key. `seat` is its time when it came from the seat, which

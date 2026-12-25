@@ -11,7 +11,7 @@ use smithay::{
 };
 
 use super::super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 impl<S: Shell + 'static> Host<S> {
     /// Moves the pointer by a relative motion from the seat (or the delta

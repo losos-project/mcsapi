@@ -6,7 +6,8 @@ use accesskit::{Action, NodeId, TreeUpdate};
 use mcsapi_canvas::{Event as Happened, Id as Name};
 
 use super::Host;
-use crate::{Shell, a11y};
+use mcsapi_a11y as a11y;
+use mcsapi_shell::Shell;
 
 impl<S: Shell> Host<S> {
     /// The merged accessibility tree of the chrome and the visible windows.
@@ -93,7 +94,7 @@ impl<S: Shell> Host<S> {
     /// may, and it does nothing the person could not see happen.
     #[cfg(feature = "gpui")]
     fn act_in_view(&mut self, view: u64, node: NodeId, action: Action, value: Option<String>) {
-        use crate::{Command, Input, Keysym, Modifiers, MouseButton};
+        use mcsapi_shell::{Command, Input, Keysym, Modifiers, MouseButton};
 
         let point = self.gpui.as_ref().and_then(|layer| layer.point(view, node));
         let Some(at) = point.filter(|_| matches!(action, Action::Click | Action::SetValue)) else {

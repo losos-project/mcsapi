@@ -19,7 +19,7 @@ use mcsapi::WindowId;
 use smithay::{desktop::Window, utils::SERIAL_COUNTER, wayland::shell::xdg::ShellClient};
 
 use super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// How long a pong may take. Mutter waits five seconds too; a busy app that
 /// is only slow to draw answers well within it, because the pong comes

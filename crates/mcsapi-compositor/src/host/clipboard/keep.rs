@@ -20,7 +20,7 @@ use super::{
     Clip, Clipboard, Done, MAX_KEPT_BYTES, SELECTION_READ_TIMEOUT,
     transfer::{SelectionTransferGuard, pipe, read_all},
 };
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// The types kept of a selection, in the order they are read. Text in the
 /// names Wayland and X11 apps ask for, HTML for formatted text, and the

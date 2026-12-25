@@ -13,7 +13,7 @@ use smithay::{
 use tracing::debug;
 
 use super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// A window that waits, and the process whose it is.
 pub(super) struct Waiting {

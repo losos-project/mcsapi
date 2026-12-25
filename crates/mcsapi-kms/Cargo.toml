@@ -1,0 +1,23 @@
+[package]
+name = "mcsapi-kms"
+description = "The bare seat for mcsapi-compositor: DRM/KMS output, libinput input and seat access through libseat"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mcsapi-scene.workspace = true
+# Needs libdrm, libgbm, libinput, libudev and libseat.
+smithay = { workspace = true, features = [
+    "backend_drm",
+    "backend_egl",
+    "backend_gbm",
+    "backend_libinput",
+    "backend_session_libseat",
+    "backend_udev",
+    "desktop",
+    "renderer_gl",
+] }
+tracing.workspace = true

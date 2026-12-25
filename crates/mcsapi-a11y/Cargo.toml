@@ -1,0 +1,21 @@
+[package]
+name = "mcsapi-a11y"
+description = "The accessibility tree of an mcsapi desktop: the chrome and the windows merged, read by agents and published over AT-SPI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# `enumn` names a role of the version GPUI uses in the one used here.
+accesskit = { workspace = true, features = ["enumn"] }
+# Publishes the accessibility tree over AT-SPI (D-Bus) for screen readers.
+accesskit_unix = { version = "0.24.2", optional = true }
+mcsapi.workspace = true
+smithay = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+
+[features]
+# Publish the tree over AT-SPI (D-Bus) for screen readers.
+atspi = ["dep:accesskit_unix", "dep:smithay", "dep:tracing"]

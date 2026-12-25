@@ -1,0 +1,123 @@
+//! Taking the seat, the GPU and the input devices.
+
+use smithay::{
+    backend::{
+        allocator::gbm::{GbmAllocator, GbmBufferFlags},
+        drm::{DrmDevice, DrmDeviceFd, DrmNode, NodeType},
+        libinput::{LibinputInputBackend, LibinputSessionInterface},
+        session::{Session, libseat::LibSeatSession},
+        udev::UdevBackend,
+    },
+    reexports::{input::Libinput, rustix::fs::OFlags},
+    utils::DeviceFd,
+};
+use tracing::{info, warn};
+
+use super::{
+    Kms, Result, Sources,
+    gpu::gpu,
+    mesa::{open_gl, renderer_name},
+};
+use mcsapi_scene::{Renderer as Rendering, held::Held};
+
+impl Kms {
+    /// Takes the seat, the GPU and its connected displays, drawing the way
+    /// [`Rendering`] says. Where software cannot be had, in a Mesa without
+    /// llvmpipe or on a card whose scanout will not take what it draws, the
+    /// GPU draws instead.
+    pub fn open(requested: Option<Rendering>) -> Result<(Self, Sources)> {
+        let from_env = Rendering::from_env();
+        if requested.is_none()
+            && from_env.is_none()
+            && let Some(value) = std::env::var_os("MCSAPI_RENDERER").filter(|v| !v.is_empty())
+        {
+            warn!(?value, "MCSAPI_RENDERER is neither `software` nor `gpu`");
+        }
+        let wanted = requested.or(from_env).unwrap_or_default();
+        match Self::open_with(wanted) {
+            Err(e) if wanted == Rendering::Software => {
+                warn!(error = %e, "cannot draw in software, drawing on the GPU");
+                Self::open_with(Rendering::Gpu)
+            }
+            opened => opened,
+        }
+    }
+
+    fn open_with(rendering: Rendering) -> Result<(Self, Sources)> {
+        let (mut session, session_notifier) = LibSeatSession::new()
+            .map_err(|e| format!("cannot take the seat (is this a logind session?): {e}"))?;
+        let seat = session.seat();
+
+        let path = gpu(&seat)?;
+        let fd = session
+            .open(
+                &path,
+                OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
+            )
+            .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+        let fd = DrmDeviceFd::new(DeviceFd::from(fd));
+        let node = DrmNode::from_file(&fd)?;
+        let node = node
+            .node_with_type(NodeType::Render)
+            .and_then(std::result::Result::ok)
+            .unwrap_or(node);
+        let (drm, drm_notifier) = DrmDevice::new(fd.clone(), true)?;
+        let (gbm, mut renderer, formats) = open_gl(&fd, rendering)?;
+        let name = renderer_name(&mut renderer);
+        if rendering == Rendering::Software && !mcsapi_scene::rasterizer::is_software(&name) {
+            warn!(renderer = %name, "Mesa drew on a GPU although software was asked for");
+        }
+        info!(renderer = %name, ?rendering, "drawing");
+        let allocator = GbmAllocator::new(gbm, GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT);
+
+        let mut libinput = Libinput::new_with_udev(LibinputSessionInterface::from(session.clone()));
+        libinput
+            .udev_assign_seat(&seat)
+            .map_err(|()| format!("libinput cannot use seat {seat}"))?;
+        let input = LibinputInputBackend::new(libinput.clone());
+        let udev = UdevBackend::new(&seat)?;
+
+        let active = session.is_active();
+        let mut kms = Self {
+            session,
+            drm,
+            renderer,
+            rendering,
+            libinput,
+            node,
+            allocator,
+            formats,
+            displays: Vec::new(),
+            size: (0, 0).into(),
+            refresh_mhz: 60_000,
+            in_flight: Held::default(),
+            active,
+            powered: true,
+        };
+        kms.rescan();
+        if kms.displays.is_empty() {
+            return Err("no connected display".into());
+        }
+        Ok((
+            kms,
+            Sources {
+                session: session_notifier,
+                drm: drm_notifier,
+                input,
+                udev,
+            },
+        ))
+    }
+}
+
+/// Whether to run on the bare seat: `MCSAPI_BACKEND=kms` or `=winit` decides;
+/// otherwise when there is no Wayland or X11 session to nest in.
+pub fn wanted() -> bool {
+    match std::env::var("MCSAPI_BACKEND").as_deref() {
+        Ok("kms" | "drm") => true,
+        Ok(_) => false,
+        Err(_) => {
+            std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("DISPLAY").is_none()
+        }
+    }
+}

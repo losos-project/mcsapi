@@ -12,7 +12,7 @@ use smithay::{
 };
 
 use super::super::Host;
-use crate::{Placement, Shell};
+use mcsapi_shell::{Placement, Shell};
 
 impl<S: Shell + 'static> Host<S> {
     /// Input from the seat: the user is here.

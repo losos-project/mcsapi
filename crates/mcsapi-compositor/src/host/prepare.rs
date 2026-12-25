@@ -11,8 +11,9 @@ use smithay::{
     utils::{Buffer as BufferCoord, Physical, Size},
 };
 
-use super::{Host, Result, paint};
-use crate::Shell;
+use super::{Host, Result};
+use mcsapi_scene::paint;
+use mcsapi_shell::Shell;
 
 impl<S: Shell> Host<S> {
     /// Makes the offscreen scene, where the backend draws one, at `size`.
