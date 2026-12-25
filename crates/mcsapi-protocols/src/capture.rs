@@ -48,7 +48,7 @@ use smithay::{
     wayland::dmabuf::get_dmabuf,
 };
 
-use self::dmabuf::DmabufTargets;
+use self::dmabuf::Offer;
 pub use self::{dmabuf::Blit, frame::ExtFrameData, screencopy::WlrFrameData, session::SessionData};
 use crate::ProtocolHost;
 use mcsapi_shell::Capture;
@@ -150,8 +150,7 @@ pub trait CaptureHandler:
 pub struct Captures {
     pending: Vec<Request>,
     sessions: Vec<ExtImageCopyCaptureSessionV1>,
-    /// `None` until the renderer has been asked, then whatever it said.
-    dmabuf: Option<Option<DmabufTargets>>,
+    dmabuf: Offer,
 }
 
 impl Captures {

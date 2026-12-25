@@ -14,13 +14,24 @@ use smithay::reexports::{
 
 use super::{change::HeadChange, heads::current_mode};
 
-/// A configuration being built: its serial, the head's place in it
-/// (`Some(None)` disabled, `Some(Some(_))` enabled with these changes), and
+/// The head's place in a configuration.
+#[derive(Default)]
+enum HeadChoice {
+    /// The client has not said.
+    #[default]
+    Unset,
+    /// Off.
+    Disabled,
+    /// On, with these changes.
+    Enabled(ZwlrOutputConfigurationHeadV1),
+}
+
+/// A configuration being built: its serial, the head's place in it, and
 /// whether it was applied or tested already.
 #[derive(Default)]
 pub struct Pending {
-    pub(super) serial: u32,
-    pub(super) head: Option<Option<ZwlrOutputConfigurationHeadV1>>,
+    serial: u32,
+    head: HeadChoice,
     used: bool,
 }
 
@@ -49,7 +60,7 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputManagerV1, (), D> for OutputConf
                 if let Some(i) = config.heads.iter().position(|h| &h.manager == manager) {
                     let head = config.heads.remove(i);
                     head.mode.finished();
-                    head.head.finished();
+                    head.resource.finished();
                 }
                 manager.finished();
             }
@@ -76,13 +87,14 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>,
     ) {
         let mut pending = pending.lock().unwrap_or_else(PoisonError::into_inner);
         let configured = |pending: &Pending| {
-            if pending.head.is_some() {
+            let configured = !matches!(pending.head, HeadChoice::Unset);
+            if configured {
                 configuration.post_error(
                     zwlr_output_configuration_v1::Error::AlreadyConfiguredHead,
                     "the head is already in this configuration",
                 );
             }
-            pending.head.is_some()
+            configured
         };
         match request {
             zwlr_output_configuration_v1::Request::EnableHead { id, .. } => {
@@ -90,13 +102,13 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>,
                     return;
                 }
                 let head = data_init.init(id, Mutex::new(HeadChange::default()));
-                pending.head = Some(Some(head));
+                pending.head = HeadChoice::Enabled(head);
             }
             zwlr_output_configuration_v1::Request::DisableHead { .. } => {
                 if configured(&pending) {
                     return;
                 }
-                pending.head = Some(None);
+                pending.head = HeadChoice::Disabled;
             }
             zwlr_output_configuration_v1::Request::Apply
             | zwlr_output_configuration_v1::Request::Test => {
@@ -111,18 +123,21 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>,
                     configuration.cancelled();
                     return;
                 }
-                let Some(head) = &pending.head else {
-                    configuration.post_error(
-                        zwlr_output_configuration_v1::Error::UnconfiguredHead,
-                        "the head is not in this configuration",
-                    );
-                    return;
+                let head = match &pending.head {
+                    HeadChoice::Unset => {
+                        configuration.post_error(
+                            zwlr_output_configuration_v1::Error::UnconfiguredHead,
+                            "the head is not in this configuration",
+                        );
+                        return;
+                    }
+                    HeadChoice::Disabled => None,
+                    HeadChoice::Enabled(head) => Some(head),
                 };
                 let mode = current_mode(host.output());
                 // The only display cannot be turned off this way (output
                 // power does that), and nothing about it can change.
                 let keeps = head
-                    .as_ref()
                     .and_then(|h| h.data::<Mutex<HeadChange>>())
                     .is_some_and(|c| {
                         c.lock()

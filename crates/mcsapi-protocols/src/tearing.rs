@@ -81,31 +81,30 @@ impl<D: TearingHandler> Dispatch<WpTearingControlManagerV1, (), D> for Tearing {
         _dh: &DisplayHandle,
         data_init: &mut DataInit<'_, D>,
     ) {
-        match request {
-            wp_tearing_control_manager_v1::Request::GetTearingControl { id, surface } => {
-                let taken = with_states(&surface, |states| {
-                    states
-                        .data_map
-                        .insert_if_missing_threadsafe(HasTearingControl::default);
-                    let flag = states
-                        .data_map
-                        .get::<HasTearingControl>()
-                        .expect("inserted above");
-                    let mut flag = flag.0.lock().unwrap_or_else(PoisonError::into_inner);
-                    std::mem::replace(&mut *flag, true)
-                });
-                if taken {
-                    manager.post_error(
-                        wp_tearing_control_manager_v1::Error::TearingControlExists,
-                        "the surface already has a tearing control object",
-                    );
-                    return;
-                }
-                data_init.init(id, surface.downgrade());
-            }
-            wp_tearing_control_manager_v1::Request::Destroy => {}
-            _ => {}
+        // Destroying the manager needs nothing.
+        let wp_tearing_control_manager_v1::Request::GetTearingControl { id, surface } = request
+        else {
+            return;
+        };
+        let taken = with_states(&surface, |states| {
+            states
+                .data_map
+                .insert_if_missing_threadsafe(HasTearingControl::default);
+            let flag = states
+                .data_map
+                .get::<HasTearingControl>()
+                .expect("inserted above");
+            let mut flag = flag.0.lock().unwrap_or_else(PoisonError::into_inner);
+            std::mem::replace(&mut *flag, true)
+        });
+        if taken {
+            manager.post_error(
+                wp_tearing_control_manager_v1::Error::TearingControlExists,
+                "the surface already has a tearing control object",
+            );
+            return;
         }
+        data_init.init(id, surface.downgrade());
     }
 }
 

@@ -3,6 +3,7 @@
 
 use std::sync::{Mutex, PoisonError, atomic::AtomicBool};
 
+use mcsapi_nearest::Nearest as _;
 use smithay::reexports::{
     wayland_protocols::ext::image_copy_capture::v1::server::{
         ext_image_copy_capture_manager_v1::{self, ExtImageCopyCaptureManagerV1, Options},
@@ -74,7 +75,7 @@ fn send_constraints(
     (w, h): (i32, i32),
     dmabuf: Option<&DmabufTargets>,
 ) {
-    session.buffer_size(w.max(1) as u32, h.max(1) as u32);
+    session.buffer_size(w.max(1).nearest(), h.max(1).nearest());
     for format in FORMATS {
         session.shm_format(format);
     }
