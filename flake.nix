@@ -34,6 +34,8 @@
             fileset = lib.fileset.unions [
               ./Cargo.toml
               ./Cargo.lock
+              # The names clippy lets doc comments write without backticks.
+              ./clippy.toml
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./crates)
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./bindings/node)
               # mcsapi-zed-icons' build.rs embeds these SVGs.
