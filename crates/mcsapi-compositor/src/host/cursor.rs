@@ -19,26 +19,24 @@ use smithay::{
         allocator::Fourcc,
         renderer::{
             ImportMem,
-            element::{Kind, surface::render_elements_from_surface_tree},
             gles::{GlesRenderer, GlesTexture},
         },
     },
     delegate_cursor_shape,
     input::{
         Seat,
-        pointer::{CursorIcon, CursorImageStatus, CursorImageSurfaceData},
+        pointer::{CursorIcon, CursorImageStatus},
     },
     reexports::wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
     utils::{Logical, Physical, Point, Rectangle, Scale, Size},
-    wayland::{
-        compositor::with_states, cursor_shape::CursorShapeManagerState,
-        tablet_manager::TabletSeatHandler,
-    },
+    wayland::{cursor_shape::CursorShapeManagerState, tablet_manager::TabletSeatHandler},
 };
 use tracing::warn;
 
 use super::Host;
 use crate::Shell;
+
+mod surface;
 
 /// A frame ready to draw: its texture, hotspot, size, and which frame of
 /// its animation it is.
@@ -226,7 +224,7 @@ impl Cursors {
     }
 
     /// Decides what to draw at `pointer`: the client's wish while a client
-    /// has the pointer, else the arrow.
+    /// has the pointer, unless it is no size for a cursor, else the arrow.
     pub(super) fn drawn(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -234,28 +232,15 @@ impl Cursors {
         pointer: Point<f64, Logical>,
         elapsed: Duration,
     ) -> Drawn {
-        let scale = Scale::from(1.0);
         let icon = if on_client {
             match &self.client {
                 CursorImageStatus::Hidden => return Drawn::Hidden,
                 CursorImageStatus::Named(icon) => *icon,
                 CursorImageStatus::Surface(surface) => {
-                    let hotspot = with_states(surface, |states| {
-                        states
-                            .data_map
-                            .get::<CursorImageSurfaceData>()
-                            .and_then(|d| d.lock().ok().map(|d| d.hotspot))
-                            .unwrap_or_default()
-                    });
-                    let at = (pointer.to_i32_round() - hotspot).to_physical(1);
-                    return Drawn::Surface(render_elements_from_surface_tree(
-                        renderer,
-                        surface,
-                        at,
-                        scale,
-                        1.0,
-                        Kind::Cursor,
-                    ));
+                    match Drawn::surface(renderer, surface, pointer.to_i32_round()) {
+                        Some(drawn) => return drawn,
+                        None => CursorIcon::Default,
+                    }
                 }
             }
         } else {

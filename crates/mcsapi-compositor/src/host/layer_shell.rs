@@ -117,9 +117,7 @@ impl<S: Shell + 'static> Host<S> {
             // Under what floats over the chrome, as a menu does.
             Some(Hit::Runtime(_) | Hit::Wlr(_, WlrLayer::Top)) => !floats,
             // Under the windows: where neither one nor the chrome is.
-            Some(Hit::Wlr(..)) => {
-                self.space.element_under(self.pointer).is_none() && !self.chrome_wants_pointer()
-            }
+            Some(Hit::Wlr(..)) => self.window_under().is_none() && !self.chrome_wants_pointer(),
             None => false,
         }
     }
@@ -151,19 +149,13 @@ impl<S: Shell + 'static> Host<S> {
             return self.lock.surface_under(self.pointer);
         }
         let wlr = |layers: &[WlrLayer]| self.wlr_under(layers).map(|(_, s, at)| (s, at));
-        let space = || {
-            let (window, loc) = self.space.element_under(self.pointer)?;
-            window
-                .surface_under(self.pointer - loc.to_f64(), WindowSurfaceType::ALL)
-                .map(|(surface, offset)| (surface, (offset + loc).to_f64()))
-        };
         self.input_method
             .surface_under(self.pointer)
             .or_else(|| wlr(&[WlrLayer::Overlay]))
-            .or_else(|| self.overlay().and_then(|_| space()))
+            .or_else(|| self.overlay().and_then(|_| self.window_under()))
             .or_else(|| self.popup_under())
             .or_else(|| wlr(&[WlrLayer::Top]))
-            .or_else(space)
+            .or_else(|| self.window_under())
             .or_else(|| wlr(&[WlrLayer::Bottom, WlrLayer::Background]))
     }
 
