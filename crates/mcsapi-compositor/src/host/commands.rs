@@ -21,6 +21,7 @@ impl<S: Shell + 'static> Host<S> {
             for command in commands {
                 match command {
                     Command::Launch(app) => self.launch(&app),
+                    Command::ShowWaiting(process) => self.show_waiting(process),
                     Command::Close(window) => self.close(window),
                     Command::Runtime(client) => self.spawn_runtime(client),
                     Command::Quit => self.signal.stop(),

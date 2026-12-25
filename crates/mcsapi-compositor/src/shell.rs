@@ -62,6 +62,15 @@ pub trait Shell: 'static {
     /// behind a proxy, such as waypipe or a sandbox's, it is the proxy.
     fn window_process(&mut self, _window: WindowId, _pid: u32) {}
 
+    /// Whether a new window of `process` waits out of sight, drawing at this
+    /// size, until [`Command::ShowWaiting`]. Nothing else is told of it.
+    fn window_waits(&mut self, _process: u32) -> Option<(i32, i32)> {
+        None
+    }
+
+    /// A window of `process` that waits drew something new.
+    fn waiting_drew(&mut self, _process: u32) {}
+
     /// A window stopped answering the compositor's pings (`responding` is
     /// false), or answered again. It is pinged when it is clicked or typed
     /// into, and is told about once its client has gone five seconds
@@ -81,19 +90,10 @@ pub trait Shell: 'static {
     fn tick(&mut self) {}
 
     /// Whether something the shell paints changed in a way the host cannot
-    /// see, asked every tick right after [`Shell::tick`]: a clock's minute
-    /// turned, a background thread answered, a window is sliding. The host
-    /// draws a frame only when this holds, or input, a client, a
-    /// [`Command`] or a job changed something, or one of its canvases
-    /// asked to be drawn again ([`Canvas::request_repaint`] and
-    /// [`Canvas::request_repaint_after`], as an animation or an app waiting on a
-    /// thread does). Otherwise the screen keeps the last frame and nothing
-    /// is drawn: drawing every tick cost a whole frame of GPU (or, on a
-    /// software renderer, CPU) work sixty times a second while nothing on
-    /// screen moved.
-    ///
-    /// The default draws every tick, for shells that keep state of their
-    /// own that their chrome shows.
+    /// see (a clock's minute, a sliding window), asked after every
+    /// [`Shell::tick`]. Without it, input, a client, a [`Command`], a job or
+    /// a canvas ([`Canvas::request_repaint`]) has to ask for the next frame.
+    /// The default draws every tick, which costs a frame's work each time.
     fn needs_frame(&mut self) -> bool {
         true
     }

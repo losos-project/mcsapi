@@ -40,6 +40,7 @@ impl<S: Shell + 'static> XdgShellHandler for Host<S> {
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
         self.unmanaged
             .retain(|w| w.toplevel().is_some_and(|t| t != &surface));
+        self.forget_waiting(surface.wl_surface());
         if let Some(i) = self
             .layers
             .iter()

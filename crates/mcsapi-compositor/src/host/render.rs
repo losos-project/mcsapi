@@ -117,6 +117,7 @@ impl<S: Shell> Host<S> {
                 Some(self.output.clone())
             });
         }
+        self.waiting_send_frames(now);
         self.wlr_send_frames(now);
         self.lock.send_frames(&self.output, now);
         self.input_method.send_frames(&self.output, now);
