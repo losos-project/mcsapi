@@ -18,7 +18,10 @@
 //! toolkit. [`ThemeColors`] fields no mcsapi token covers keep Zed's default
 //! for the theme's appearance.
 
+mod active;
+mod appearance;
 mod buffer_line_height;
+mod client_decorations;
 mod color_space;
 mod default_colors;
 mod fallback_themes;
@@ -31,15 +34,12 @@ mod ui_density;
 
 use std::sync::Arc;
 
-use gpui::BorrowAppContext;
-use gpui::Global;
-use gpui::{
-    App, AssetSource, Hsla, Pixels, SharedString, Styled, Tiling, WindowAppearance,
-    WindowBackgroundAppearance, px,
-};
-use serde::Deserialize;
+use gpui::{Hsla, SharedString, WindowBackgroundAppearance};
 
+pub use crate::active::*;
+pub use crate::appearance::*;
 pub use crate::buffer_line_height::*;
+pub use crate::client_decorations::*;
 pub use crate::color_space::*;
 pub use crate::default_colors::*;
 pub use crate::fallback_themes::{
@@ -54,152 +54,6 @@ pub use crate::ui_density::*;
 
 /// The name of the default dark theme.
 pub const DEFAULT_DARK_THEME: &str = "One Dark";
-
-/// Defines window border radius for platforms that use client side decorations.
-pub const CLIENT_SIDE_DECORATION_ROUNDING: Pixels = px(10.0);
-/// Defines window shadow size for platforms that use client side decorations.
-pub const CLIENT_SIDE_DECORATION_SHADOW: Pixels = px(10.0);
-/// Defines window border width for platforms that use client side decorations.
-pub const CLIENT_SIDE_DECORATION_BORDER: Pixels = px(1.0);
-
-/// Styling helpers for elements that follow client-side window decorations.
-pub trait ClientDecorationsExt: Styled {
-    /// Rounds each corner whose two adjacent edges are both untiled.
-    fn rounded_client_corners(mut self, tiling: Tiling) -> Self {
-        if !tiling.top && !tiling.left {
-            self = self.rounded_tl(CLIENT_SIDE_DECORATION_ROUNDING);
-        }
-        if !tiling.top && !tiling.right {
-            self = self.rounded_tr(CLIENT_SIDE_DECORATION_ROUNDING);
-        }
-        if !tiling.bottom && !tiling.left {
-            self = self.rounded_bl(CLIENT_SIDE_DECORATION_ROUNDING);
-        }
-        if !tiling.bottom && !tiling.right {
-            self = self.rounded_br(CLIENT_SIDE_DECORATION_ROUNDING);
-        }
-        self
-    }
-}
-
-impl<T: Styled> ClientDecorationsExt for T {}
-
-/// The appearance of the theme.
-#[derive(Debug, PartialEq, Clone, Copy, Deserialize)]
-pub enum Appearance {
-    /// A light appearance.
-    Light,
-    /// A dark appearance.
-    Dark,
-}
-
-impl Appearance {
-    /// Returns whether the appearance is light.
-    pub fn is_light(&self) -> bool {
-        match self {
-            Self::Light => true,
-            Self::Dark => false,
-        }
-    }
-}
-
-impl From<WindowAppearance> for Appearance {
-    fn from(value: WindowAppearance) -> Self {
-        match value {
-            WindowAppearance::Dark | WindowAppearance::VibrantDark => Self::Dark,
-            WindowAppearance::Light | WindowAppearance::VibrantLight => Self::Light,
-        }
-    }
-}
-
-/// Which themes should be loaded. This is used primarily for testing.
-pub enum LoadThemes {
-    /// Only load the base theme.
-    ///
-    /// No user themes will be loaded.
-    JustBase,
-
-    /// Load all of the built-in themes.
-    All(Box<dyn AssetSource>),
-}
-
-/// Initialize the theme system with the default mcsapi theme.
-///
-/// Zed loads themes from a registry here; mcsapi has no registry, so both
-/// variants install [`theme_from_mcsapi`] of the default mcsapi theme, and
-/// [`init_mcsapi`] installs any other.
-pub fn init(themes_to_load: LoadThemes, cx: &mut App) {
-    // The assets would hold Zed's bundled JSON themes, which mcsapi replaces.
-    drop(themes_to_load);
-    init_mcsapi(&mcsapi_theme::Theme::default(), cx);
-}
-
-/// Implementing this trait allows accessing the active theme.
-pub trait ActiveTheme {
-    /// Returns the active theme.
-    fn theme(&self) -> &Arc<Theme>;
-}
-
-impl ActiveTheme for App {
-    fn theme(&self) -> &Arc<Theme> {
-        GlobalTheme::theme(self)
-    }
-}
-
-/// The appearance of the system.
-#[derive(Debug, Clone, Copy)]
-pub struct SystemAppearance(pub Appearance);
-
-impl std::ops::Deref for SystemAppearance {
-    type Target = Appearance;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl Default for SystemAppearance {
-    fn default() -> Self {
-        Self(Appearance::Dark)
-    }
-}
-
-#[derive(Default)]
-struct GlobalSystemAppearance(SystemAppearance);
-
-impl std::ops::DerefMut for GlobalSystemAppearance {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
-impl std::ops::Deref for GlobalSystemAppearance {
-    type Target = SystemAppearance;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl Global for GlobalSystemAppearance {}
-
-impl SystemAppearance {
-    /// Initializes the [`SystemAppearance`] for the application.
-    pub fn init(cx: &mut App) {
-        *cx.default_global::<GlobalSystemAppearance>() =
-            GlobalSystemAppearance(SystemAppearance(cx.window_appearance().into()));
-    }
-
-    /// Returns the global [`SystemAppearance`].
-    pub fn global(cx: &App) -> Self {
-        cx.global::<GlobalSystemAppearance>().0
-    }
-
-    /// Returns a mutable reference to the global [`SystemAppearance`].
-    pub fn global_mut(cx: &mut App) -> &mut Self {
-        cx.global_mut::<GlobalSystemAppearance>()
-    }
-}
 
 /// A theme family is a grouping of themes under a single name.
 ///
@@ -298,32 +152,5 @@ impl Theme {
         let mut hsla = color;
         hsla.l = (hsla.l - amount).max(0.0);
         hsla
-    }
-}
-
-/// The active theme.
-pub struct GlobalTheme {
-    theme: Arc<Theme>,
-}
-impl Global for GlobalTheme {}
-
-impl GlobalTheme {
-    /// Creates a new [`GlobalTheme`] with the given theme.
-    pub fn new(theme: Arc<Theme>) -> Self {
-        Self { theme }
-    }
-
-    /// Updates the active theme.
-    pub fn update_theme(cx: &mut App, theme: Arc<Theme>) {
-        if cx.has_global::<Self>() {
-            cx.update_global::<Self, _>(|this, _| this.theme = theme);
-        } else {
-            cx.set_global(Self::new(theme));
-        }
-    }
-
-    /// Returns the active theme.
-    pub fn theme(cx: &App) -> &Arc<Theme> {
-        &cx.global::<Self>().theme
     }
 }
