@@ -4245,6 +4245,7 @@ name = "mcsapi-node"
 version = "0.1.0"
 dependencies = [
  "mcsapi",
+ "mcsapi-nearest",
  "napi",
  "napi-build",
  "napi-derive",

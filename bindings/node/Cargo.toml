@@ -17,6 +17,7 @@ doctest = false
 
 [dependencies]
 mcsapi = { path = "../../crates/mcsapi" }
+mcsapi-nearest.workspace = true
 napi = { version = "3", default-features = false, features = ["napi6"] }
 napi-derive = "3"
 

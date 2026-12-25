@@ -3,10 +3,10 @@
 use napi_derive::napi;
 
 use crate::{
-    Layout, Placement, Rect, Result, WorkspaceState,
-    ids::{window_id, workspace_id},
+    Result,
+    ids::{window_id, window_number, workspace_id, workspace_number},
     policy_error,
-    types::{placements, workspace_state},
+    types::{Layout, Placement, Rect, WorkspaceState, placements, workspace_state},
 };
 
 /// Desktop policy with fixed workspaces and globally unique windows.
@@ -15,6 +15,7 @@ use crate::{
 /// surfaces and calls `remove` when a window is destroyed.
 #[napi]
 pub struct Desktop {
+    /// The policy itself.
     inner: mcsapi::Desktop,
 }
 
@@ -36,7 +37,7 @@ impl Desktop {
     #[napi(getter)]
     #[must_use]
     pub fn active_workspace(&self) -> i64 {
-        self.inner.active().id().get() as i64
+        workspace_number(self.inner.active().id())
     }
 
     /// Returns a snapshot of the active workspace.
@@ -66,7 +67,7 @@ impl Desktop {
             .inner
             .workspaces()
             .find(|workspace| workspace.windows().any(|w| w == window))
-            .map(|workspace| workspace.id().get() as i64))
+            .map(|workspace| workspace_number(workspace.id())))
     }
 
     /// Adds a new window to the active workspace and focuses it.
@@ -108,13 +109,13 @@ impl Desktop {
     /// Cycles focus forward in the active workspace, wrapping at the end.
     #[napi]
     pub fn focus_next(&mut self) -> Option<i64> {
-        self.inner.focus_next().map(|w| w.get() as i64)
+        self.inner.focus_next().map(window_number)
     }
 
     /// Cycles focus backward in the active workspace, wrapping at the beginning.
     #[napi]
     pub fn focus_previous(&mut self) -> Option<i64> {
-        self.inner.focus_previous().map(|w| w.get() as i64)
+        self.inner.focus_previous().map(window_number)
     }
 
     /// Promotes the focused window in the active workspace to the main pane.
