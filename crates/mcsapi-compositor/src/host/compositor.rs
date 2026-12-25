@@ -56,6 +56,10 @@ impl<S: Shell + 'static> CompositorHandler for Host<S> {
         // waited on its buffer's fences or a commit timer is applied.
         self.redraw.requested = true;
         on_commit_buffer_handler::<Self>(surface);
+        #[cfg(feature = "kms")]
+        if !is_sync_subsurface(surface) {
+            self.copy_from_the_gpu(surface);
+        }
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();
             while let Some(parent) = get_parent(&root) {

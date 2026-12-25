@@ -46,11 +46,9 @@
 //!
 //! By default the frame is drawn on the processor, by Mesa's llvmpipe, into
 //! dumb buffers the display controller scans out ([`Rendering`]). The GPU's
-//! 3D engine then stays free for a virtual machine that is given the card,
-//! a game, or nothing at all, which also lets it idle at its lowest clock.
-//! The drawing is the same GLES drawing either way, so the savings come
-//! from what is drawn (see `scene` in the compositor), not from a second renderer.
-//! `MCSAPI_RENDERER=gpu` draws on the GPU instead.
+//! 3D engine is left to a virtual machine that is given the card, and to
+//! clients, whose finished pictures it copies to memory for the processor
+//! ([`Copier`]). `MCSAPI_RENDERER=gpu` draws the frame on the GPU too.
 
 #![deny(missing_docs)]
 #![deny(unsafe_op_in_unsafe_fn)]
@@ -77,6 +75,7 @@ use smithay::{
 use mcsapi_scene::{Renderer as Rendering, held::Held};
 
 mod connected;
+mod copier;
 mod displays;
 mod gamma;
 mod gpu;
@@ -86,6 +85,7 @@ mod present;
 mod seat;
 mod vblank;
 
+pub use copier::{Copier, Late};
 pub use open::wanted;
 
 /// Frames past the one on screen: one waiting for its flip and one queued
@@ -105,6 +105,8 @@ pub struct Kms {
     /// What `renderer` is: software, unless the GPU was asked for or
     /// software was not to be had.
     rendering: Rendering,
+    /// Brings what clients draw on the GPU to a `renderer` that is not one.
+    pub copier: Option<Copier>,
     /// The input devices.
     pub libinput: Libinput,
     /// The node clients should allocate their buffers on: the GPU's render
