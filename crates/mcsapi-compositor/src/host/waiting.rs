@@ -55,9 +55,13 @@ impl<S: Shell + 'static> Host<S> {
         };
         waiting.window.on_commit();
         let (process, size) = (waiting.process, waiting.window.geometry().size);
+        #[cfg(feature = "kms")]
+        let copied = !self.copies_wait();
+        #[cfg(not(feature = "kms"))]
+        let copied = true;
         // Now, rather than in the frame that shows it: a large one takes
         // several milliseconds to copy.
-        if let Err(e) = import_surface_tree(self.backend.renderer(), root) {
+        if copied && let Err(e) = import_surface_tree(self.backend.renderer(), root) {
             debug!("a waiting window's picture is copied when it is shown: {e}");
         }
         if size.w > 0 && size.h > 0 {

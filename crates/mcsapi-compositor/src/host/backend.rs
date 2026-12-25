@@ -37,13 +37,14 @@ impl Backend {
         }
     }
 
-    /// The device clients allocate buffers on, as a `dev_t`. Only the bare
-    /// seat says: a nested session's GPU is its parent's business.
-    pub(super) fn client_device(&self) -> Option<u64> {
+    /// The device captures of the screen are drawn into buffers on, as a
+    /// `dev_t`. Only the bare seat says: a nested session's GPU is its
+    /// parent's business.
+    pub(super) fn capture_device(&self) -> Option<u64> {
         match self {
             Self::Winit(_) => None,
             #[cfg(feature = "kms")]
-            Self::Kms(k) => k.client_device(),
+            Self::Kms(k) => k.capture_device(),
         }
     }
 
