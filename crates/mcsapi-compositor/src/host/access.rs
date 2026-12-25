@@ -9,6 +9,15 @@ use super::Host;
 use mcsapi_a11y as a11y;
 use mcsapi_shell::Shell;
 
+/// What the tree is built from beside the windows, and who reads it.
+pub(super) struct Access {
+    /// The chrome's tree from its last frame.
+    pub(super) chrome: Option<TreeUpdate>,
+    pub(super) merger: a11y::Merger,
+    #[cfg(feature = "atspi")]
+    pub(super) atspi: Option<a11y::atspi::Bridge>,
+}
+
 impl<S: Shell> Host<S> {
     /// The merged accessibility tree of the chrome and the visible windows.
     pub(super) fn build_tree(&mut self) -> TreeUpdate {
@@ -29,10 +38,10 @@ impl<S: Shell> Host<S> {
                 focused: p.focused,
             })
             .collect();
-        let canvas = self.chrome_access.as_ref().map(Cow::Borrowed);
+        let canvas = self.access.chrome.as_ref().map(Cow::Borrowed);
         let canvas = canvas.map(|tree| (None, tree));
         let chrome: Vec<a11y::Chrome<'_>> = self.views().into_iter().chain(canvas).collect();
-        self.merger.build(&chrome, &windows, &subtrees)
+        self.access.merger.build(&chrome, &windows, &subtrees)
     }
 
     /// What is in the GPUI app's windows, topmost first. Nothing while
@@ -66,7 +75,7 @@ impl<S: Shell> Host<S> {
         if self.lock.locked {
             return;
         }
-        match self.merger.source(node) {
+        match self.access.merger.source(node) {
             Some(a11y::Source::Window(window)) => {
                 if matches!(action, Action::Focus | Action::Click) {
                     self.shell.focus(window);
@@ -125,7 +134,7 @@ impl<S: Shell> Host<S> {
             .chain(typed.into_iter().flatten())
             .collect();
         for input in inputs.into_iter().rev() {
-            self.agent_queue.push_front(Command::Input(input));
+            self.agent.queue.push_front(Command::Input(input));
         }
     }
 }

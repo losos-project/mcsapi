@@ -49,10 +49,10 @@ impl Pill {
 impl<S: Shell> Host<S> {
     /// Gives the overlay the person's keyboard, or takes it back.
     pub(super) fn skydive_types(&mut self, typing: bool) {
-        if self.skydive_pill.typing == typing {
+        if self.skydive.pill.typing == typing {
             return;
         }
-        self.skydive_pill.typing = typing;
+        self.skydive.pill.typing = typing;
         #[cfg(feature = "gpui")]
         self.ask_skydive(|window| Request::Active {
             window,
@@ -63,7 +63,7 @@ impl<S: Shell> Host<S> {
     /// Hands a key typed into the overlay to it; `true` if it took it. Enter
     /// and Escape give the keyboard back to the window below.
     pub(super) fn skydive_typed(&mut self, key: &KeyInput, keycode: u32) -> bool {
-        if self.synthetic || !self.skydive_pill.takes(key, keycode) {
+        if self.routing.synthetic || !self.skydive.pill.takes(key, keycode) {
             return false;
         }
         #[cfg(feature = "gpui")]
@@ -84,7 +84,7 @@ impl<S: Shell> Host<S> {
 
     #[cfg(feature = "gpui")]
     fn ask_skydive(&self, request: impl FnOnce(smithay_gpui::WindowId) -> Request) -> bool {
-        let layer = self.skydive_gpui.as_ref();
+        let layer = self.skydive.overlay.as_ref();
         let Some((layer, window)) = layer.and_then(|l| Some((l, l.primary_window()?))) else {
             return false;
         };
@@ -96,7 +96,7 @@ impl<S: Shell> Host<S> {
     /// since it opened.
     #[cfg(feature = "gpui")]
     pub(super) fn fit_skydive(&mut self, output: Vec2) {
-        let new = self.skydive_pill.fitted != Some(output);
+        let new = self.skydive.pill.fitted != Some(output);
         if new
             && self.ask_skydive(|window| Request::Resize {
                 window,
@@ -105,7 +105,7 @@ impl<S: Shell> Host<S> {
                 scale: 1.0,
             })
         {
-            self.skydive_pill.fitted = Some(output);
+            self.skydive.pill.fitted = Some(output);
         }
     }
 }

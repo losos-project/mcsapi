@@ -192,6 +192,6 @@ impl<S: Shell + 'static> SelectionHandler for Host<S> {
 
 impl<S: Shell + 'static> DataDeviceHandler for Host<S> {
     fn data_device_state(&self) -> &smithay::wayland::selection::data_device::DataDeviceState {
-        &self.data_device_state
+        &self.globals.data_device
     }
 }

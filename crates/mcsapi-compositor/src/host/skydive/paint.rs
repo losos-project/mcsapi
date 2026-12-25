@@ -14,13 +14,14 @@ impl<S: Shell> Host<S> {
     /// The overlay and the agent's cursor, above windows, fullscreen apps
     /// and the chrome; empty while Skydive is off.
     pub(in crate::host) fn paint_skydive(&mut self, screen: Rect, time: f64) -> Pass {
-        let active = self.skydive_active;
-        let cursor = self.agent_cursor.clone();
+        let active = self.skydive.active;
+        let cursor = self.skydive.cursor.clone();
         #[cfg(feature = "gpui")]
         self.fit_skydive(screen.size());
         #[cfg(feature = "gpui")]
         let windows = self
-            .skydive_gpui
+            .skydive
+            .overlay
             .as_ref()
             .filter(|_| active)
             .map(gpui::Layer::pictures)

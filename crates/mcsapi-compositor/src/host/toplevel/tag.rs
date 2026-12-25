@@ -19,7 +19,8 @@ use mcsapi_shell::{Shell, WindowHint};
 impl<S: Shell + 'static> Host<S> {
     /// The toplevel behind an `xdg_toplevel`, mapped or not yet.
     fn toplevel_surface(&self, toplevel: &XdgToplevel) -> Option<ToplevelSurface> {
-        self.xdg_shell_state
+        self.globals
+            .xdg_shell
             .toplevel_surfaces()
             .iter()
             .find(|t| t.xdg_toplevel() == toplevel)
