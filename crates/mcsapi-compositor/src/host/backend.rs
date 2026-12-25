@@ -17,7 +17,7 @@ pub(super) enum Backend {
     Winit(Box<WinitGraphicsBackend<GlesRenderer>>),
     /// The bare seat: DRM/KMS, libinput and libseat.
     #[cfg(feature = "kms")]
-    Kms(Box<crate::kms::Kms>),
+    Kms(Box<mcsapi_kms::Kms>),
 }
 
 impl Backend {
@@ -95,7 +95,7 @@ pub(super) struct Opened {
     pub(super) window: Option<WinitEventLoop>,
     /// The bare seat's.
     #[cfg(feature = "kms")]
-    pub(super) seat: Option<crate::kms::Sources>,
+    pub(super) seat: Option<mcsapi_kms::Sources>,
 }
 
 impl Opened {
@@ -104,11 +104,11 @@ impl Opened {
     pub(super) fn open(
         title: String,
         (w, h): (i32, i32),
-        #[cfg(feature = "kms")] renderer: Option<crate::Renderer>,
+        #[cfg(feature = "kms")] renderer: Option<mcsapi_scene::Renderer>,
     ) -> Result<Self> {
         #[cfg(feature = "kms")]
-        if crate::kms::wanted() {
-            let (kms, sources) = crate::kms::Kms::open(renderer)?;
+        if mcsapi_kms::wanted() {
+            let (kms, sources) = mcsapi_kms::Kms::open(renderer)?;
             return Ok(Self {
                 backend: Backend::Kms(Box::new(kms)),
                 window: None,

@@ -2,12 +2,12 @@
 
 use smithay::reexports::calloop::channel;
 
-use crate::{
-    Job, Keysym, Remote, Renderer, RuntimeClient, host, hot, press::Modifiers, shell::Shell,
-};
+use crate::{Job, Remote, host, hot};
+use mcsapi_scene::Renderer;
+use mcsapi_shell::{Keysym, RuntimeClient, press::Modifiers, shell::Shell};
 
 #[cfg(feature = "gpui")]
-use crate::GpuiApp;
+use mcsapi_shell::GpuiApp;
 
 /// Session configuration and entry point.
 pub struct Compositor<S> {
@@ -69,13 +69,13 @@ impl<S: Shell + 'static> Compositor<S> {
 
     /// Declares that the output has variable refresh rate, for example when
     /// the parent session drives a VRR monitor. Nested sessions cannot detect
-    /// it, so [`OutputTiming::vrr`](crate::OutputTiming::vrr) is `false` unless set here.
+    /// it, so [`OutputTiming::vrr`](mcsapi_shell::OutputTiming::vrr) is `false` unless set here.
     pub fn vrr(mut self, vrr: bool) -> Self {
         self.vrr = vrr;
         self
     }
 
-    /// Launches an app once the session is up (see [`Command::Launch`](crate::Command::Launch)).
+    /// Launches an app once the session is up (see [`Command::Launch`](mcsapi_shell::Command::Launch)).
     pub fn launch(mut self, app: impl Into<String>) -> Self {
         self.launch.push(app.into());
         self

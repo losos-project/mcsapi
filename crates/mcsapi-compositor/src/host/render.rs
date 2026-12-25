@@ -6,8 +6,10 @@ use std::time::Duration;
 use mcsapi_canvas::{Pos2, Rect, Vec2};
 use smithay::desktop::utils::send_frames_surface_tree;
 
-use super::{Host, cursor, frame_timer::Tick, scene::Scene};
-use crate::Shell;
+use super::{Host, frame_timer::Tick, scene::Scene};
+use mcsapi_protocols::capture::CaptureHandler as _;
+use mcsapi_scene::cursor;
+use mcsapi_shell::Shell;
 
 impl<S: Shell> Host<S> {
     /// Draws one frame: background, then per window its decoration and
@@ -15,7 +17,7 @@ impl<S: Shell> Host<S> {
     /// may have changed.
     pub(super) fn render(&mut self) -> Tick {
         // Nothing is drawn while output power has the display off.
-        if !self.backend.can_draw() || !self.output_config.powered {
+        if !self.backend.can_draw() || !self.output_config.powered() {
             self.run_commands();
             return Tick::Busy;
         }
@@ -54,7 +56,7 @@ impl<S: Shell> Host<S> {
         let fingerprint = (!in_scene
             && self.textures.is_empty()
             && !self.wants_pictures
-            && !self.screen_capture.wants(false, |id| self.drawn_alone(id)))
+            && !self.screen_capture.wants(false, |id| self.has_window(id)))
         .then(|| painted.fingerprint(size, self.lock.locked));
         // Unless something else changed, the scene is drawn again only
         // where surfaces changed or the meshes differ from the scene
@@ -108,7 +110,7 @@ impl<S: Shell> Host<S> {
         !self.backend.offscreen()
             || matches!(cursor, cursor::Drawn::Painted)
             || !self.captures.is_empty()
-            || self.screen_capture.wants(true, |id| self.drawn_alone(id))
+            || self.screen_capture.wants(true, |id| self.has_window(id))
     }
 
     /// Tells every surface on screen a frame was shown.

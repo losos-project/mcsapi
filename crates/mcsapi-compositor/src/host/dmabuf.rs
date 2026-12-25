@@ -20,8 +20,8 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::{Host, backend::Backend};
-use crate::Shell;
 use copied::Copying;
+use mcsapi_shell::Shell;
 
 mod copied;
 

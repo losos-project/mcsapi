@@ -8,7 +8,7 @@ use mcsapi_canvas::{Clipped, Pos2, Rect, Shape, TextureId, Vec2};
 use smithay_gpui::{WindowId, gpui::accesskit as theirs};
 
 use super::{Layer, place::Place, told::Told};
-use crate::a11y::Chrome;
+use mcsapi_a11y::Chrome;
 
 impl Layer {
     /// Notes where the chrome painted the pictures.

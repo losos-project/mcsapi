@@ -25,7 +25,7 @@ use smithay::{
 };
 use tracing::{debug, warn};
 
-use crate::kms::Copier;
+use mcsapi_kms::Copier;
 
 mod renderer;
 

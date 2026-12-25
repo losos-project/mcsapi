@@ -4,7 +4,7 @@ use mcsapi_canvas::{Button, Event as Happened};
 use smithay::{backend::input::ButtonState, input::pointer::ButtonEvent, utils::SERIAL_COUNTER};
 
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host, pointer::Route};
-use crate::{Press, Shell};
+use mcsapi_shell::{Press, Shell};
 
 impl<S: Shell + 'static> Host<S> {
     pub(super) fn pointer_button(&mut self, button: u32, state: ButtonState, time: u32) {

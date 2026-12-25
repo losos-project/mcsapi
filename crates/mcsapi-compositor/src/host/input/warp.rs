@@ -11,7 +11,7 @@ use smithay::{
 };
 
 use super::super::Host;
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 impl<S: Shell + 'static> GlobalDispatch<WpPointerWarpV1, ()> for Host<S> {
     fn bind(

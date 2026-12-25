@@ -18,7 +18,7 @@ use smithay::{
 };
 
 use super::super::{Host, security::unsandboxed};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 /// A virtual pointer's scroll source, which applies to the axis events that
 /// follow it in the same frame.
