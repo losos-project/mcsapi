@@ -8,7 +8,7 @@ use mcsapi_canvas::Rect;
 
 #[cfg(feature = "gpui")]
 use super::super::gpui;
-use super::super::{Host, Pass};
+use super::super::{Host, pass::Pass};
 use crate::Shell;
 
 impl<S: Shell> Host<S> {
