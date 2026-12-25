@@ -12,6 +12,7 @@ repository.workspace = true
 accesskit = { workspace = true, features = ["enumn"] }
 mcsapi-a11y.workspace = true
 mcsapi-canvas.workspace = true
+mcsapi-nearest.workspace = true
 mcsapi.workspace = true
 # Its key names.
 smithay.workspace = true

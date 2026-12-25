@@ -1,6 +1,7 @@
 //! The screen copied into a texture for the chrome.
 
 use mcsapi_canvas::TextureId;
+use mcsapi_nearest::Nearest;
 
 use crate::{paint::Painter, textures::Textures};
 
@@ -16,6 +17,8 @@ pub struct Pictures {
 
 /// Copies the bound framebuffer into `pictures`, making the texture first
 /// when there is none of the screen's size.
+/// # Errors
+/// When the context cannot make the texture.
 pub fn copy_windows(
     gl: &glow::Context,
     painter: &mut Painter,
@@ -23,7 +26,7 @@ pub fn copy_windows(
     screen: [u32; 2],
 ) -> std::result::Result<(), String> {
     use glow::HasContext as _;
-    let [w, h] = [screen[0] as i32, screen[1] as i32];
+    let [w, h] = screen.map(Nearest::nearest);
     // SAFETY: the frame's context is current with its framebuffer bound;
     // the texture is made on that context.
     unsafe {
@@ -34,7 +37,7 @@ pub fn copy_windows(
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
                 0,
-                glow::RGB as i32,
+                glow::RGB.cast_signed(),
                 w,
                 h,
                 0,

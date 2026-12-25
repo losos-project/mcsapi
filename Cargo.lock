@@ -4173,6 +4173,7 @@ dependencies = [
  "mcsapi-a11y",
  "mcsapi-canvas",
  "mcsapi-kms",
+ "mcsapi-nearest",
  "mcsapi-protocols",
  "mcsapi-scene",
  "mcsapi-shell",
@@ -4207,6 +4208,7 @@ version = "0.1.0"
 name = "mcsapi-kms"
 version = "0.1.0"
 dependencies = [
+ "mcsapi-nearest",
  "mcsapi-scene",
  "smithay",
  "tracing",
@@ -4252,6 +4254,7 @@ version = "0.1.0"
 dependencies = [
  "glow 0.18.0",
  "mcsapi",
+ "mcsapi-nearest",
  "mcsapi-scene",
  "mcsapi-shell",
  "smithay",
@@ -4273,6 +4276,7 @@ dependencies = [
  "glow 0.18.0",
  "mcsapi",
  "mcsapi-canvas",
+ "mcsapi-nearest",
  "mcsapi-shell",
  "smithay",
  "tracing",
@@ -4286,6 +4290,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-a11y",
  "mcsapi-canvas",
+ "mcsapi-nearest",
  "smithay",
  "smithay-gpui",
  "tracing",

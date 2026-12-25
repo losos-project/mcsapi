@@ -114,7 +114,7 @@ void main() {
 }";
 
 pub(super) struct Program {
-    pub(super) program: glow::Program,
+    pub(super) linked: glow::Program,
     pub(super) scale: Option<glow::UniformLocation>,
     pub(super) half: Option<glow::UniformLocation>,
     pub(super) max: Option<glow::UniformLocation>,
@@ -141,7 +141,7 @@ impl Program {
                 rect: at("u_rect"),
                 radius: at("u_radius"),
                 clip: at("u_clip"),
-                program,
+                linked: program,
             })
         }
     }

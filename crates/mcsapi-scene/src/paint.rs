@@ -4,6 +4,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use glow::HasContext as _;
 use mcsapi_canvas::{Clipped, Filter, Mesh, TextureChange, TextureId};
+use mcsapi_nearest::Nearest;
 use tracing::warn;
 
 use crate::{
@@ -26,8 +27,9 @@ pub struct Painter {
 
 impl Painter {
     /// # Safety
-    ///
     /// `gl` must be current now and whenever the painter is used.
+    /// # Errors
+    /// When the context cannot make the painter's program or its texture.
     pub unsafe fn new(gl: Arc<glow::Context>) -> Result<Self, String> {
         let white = Pixels {
             size: [1, 1],
@@ -63,7 +65,7 @@ impl Painter {
                 Filter::Tiled => glow::REPEAT,
             };
             let pixels = Pixels {
-                size: image.size().map(|side| side as u32),
+                size: image.size().map(Nearest::nearest),
                 rgba: image.rgba(),
             };
             // SAFETY: the context is current, see `new`.
@@ -113,12 +115,11 @@ impl Painter {
         for part in shown.chunk_by(|a, b| a.0 == b.0 && a.1.clip == b.1.clip) {
             let (texture, Clipped { clip, .. }) = part[0];
             let count: usize = part.iter().map(|(_, mesh)| mesh.what.indices.len()).sum();
-            let corners =
-                [clip.min.x, clip.min.y, clip.max.x, clip.max.y].map(|v| v.round() as i32);
+            let corners = [clip.min.x, clip.min.y, clip.max.x, clip.max.y];
+            let corners = corners.map(|side| side.round().nearest());
             // SAFETY: as above, and the texture is the context's.
             unsafe {
-                self.program
-                    .draw(&self.gl, screen, corners, texture, from..from + count);
+                program::Program::draw(&self.gl, screen, corners, texture, from..from + count);
             }
             from += count;
         }

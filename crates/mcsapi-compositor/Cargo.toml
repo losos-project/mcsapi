@@ -16,6 +16,7 @@ mcsapi.workspace = true
 mcsapi-a11y.workspace = true
 mcsapi-canvas.workspace = true
 mcsapi-kms = { workspace = true, optional = true }
+mcsapi-nearest.workspace = true
 mcsapi-protocols.workspace = true
 mcsapi-scene.workspace = true
 mcsapi-shell.workspace = true

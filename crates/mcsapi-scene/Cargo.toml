@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 glow = "0.18"
 mcsapi-canvas.workspace = true
+mcsapi-nearest.workspace = true
 mcsapi-shell.workspace = true
 mcsapi.workspace = true
 smithay = { workspace = true, features = ["renderer_gl"] }

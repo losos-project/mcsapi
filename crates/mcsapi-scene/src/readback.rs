@@ -1,5 +1,6 @@
 //! The frame read back.
 
+use mcsapi_nearest::Nearest as _;
 use mcsapi_shell::Capture;
 
 /// Reads the bound framebuffer back as top-to-bottom RGBA rows.
@@ -14,8 +15,8 @@ pub fn read_frame(gl: &glow::Context, [w, h]: [u32; 2]) -> Capture {
         gl.read_pixels(
             0,
             0,
-            w as i32,
-            h as i32,
+            w.nearest(),
+            h.nearest(),
             glow::RGBA,
             glow::UNSIGNED_BYTE,
             glow::PixelPackData::Slice(Some(&mut rgba)),
