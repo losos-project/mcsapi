@@ -4152,6 +4152,7 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "libc",
+ "mcsapi-nearest",
  "mcsapi-ui",
  "mcsapi-zed-icons",
  "mcsapi-zed-theme",

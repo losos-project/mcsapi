@@ -113,8 +113,10 @@ impl NativeDialog {
     }
 
     /// Opens the window with the view `build` makes. It starts with a guess
-    /// at its height, which [`NativeDialog::frame`] corrects on the first
-    /// frame.
+    /// at its height, which [`NativeDialog::frame`] corrects on the first frame.
+    ///
+    /// # Errors
+    /// When the platform cannot open a window.
     pub fn open<V: Render + 'static>(
         self,
         cx: &mut App,

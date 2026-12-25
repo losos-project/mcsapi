@@ -85,7 +85,7 @@ impl TextInput {
     }
 
     pub(super) fn newline(&mut self, _: &Newline, window: &mut Window, cx: &mut Context<Self>) {
-        if self.multiline {
+        if self.mode.multiline {
             self.replace_text_in_range(None, "\n", window, cx);
         }
     }
@@ -106,7 +106,7 @@ impl TextInput {
 
     pub(super) fn paste(&mut self, _: &Paste, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-            let text = if self.multiline {
+            let text = if self.mode.multiline {
                 text
             } else {
                 text.replace('\n', " ")
@@ -116,7 +116,7 @@ impl TextInput {
     }
 
     pub(super) fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected_range.is_empty() && !self.masked {
+        if !self.selected_range.is_empty() && !self.mode.masked {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));
@@ -124,7 +124,7 @@ impl TextInput {
     }
 
     pub(super) fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected_range.is_empty() && !self.masked {
+        if !self.selected_range.is_empty() && !self.mode.masked {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));

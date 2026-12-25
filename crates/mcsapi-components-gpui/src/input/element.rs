@@ -51,7 +51,7 @@ impl Element for TextElement {
         let lines = self.input.read(cx).line_count();
         let mut style = Style::default();
         style.size.width = relative(1.).into();
-        style.size.height = (window.line_height() * lines as f32).into();
+        style.size.height = (window.line_height() * lines).into();
         (window.request_layout(style, [], cx), ())
     }
 
@@ -169,7 +169,7 @@ impl Element for TextElement {
                 window.paint_quad(quad);
             }
             for (row, (_, line)) in prepaint.lines.iter().enumerate() {
-                let origin = point(at.left(), at.top() + line_height * row as f32);
+                let origin = point(at.left(), at.top() + line_height * row);
                 line.paint(origin, line_height, TextAlign::Left, None, window, cx)
                     .ok();
             }

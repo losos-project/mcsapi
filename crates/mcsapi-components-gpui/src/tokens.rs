@@ -1,6 +1,7 @@
 //! Design tokens as GPUI colors.
 
 use gpui::{App, Global, Hsla, Pixels, Rgba, px};
+use mcsapi_nearest::Nearest;
 use mcsapi_ui::theme::Theme;
 
 /// shadcn/ui's semantic colors as GPUI [`Hsla`], derived by the theming
@@ -81,7 +82,7 @@ impl Tokens {
     fn to_spec_tokens(self) -> mcsapi_ui::theme::Tokens {
         let color = |color: Hsla| {
             let Rgba { r, g, b, a } = color.to_rgb();
-            let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+            let channel = |value: f32| -> u8 { (value * 255.0).round().nearest() };
             mcsapi_ui::theme::Color::rgba(channel(r), channel(g), channel(b), channel(a))
         };
         mcsapi_ui::theme::Tokens {
@@ -103,7 +104,7 @@ impl Tokens {
             // GPUI tokens do not carry the selection color; the engine derives
             // it from the accent the same way.
             selection: color(self.primary).with_alpha(0x55),
-            radius: self.radius.as_f32().clamp(0.0, 255.0).round() as u8,
+            radius: self.radius.as_f32().round().nearest(),
         }
     }
 

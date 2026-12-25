@@ -85,6 +85,9 @@ impl ErrorDialog {
     }
 
     /// Opens the dialog's window.
+    ///
+    /// # Errors
+    /// When the platform cannot open a window.
     pub fn open(mut self, cx: &mut App) -> gpui::Result<gpui::WindowHandle<Self>> {
         let title = self
             .window_title

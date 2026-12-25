@@ -3,11 +3,13 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled,
-    Window, anchored, deferred, div, point, prelude::*, px,
+    App, ClickEvent, Div, ElementId, Entity, IntoElement, ParentElement, RenderOnce, Role,
+    SharedString, Stateful, Styled, Window, deferred, div, prelude::*, px,
 };
 
-use crate::{Handler, ScrollArea, Tokens, actions::pressable};
+use crate::{Handler, Tokens, actions::pressable, overlays::backdrop};
+
+mod list;
 
 /// shadcn's Select: a button that opens a list of options.
 #[derive(IntoElement)]
@@ -24,9 +26,6 @@ pub struct Select {
 }
 
 impl Select {
-    /// The list scrolls from this height, in pixels.
-    const TALLEST: f32 = 360.0;
-
     /// A select over `options` with `selected` chosen. `id` must be unique
     /// among its siblings; it also keys whether the list is open.
     pub fn new(
@@ -85,104 +84,14 @@ impl RenderOnce for Select {
         let t = Tokens::get(cx);
         let open = window.use_keyed_state(self.id.clone(), cx, |_, _| false);
         let is_open = *open.read(cx) && !self.disabled;
-        let (text, color) = match self.selected.and_then(|i| self.options.get(i)) {
-            Some(option) => (option.clone(), t.foreground),
-            None => (self.placeholder.clone(), t.muted_foreground),
-        };
-        let toggle = open.clone();
-        let trigger = pressable(
-            "trigger".into(),
-            self.disabled,
-            Some(Rc::new(
-                move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-                    toggle.update(cx, |open, cx| {
-                        *open = !*open;
-                        cx.notify();
-                    });
-                },
-            )),
-            &t,
-        )
-        .role(Role::ComboBox)
-        .aria_value(text.clone())
-        .aria_expanded(is_open)
-        .when_some(self.label, gpui::StatefulInteractiveElement::aria_label)
-        .w(px(self.width))
-        .max_w_full()
-        .h(px(36.0))
-        .px(px(12.0))
-        .justify_between()
-        .border_1()
-        .border_color(if is_open { t.ring } else { t.border })
-        .rounded(t.radius)
-        .text_size(px(14.0))
-        .text_color(color)
-        .child(div().min_w_0().truncate().child(text))
-        .child(div().text_color(t.muted_foreground).child("⌄"));
-
-        let room = f32::from(window.viewport_size().height);
+        let trigger = self.trigger(&open, is_open, &t);
         let list = is_open.then(|| {
+            // The backdrop takes the clicks beside the list, which closes it.
             let close = open.clone();
-            let options = self.options.iter().enumerate().map(|(index, option)| {
-                let chosen = self.selected == Some(index);
-                let (open, handler) = (open.clone(), self.on_change.clone());
-                let hover = t.hover;
-                div()
-                    .id(index)
-                    .role(Role::ListBoxOption)
-                    .aria_label(option.clone())
-                    .aria_selected(chosen)
-                    .flex()
-                    .justify_between()
-                    .px(px(8.0))
-                    .py(px(6.0))
-                    .rounded(px(4.0))
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
-                    .child(div().min_w_0().child(option.clone()))
-                    .children(chosen.then_some("✓"))
-                    .on_click(move |_, window, cx| {
-                        open.update(cx, |open, cx| {
-                            *open = false;
-                            cx.notify();
-                        });
-                        if let Some(handler) = &handler {
-                            handler(&Some(index), window, cx);
-                        }
-                    })
-            });
-            let backdrop = crate::overlays::backdrop(window, None, move |_, cx| {
-                close.update(cx, |open, cx| {
-                    *open = false;
-                    cx.notify();
-                });
-            });
+            let backdrop = backdrop(window, None, move |_, cx| set_open(&close, false, cx));
             [
-                deferred(backdrop).with_priority(1).into_any_element(),
-                deferred(
-                    anchored()
-                        .position_mode(gpui::AnchoredPositionMode::Local)
-                        .position(point(px(0.0), px(40.0)))
-                        .snap_to_window()
-                        .child(
-                            ScrollArea::down(ElementId::from((self.id.clone(), "list")))
-                                .up_to(Self::TALLEST.min(room))
-                                .role(Role::ListBox)
-                                .occlude()
-                                .w(px(self.width))
-                                .p(px(4.0))
-                                .bg(t.background)
-                                .border_1()
-                                .border_color(t.border)
-                                .rounded(t.radius)
-                                .shadow_md()
-                                .text_size(px(14.0))
-                                .text_color(t.foreground)
-                                .children(options),
-                        ),
-                )
-                .with_priority(2)
-                .into_any_element(),
+                deferred(backdrop).with_priority(1),
+                deferred(self.list(&open, window, &t)).with_priority(2),
             ]
         });
 
@@ -195,4 +104,48 @@ impl RenderOnce for Select {
             .child(trigger)
             .children(list.into_iter().flatten())
     }
+}
+
+impl Select {
+    /// The button, which shows what is selected.
+    fn trigger(&self, open: &Entity<bool>, is_open: bool, t: &Tokens) -> Stateful<Div> {
+        let (text, color) = match self.selected.and_then(|i| self.options.get(i)) {
+            Some(option) => (option.clone(), t.foreground),
+            None => (self.placeholder.clone(), t.muted_foreground),
+        };
+        let toggle = open.clone();
+        let on_click = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+            let is_open = *toggle.read(cx);
+            set_open(&toggle, !is_open, cx);
+        };
+
+        pressable("trigger".into(), self.disabled, Some(Rc::new(on_click)), t)
+            .role(Role::ComboBox)
+            .aria_value(text.clone())
+            .aria_expanded(is_open)
+            .when_some(
+                self.label.clone(),
+                gpui::StatefulInteractiveElement::aria_label,
+            )
+            .w(px(self.width))
+            .max_w_full()
+            .h(px(36.0))
+            .px(px(12.0))
+            .justify_between()
+            .border_1()
+            .border_color(if is_open { t.ring } else { t.border })
+            .rounded(t.radius)
+            .text_size(px(14.0))
+            .text_color(color)
+            .child(div().min_w_0().truncate().child(text))
+            .child(div().text_color(t.muted_foreground).child("⌄"))
+    }
+}
+
+/// Opens or closes the list whose state `open` holds.
+fn set_open(open: &Entity<bool>, is_open: bool, cx: &mut App) {
+    open.update(cx, |open, cx| {
+        *open = is_open;
+        cx.notify();
+    });
 }

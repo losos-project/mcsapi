@@ -40,7 +40,7 @@ impl RenderOnce for Badge {
             BadgeVariant::Secondary => (t.secondary, clear, t.muted_foreground),
             BadgeVariant::Destructive => (t.destructive, clear, t.destructive_foreground),
             BadgeVariant::Outline => (clear, t.border, t.foreground),
-            _ => (t.primary, clear, t.primary_foreground),
+            BadgeVariant::Default => (t.primary, clear, t.primary_foreground),
         };
         div()
             .flex_none()

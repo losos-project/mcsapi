@@ -48,7 +48,7 @@ impl EntityInputHandler for TextInput {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.disabled {
+        if self.mode.disabled {
             return;
         }
         let range = range_utf16
@@ -71,7 +71,7 @@ impl EntityInputHandler for TextInput {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.disabled {
+        if self.mode.disabled {
             return;
         }
         let range = range_utf16
@@ -103,7 +103,7 @@ impl EntityInputHandler for TextInput {
         let row = self.line_index(range.start)?;
         let (start, line) = self.lines.get(row)?;
         let base = self.to_display(*start);
-        let top = bounds.top() + self.line_height * row as f32;
+        let top = bounds.top() + self.line_height * row;
         Some(Bounds::from_corners(
             point(
                 bounds.left() + line.x_for_index(self.to_display(range.start) - base),

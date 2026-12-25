@@ -19,7 +19,7 @@ pub struct Toggle {
     pressed: bool,
     disabled: bool,
     height: f32,
-    on_toggle: Option<Handler<bool>>,
+    handler: Option<Handler<bool>>,
 }
 
 impl Toggle {
@@ -32,7 +32,7 @@ impl Toggle {
             pressed,
             disabled: false,
             height: 36.0,
-            on_toggle: None,
+            handler: None,
         }
     }
 
@@ -50,7 +50,7 @@ impl Toggle {
 
     /// Calls `handler` with the new pressed state when clicked.
     pub fn on_toggle(mut self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
-        self.on_toggle = Some(Rc::new(handler));
+        self.handler = Some(Rc::new(handler));
         self
     }
 }
@@ -59,7 +59,7 @@ impl RenderOnce for Toggle {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = Tokens::get(cx);
         let pressed = self.pressed;
-        let on_click = self.on_toggle.map(|handler| {
+        let on_click = self.handler.map(|handler| {
             Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
                 handler(&!pressed, window, cx);
             }) as Handler<ClickEvent>

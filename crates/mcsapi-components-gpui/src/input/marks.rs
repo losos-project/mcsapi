@@ -36,7 +36,7 @@ impl Marks {
             if selection.is_empty() || selection.start > end || selection.end < start {
                 continue;
             }
-            let top = at.top() + line_height * row as f32;
+            let top = at.top() + line_height * row;
             let from = line.x_for_index(selection.start.max(start) - start);
             let mut to = line.x_for_index(selection.end.min(end) - start);
             if selection.end > end {
@@ -52,7 +52,7 @@ impl Marks {
         }
         let cursor = selection.is_empty().then(|| {
             let (row, x) = input.cursor_place(lines);
-            let origin = point(at.left() + x, at.top() + line_height * row as f32);
+            let origin = point(at.left() + x, at.top() + line_height * row);
             fill(
                 Bounds::new(origin, size(Self::CURSOR, line_height)),
                 tokens.foreground,

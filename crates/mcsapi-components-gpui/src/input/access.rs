@@ -34,7 +34,7 @@ impl TextInput {
 
     /// Names `element` as this field. What is in a masked one stays unsaid.
     pub(super) fn describe(&self, element: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
-        let role = match (self.masked, self.multiline) {
+        let role = match (self.mode.masked, self.mode.multiline) {
             (true, _) => Role::PasswordInput,
             (false, true) => Role::MultilineTextInput,
             (false, false) => Role::TextInput,
@@ -45,10 +45,10 @@ impl TextInput {
         if !self.label.is_empty() {
             element = element.aria_label(self.label.clone());
         }
-        if !self.masked {
+        if !self.mode.masked {
             element = element.aria_value(self.content.clone());
         }
-        if self.disabled {
+        if self.mode.disabled {
             return element;
         }
         let this = cx.entity().downgrade();
