@@ -55,7 +55,7 @@
 use std::{collections::VecDeque, io, path::PathBuf};
 
 use crate::Renderer as Rendering;
-use crate::host::{cursor::Drawn, draw_cursor};
+use crate::host::{cursor::Drawn, draw_cursor, held::Held};
 use smithay::{
     backend::{
         allocator::{
@@ -184,7 +184,7 @@ pub(crate) struct Kms {
     /// Without this a client could draw into a buffer the GPU still reads:
     /// harmless where the kernel orders the two through the dma-buf's
     /// implicit fences, torn frames where nothing does.
-    pub(crate) in_flight: Vec<WaylandSurfaceRenderElement<GlesRenderer>>,
+    pub(crate) in_flight: Held,
     /// Whether this session holds the seat (it is on the active VT).
     pub(crate) active: bool,
     /// Whether the displays are on: `zwlr_output_power_v1` turns them off.
@@ -211,7 +211,7 @@ struct Display {
 /// their presentation feedback, on the output's display only. Dropping it
 /// discards the feedback.
 struct Queued {
-    elements: Vec<WaylandSurfaceRenderElement<GlesRenderer>>,
+    elements: Held,
     feedback: Option<OutputPresentationFeedback>,
 }
 
@@ -313,7 +313,7 @@ impl Kms {
             displays: Vec::new(),
             size: (0, 0).into(),
             refresh_mhz: 60_000,
-            in_flight: Vec::new(),
+            in_flight: Held::default(),
             active,
             powered: true,
         };
@@ -491,14 +491,14 @@ impl Kms {
             ) {
                 Ok(cursor_elements) => display.queued.push_back(if output {
                     let mut elements = std::mem::take(&mut self.in_flight);
-                    elements.extend(cursor_elements);
+                    elements.hold(cursor_elements);
                     Queued {
                         elements,
                         feedback: feedback.take(),
                     }
                 } else {
                     Queued {
-                        elements: Vec::new(),
+                        elements: Held::default(),
                         feedback: None,
                     }
                 }),
@@ -537,7 +537,7 @@ impl Kms {
             // go back.
             display.queued.clear();
         }
-        self.in_flight.clear();
+        self.in_flight = Held::default();
         self.rescan();
     }
 
@@ -585,7 +585,7 @@ impl Kms {
                 // dropped it. The GPU may still be drawing it, so its
                 // client buffers ride with the next frame instead.
                 if let Some(lost) = display.queued.pop_front() {
-                    self.in_flight.extend(lost.elements);
+                    self.in_flight.take_over(lost.elements);
                 }
             }
         }
