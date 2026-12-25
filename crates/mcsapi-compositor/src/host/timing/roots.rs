@@ -5,7 +5,7 @@ use smithay::{
     reexports::wayland_server::protocol::wl_surface::WlSurface,
 };
 
-use super::super::Host;
+use super::super::{Host, waiting::Waiting};
 use crate::Shell;
 
 /// `root` and its popups, each a surface tree of its own.
@@ -52,10 +52,10 @@ impl<S: Shell + 'static> Host<S> {
         let windows = self
             .windows
             .values()
-            .filter_map(|w| w.toplevel())
-            .chain(self.unmanaged.iter().filter_map(|w| w.toplevel()))
-            .chain(self.layers.iter().filter_map(|l| l.window.toplevel()))
-            .map(|t| t.wl_surface().clone());
+            .chain(&self.unmanaged)
+            .chain(self.waiting.iter().map(Waiting::window))
+            .chain(self.layers.iter().map(|l| &l.window))
+            .filter_map(|w| Some(w.toplevel()?.wl_surface().clone()));
         let layers = layer_map_for_output(&self.output)
             .layers()
             .map(|l| l.wl_surface().clone())

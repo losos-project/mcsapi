@@ -68,6 +68,8 @@ impl<S: Shell + 'static> CompositorHandler for Host<S> {
                 .find(|l| l.window.toplevel().is_some_and(|t| t.wl_surface() == &root))
             {
                 layer.window.on_commit();
+            } else {
+                self.waiting_committed(&root);
             }
         }
         self.manage_on_first_commit(surface);

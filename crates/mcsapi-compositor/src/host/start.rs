@@ -147,6 +147,7 @@ impl<S: Shell + 'static> Host<S> {
             shell: setup.shell,
             windows: HashMap::new(),
             unmanaged: Vec::new(),
+            waiting: Vec::new(),
             keyboard_focus: None,
             chrome: repaint.canvas(),
             decorations: repaint.canvas(),

@@ -13,6 +13,8 @@ pub enum Command {
     /// Launch an app: the program from [`Shell::spawn_argv`](crate::Shell::spawn_argv) with
     /// `WAYLAND_DISPLAY` pointing at this session.
     Launch(String),
+    /// Show what a process has waiting ([`Shell::window_waits`](crate::Shell::window_waits)).
+    ShowWaiting(u32),
     /// Ask a window to close.
     Close(WindowId),
     /// Start a runtime client (see [`RuntimeClient`]).

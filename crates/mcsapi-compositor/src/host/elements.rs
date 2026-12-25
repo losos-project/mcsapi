@@ -13,6 +13,7 @@ use super::{
     Host,
     bounds::{Bounds, WindowElement},
     effects, layer_shell,
+    painted::Painted,
 };
 use crate::{Blur, Placement, Role, Shell};
 
@@ -64,29 +65,36 @@ impl ClientElements {
         )
     }
 
-    /// Where windows say they are opaque. A moving window is drawn
-    /// elsewhere, so it covers nothing.
-    pub(super) fn covered(
-        &self,
-        placements: &[Placement],
-        scale: Scale<f64>,
-    ) -> Vec<Rectangle<i32, Physical>> {
-        let mut covered = Vec::new();
-        for (p, (_, elements)) in placements.iter().zip(&self.windows) {
-            if p.motion.is_some() {
-                continue;
-            }
-            for element in elements {
-                let at = element.geometry(scale).loc;
-                covered.extend(
-                    element
-                        .opaque_regions(scale)
-                        .iter()
-                        .map(|r| Rectangle::new(r.loc + at, r.size)),
-                );
+    /// Cuts out of the wallpaper and the decorations what an opaque window
+    /// over them hides, its own decoration included. Under two tiled windows
+    /// both were filled in full every frame and almost none of it seen; on a
+    /// GPU at its lowest clock the wallpaper was the frame's costliest layer.
+    pub(super) fn hide_covered(&self, painted: &mut Painted, full: Rectangle<i32, Physical>) {
+        // From the top down, what no window so far covers.
+        let mut open = vec![full];
+        for (i, (_, elements)) in self.windows.iter().enumerate().rev() {
+            // A moving window is drawn elsewhere, so it covers nothing.
+            if painted.placements[i].motion.is_none() {
+                open = Rectangle::subtract_rects_many(open, Self::opaque(elements));
+                painted.decorations[i].keep(&open);
             }
         }
-        covered
+        if open != [full] {
+            painted.background.keep(&open);
+        }
+    }
+
+    /// Where a window says that it is opaque.
+    fn opaque(elements: &[impl Element]) -> impl Iterator<Item = Rectangle<i32, Physical>> {
+        let scale = Scale::from(1.0);
+        elements.iter().flat_map(move |element| {
+            let at = element.geometry(scale).loc;
+            let regions = element.opaque_regions(scale);
+            let regions: Vec<_> = regions.iter().copied().collect();
+            regions
+                .into_iter()
+                .map(move |r| Rectangle::new(r.loc + at, r.size))
+        })
     }
 
     /// Hands every buffer drawn, and the cursor's, to `held`.

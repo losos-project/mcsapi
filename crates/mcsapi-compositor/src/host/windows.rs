@@ -3,7 +3,7 @@
 use mcsapi::WindowId;
 use smithay::{
     desktop::Window,
-    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
     wayland::{compositor::with_states, shell::xdg::XdgToplevelSurfaceData},
 };
 
@@ -33,6 +33,17 @@ impl<S: Shell + 'static> Host<S> {
             }
             return;
         }
+        if let Some(window) = self.wait(surface, window) {
+            self.manage(surface, window);
+            self.run_commands();
+        }
+    }
+
+    /// Gives a window to the shell, which places it.
+    pub(super) fn manage(&mut self, surface: &WlSurface, window: Window) {
+        let Some(toplevel) = window.toplevel().cloned() else {
+            return;
+        };
         let (app_id, title) = with_states(surface, |states| {
             states
                 .data_map
@@ -48,14 +59,9 @@ impl<S: Shell + 'static> Host<S> {
         if let Some(sandbox) = sandbox_of(surface) {
             self.shell.window_sandbox(id, &sandbox);
         }
-        // From the socket's peer credentials, which the client can't make
-        // up: what a report on a hung window reads, and what force quitting
-        // it signals.
-        if let Some(pid) = surface
-            .client()
-            .and_then(|c| c.get_credentials(&self.display).ok())
-            .and_then(|c| u32::try_from(c.pid).ok())
-        {
+        // What a report on a hung window reads, and what force quitting it
+        // signals.
+        if let Some(pid) = self.process_of(surface) {
             self.shell.window_process(id, pid);
         }
         self.windows.insert(id, window);
@@ -64,7 +70,6 @@ impl<S: Shell + 'static> Host<S> {
         if !toplevel.is_initial_configure_sent() {
             toplevel.send_configure();
         }
-        self.run_commands();
     }
 
     pub(super) fn close(&mut self, window: WindowId) {

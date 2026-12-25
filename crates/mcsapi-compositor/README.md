@@ -213,6 +213,10 @@ it; the shell's shortcuts, gestures and chrome get none, and
 `Shell::session_locked` says when it starts and ends. A locker that dies
 leaves the session locked until another one unlocks it.
 
+Windows ahead of time: a shell that starts a program before it is asked for
+answers `Shell::window_waits` with a size. The program's window then draws
+out of sight, and `Command::ShowWaiting` hands it to the shell already drawn.
+
 Sandboxes: `wp_security_context_manager_v1` marks clients that connect
 through a socket a sandbox (Flatpak) opened. They do not see layer-shell,
 data control, the virtual keyboard or pointer, input methods, the session
