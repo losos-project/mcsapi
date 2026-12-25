@@ -1,8 +1,6 @@
 //! The Skydive session: its overlay, the agent's cursor, and the input it
 //! takes before the rest of the compositor sees it.
 
-#[cfg(feature = "gpui")]
-mod keys;
 mod paint;
 mod pill;
 mod takeover;
@@ -13,9 +11,11 @@ pub(super) use pill::Pill;
 pub(super) use takeover::Takeover;
 
 use super::Host;
-use crate::skydive::{AgentCursorState, KillSwitchAction, StopReason};
-use crate::{Command, KeyInput, Shell};
 use mcsapi_canvas::Pos2;
+use mcsapi_shell::{
+    Command, KeyInput, Shell,
+    skydive::{AgentCursorState, KillSwitchAction, StopReason},
+};
 
 #[cfg(feature = "gpui")]
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};

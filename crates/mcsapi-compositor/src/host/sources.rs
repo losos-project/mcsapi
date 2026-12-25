@@ -17,7 +17,8 @@ use smithay::{
 use tracing::warn;
 
 use super::{Host, Result, client::ClientState};
-use crate::{Job, RuntimeClient, Shell};
+use crate::Job;
+use mcsapi_shell::{RuntimeClient, Shell};
 
 /// Opens the public socket, and returns its name.
 pub(super) fn accept_clients<S: Shell + 'static>(
@@ -64,9 +65,9 @@ pub(super) fn read_requests<S: Shell + 'static>(
 #[cfg(feature = "atspi")]
 pub(super) fn watch_screen_readers<S: Shell + 'static>(
     handle: &LoopHandle<'static, Host<S>>,
-) -> Result<crate::atspi::Bridge> {
+) -> Result<mcsapi_a11y::atspi::Bridge> {
     let (sender, requests) = channel::channel();
-    let bridge = crate::atspi::Bridge::new(sender);
+    let bridge = mcsapi_a11y::atspi::Bridge::new(sender);
     handle.insert_source(requests, |event, _, host| {
         if let channel::Event::Msg(request) = event {
             host.dirty = true;

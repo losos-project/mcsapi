@@ -8,7 +8,7 @@ use smithay::backend::input::{
 };
 
 use super::{BTN_LEFT, Host, input::TabletInput};
-use crate::{GestureEvent, Shell};
+use mcsapi_shell::{GestureEvent, Shell};
 
 impl<S: Shell + 'static> Host<S> {
     /// Routes one input event. Generic so a libinput backend, which also

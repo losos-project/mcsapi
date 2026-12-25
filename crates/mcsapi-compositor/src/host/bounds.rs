@@ -3,7 +3,7 @@
 //! could draw over another window or the shell, and take the clicks meant for
 //! them. Popups may leave their window, since menus do; the screen cuts them.
 //!
-//! The rectangle is [`crate::Placement::client`], not the frame, so a client
+//! The rectangle is [`mcsapi_shell::Placement::client`], not the frame, so a client
 //! cannot draw over its own title bar either. A shadow a client draws around
 //! itself, outside its window geometry, is cut too.
 
@@ -28,7 +28,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::{Placement, Shell};
+use mcsapi_shell::{Placement, Shell};
 
 #[cfg(test)]
 mod tests;

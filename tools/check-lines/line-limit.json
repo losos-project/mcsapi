@@ -9,7 +9,7 @@
   "crates/mcsapi-components-gpui/src/navigation.rs": 313,
   "crates/mcsapi-components-gpui/src/overlays.rs": 662,
   "crates/mcsapi-compositor/src/host.rs": 320,
-  "crates/mcsapi-compositor/src/shell.rs": 304,
+  "crates/mcsapi-shell/src/shell.rs": 304,
   "crates/mcsapi-gallery/src/gpui_gallery.rs": 1777,
   "crates/mcsapi-hardened-malloc/src/lib.rs": 253,
   "crates/mcsapi-mcp/src/lib.rs": 393,

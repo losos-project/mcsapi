@@ -14,7 +14,7 @@ use std::{
 use tracing::warn;
 
 use super::{Host, client::ClientState};
-use crate::{AfterExit, RuntimeClient, Shell};
+use mcsapi_shell::{AfterExit, RuntimeClient, Shell};
 
 /// A running [`RuntimeClient`].
 pub(super) struct RuntimeChild {

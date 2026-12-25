@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use super::{Clip, Host};
-use crate::{Shell, host::gpui::Layer};
+use crate::host::gpui::Layer;
+use mcsapi_shell::Shell;
 
 impl Clip {
     /// Text, under the names Wayland and X11 apps ask for it by.

@@ -1,15 +1,14 @@
 //! What Skydive draws on the output.
 
-#[cfg(feature = "gpui")]
-use mcsapi_canvas::Color32;
-#[cfg(feature = "gpui")]
-use mcsapi_canvas::Pos2;
 use mcsapi_canvas::Rect;
+#[cfg(feature = "gpui")]
+use mcsapi_canvas::{Color32, Pos2};
 
+use super::super::Host;
 #[cfg(feature = "gpui")]
 use super::super::gpui;
-use super::super::{Host, pass::Pass};
-use crate::Shell;
+use mcsapi_scene::pass::Pass;
+use mcsapi_shell::Shell;
 
 impl<S: Shell> Host<S> {
     /// The overlay and the agent's cursor, above windows, fullscreen apps

@@ -38,7 +38,7 @@ use smithay::{
 use tracing::warn;
 
 use super::{Host, Route, security::unsandboxed};
-use crate::{Reserved, Shell};
+use mcsapi_shell::{Reserved, Shell};
 
 mod draw;
 mod hit;

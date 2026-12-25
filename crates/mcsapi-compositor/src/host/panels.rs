@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use super::Host;
-use crate::{Reserved, Role, Shell};
+use mcsapi_shell::{Reserved, Role, Shell};
 
 /// A toplevel from a runtime client with a panel or overlay role, placed by
 /// the compositor instead of the shell.

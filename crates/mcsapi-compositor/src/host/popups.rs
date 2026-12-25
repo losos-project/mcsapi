@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use super::{Host, Layer};
-use crate::Shell;
+use mcsapi_shell::Shell;
 
 impl<S: Shell + 'static> Host<S> {
     /// The runtime client under the pointer: the one whose popup it is

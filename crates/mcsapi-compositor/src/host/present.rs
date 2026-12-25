@@ -5,11 +5,9 @@ use smithay::{
     utils::{Physical, Rectangle, Size, Transform},
 };
 
-use super::{
-    Host, Result, backend::Backend, cursor, readback::FrameCaptures, scene::Scene,
-    surfaces::draw_cursor,
-};
-use crate::Shell;
+use super::{Host, Result, backend::Backend, readback::FrameCaptures, scene::Scene};
+use mcsapi_scene::{cursor, surfaces::draw_cursor};
+use mcsapi_shell::Shell;
 
 /// What changed in the scene since it was last copied to the screen.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

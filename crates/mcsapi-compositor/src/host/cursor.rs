@@ -13,28 +13,22 @@ use std::{
 };
 
 use smithay::{
-    backend::{
-        input::TabletToolDescriptor,
-        renderer::{
-            element::surface::WaylandSurfaceRenderElement,
-            gles::{GlesRenderer, GlesTexture},
-        },
-    },
+    backend::{input::TabletToolDescriptor, renderer::gles::GlesRenderer},
     delegate_cursor_shape,
     input::{
         Seat,
         pointer::{CursorIcon, CursorImageStatus},
     },
     reexports::wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
-    utils::{Logical, Physical, Point, Rectangle, Scale, Size},
+    utils::{Logical, Point},
     wayland::{cursor_shape::CursorShapeManagerState, tablet_manager::TabletSeatHandler},
 };
 
 use self::theme::Image;
 use super::Host;
-use crate::Shell;
+use mcsapi_scene::cursor::Drawn;
+use mcsapi_shell::Shell;
 
-mod surface;
 mod theme;
 
 pub(super) struct Cursors {
@@ -45,61 +39,6 @@ pub(super) struct Cursors {
     size: u32,
     /// Loaded shapes; `None` for one the theme lacks.
     images: HashMap<CursorIcon, Option<Vec<Image>>>,
-}
-
-/// What [`Host::draw`] puts at the pointer.
-pub(crate) enum Drawn {
-    /// Nothing: the client hid it.
-    Hidden,
-    /// The compositor's own arrow (see `paint_cursor`).
-    Painted,
-    /// A client's cursor surface, drawn as its render elements.
-    Surface(Vec<WaylandSurfaceRenderElement<GlesRenderer>>),
-    /// A themed image, its top-left corner at `at`.
-    Image {
-        texture: GlesTexture,
-        at: Point<i32, Physical>,
-        size: Size<i32, Physical>,
-        /// The shape and the frame of its animation, so a frame that moves
-        /// nothing else can tell whether the image changed.
-        id: u64,
-    },
-}
-
-impl Drawn {
-    /// Where on screen it is drawn, if it is drawn over the scene rather
-    /// than in it; `None` when hidden or painted by the host.
-    pub(super) fn area(&self) -> Option<Rectangle<i32, Physical>> {
-        match self {
-            Self::Hidden | Self::Painted => None,
-            Self::Surface(elements) => {
-                use smithay::backend::renderer::element::Element as _;
-                elements
-                    .iter()
-                    .map(|e| e.geometry(Scale::from(1.0)))
-                    .reduce(|a, b| a.merge(b))
-            }
-            Self::Image { at, size, .. } => Some(Rectangle::new(*at, *size)),
-        }
-    }
-
-    /// What it shows: the same where only its position changed.
-    pub(super) fn id(&self) -> u64 {
-        match self {
-            Self::Hidden => 0,
-            Self::Painted => 1,
-            Self::Surface(elements) => {
-                let mut hasher = DefaultHasher::new();
-                for e in elements {
-                    use smithay::backend::renderer::element::Element as _;
-                    e.id().hash(&mut hasher);
-                    format!("{:?}", e.current_commit()).hash(&mut hasher);
-                }
-                hasher.finish()
-            }
-            Self::Image { id, .. } => *id,
-        }
-    }
 }
 
 impl Cursors {

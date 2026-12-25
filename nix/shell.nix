@@ -26,11 +26,5 @@ craneLib.devShell {
     bacon
     # bindings/node
     nodejs_22
-    # Shell and future DRM/udev backend libraries.
-    libinput
-    udev
-    libdrm
-    libgbm
-    seatd
   ];
 }
