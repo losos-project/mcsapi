@@ -76,6 +76,7 @@ impl Shell for Shelf {
                     tiled: Edges::ALL,
                     maximized: false,
                     motion: None,
+                    keeps_awake: true,
                 }
             })
             .collect()
