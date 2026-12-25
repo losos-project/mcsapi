@@ -8,15 +8,15 @@ use super::*;
 #[test]
 fn surface_overlay_background() {
     let mut colors = ThemeColors::light();
-    colors.panel_overlay_background = Hsla::from(gpui::rgb(0xff0000));
+    colors.panel_overlay_background = Hsla::from(gpui::rgb(0xff_0000));
 
     for (surface, background, expected) in [
-        (0x58585a00, 0xdcdcddff, 0xdcdcddff),
-        (0x00000080, 0xdcdcddff, 0x6d6d6eff),
-        (0xebebecff, 0x24252900, 0xebebecff),
-        (0xebebec00, 0x24252900, 0xff0000ff),
-        (0xebebec00, 0x24252980, 0xff0000ff),
-        (0x24252980, 0x24252980, 0xff0000ff),
+        (0x5858_5a00, 0xdcdc_ddff, 0xdcdc_ddff),
+        (0x0000_0080, 0xdcdc_ddff, 0x6d6d_6eff),
+        (0xebeb_ecff, 0x2425_2900, 0xebeb_ecff),
+        (0xebeb_ec00, 0x2425_2900, 0xff00_00ff),
+        (0xebeb_ec00, 0x2425_2980, 0xff00_00ff),
+        (0x2425_2980, 0x2425_2980, 0xff00_00ff),
     ] {
         colors.surface_background = Hsla::from(gpui::rgba(surface));
         colors.background = Hsla::from(gpui::rgba(background));
@@ -32,7 +32,7 @@ fn surface_overlay_background() {
 fn override_a_single_theme_color() {
     let mut colors = ThemeColors::light();
 
-    let magenta: Hsla = gpui::rgb(0xff00ff).into();
+    let magenta: Hsla = gpui::rgb(0xff_00ff).into();
 
     assert_ne!(colors.text, magenta);
 
@@ -50,8 +50,8 @@ fn override_a_single_theme_color() {
 fn override_multiple_theme_colors() {
     let mut colors = ThemeColors::light();
 
-    let magenta: Hsla = gpui::rgb(0xff00ff).into();
-    let green: Hsla = gpui::rgb(0x00ff00).into();
+    let magenta: Hsla = gpui::rgb(0xff_00ff).into();
+    let green: Hsla = gpui::rgb(0x00_ff00).into();
 
     assert_ne!(colors.text, magenta);
     assert_ne!(colors.background, green);
@@ -76,6 +76,6 @@ fn deserialize_theme_colors_refinement_from_json() {
     }))
     .unwrap();
 
-    assert_eq!(colors.background, Some(gpui::rgb(0xff00ff).into()));
-    assert_eq!(colors.text, Some(gpui::rgb(0xff0000).into()));
+    assert_eq!(colors.background, Some(gpui::rgb(0xff_00ff).into()));
+    assert_eq!(colors.text, Some(gpui::rgb(0xff_0000).into()));
 }

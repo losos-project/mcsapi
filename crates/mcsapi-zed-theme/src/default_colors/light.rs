@@ -6,23 +6,20 @@ use super::{
 };
 use crate::{SystemColors, ThemeColors};
 
-/// The default colors for the theme.
-///
-/// Themes that do not specify all colors are refined off of these defaults.
 impl ThemeColors {
     /// Returns the default colors for light themes.
     ///
     /// Themes that do not specify all colors are refined off of these defaults.
     #[must_use]
     pub fn light() -> Self {
-        let system = SystemColors::default();
+        let transparent = SystemColors::default().transparent;
 
         Self {
             border: neutral().light().step_6(),
             border_variant: neutral().light().step_5(),
             border_focused: blue().light().step_5(),
             border_selected: blue().light().step_5(),
-            border_transparent: system.transparent,
+            border_transparent: transparent,
             border_disabled: neutral().light().step_3(),
             elevated_surface_background: neutral().light().step_2(),
             surface_background: neutral().light().step_2(),
@@ -35,7 +32,7 @@ impl ThemeColors {
             element_selection_background: blue().light().step_3().alpha(0.25),
             drop_target_background: blue().light_alpha().step_2(),
             drop_target_border: neutral().light().step_12(),
-            ghost_element_background: system.transparent,
+            ghost_element_background: transparent,
             ghost_element_hover: neutral().light_alpha().step_3(),
             ghost_element_active: neutral().light_alpha().step_4(),
             ghost_element_selected: neutral().light_alpha().step_5(),
@@ -69,6 +66,13 @@ impl ThemeColors {
             panel_overlay_hover: neutral().light().step_4(),
             pane_focused_border: blue().light().step_5(),
             pane_group_border: neutral().light().step_6(),
+            ..Self::light_editor()
+        }
+    }
+
+    /// The light colours of scrollbars, minimaps and editors, on top of the terminal's.
+    fn light_editor() -> Self {
+        Self {
             scrollbar_thumb_background: neutral().light_alpha().step_3(),
             scrollbar_thumb_hover_background: neutral().light_alpha().step_4(),
             scrollbar_thumb_active_background: neutral().light_alpha().step_5(),
@@ -104,6 +108,13 @@ impl ThemeColors {
             editor_diff_hunk_deleted_background: REMOVED_COLOR.opacity(0.16),
             editor_diff_hunk_deleted_hollow_background: REMOVED_COLOR.opacity(0.08),
             editor_diff_hunk_deleted_hollow_border: REMOVED_COLOR.opacity(0.48),
+            ..Self::light_terminal()
+        }
+    }
+
+    /// The light colours of terminals, links and version control, on top of Vim's.
+    fn light_terminal() -> Self {
+        Self {
             terminal_background: neutral().light().step_1(),
             terminal_foreground: black().light().step_12(),
             terminal_bright_foreground: black().light().step_11(),
@@ -144,24 +155,34 @@ impl ThemeColors {
             version_control_word_deleted: WORD_DELETED_COLOR,
             version_control_conflict_marker_ours: green().light().step_10().alpha(0.5),
             version_control_conflict_marker_theirs: blue().light().step_10().alpha(0.5),
-            vim_normal_background: system.transparent,
-            vim_insert_background: system.transparent,
-            vim_replace_background: system.transparent,
-            vim_visual_background: system.transparent,
-            vim_visual_line_background: system.transparent,
-            vim_visual_block_background: system.transparent,
+            ..Self::light_vim()
+        }
+    }
+
+    /// The light colours of Vim's modes. What no part names stays transparent.
+    fn light_vim() -> Self {
+        let transparent = SystemColors::default().transparent;
+
+        Self {
+            vim_normal_background: transparent,
+            vim_insert_background: transparent,
+            vim_replace_background: transparent,
+            vim_visual_background: transparent,
+            vim_visual_line_background: transparent,
+            vim_visual_block_background: transparent,
             vim_yank_background: neutral().light_alpha().step_3(),
             vim_helix_jump_label_foreground: red().light().step_9(),
-            vim_helix_normal_background: system.transparent,
-            vim_helix_select_background: system.transparent,
-            vim_normal_foreground: system.transparent,
-            vim_insert_foreground: system.transparent,
-            vim_replace_foreground: system.transparent,
-            vim_visual_foreground: system.transparent,
-            vim_visual_line_foreground: system.transparent,
-            vim_visual_block_foreground: system.transparent,
-            vim_helix_normal_foreground: system.transparent,
-            vim_helix_select_foreground: system.transparent,
+            vim_helix_normal_background: transparent,
+            vim_helix_select_background: transparent,
+            vim_normal_foreground: transparent,
+            vim_insert_foreground: transparent,
+            vim_replace_foreground: transparent,
+            vim_visual_foreground: transparent,
+            vim_visual_line_foreground: transparent,
+            vim_visual_block_foreground: transparent,
+            vim_helix_normal_foreground: transparent,
+            vim_helix_select_foreground: transparent,
+            ..Self::default()
         }
     }
 }

@@ -127,17 +127,17 @@ impl PlayerColors {
 impl PlayerColors {
     #[must_use]
     pub fn local(&self) -> PlayerColor {
-        *self.0.first().unwrap()
+        self.0.first().copied().unwrap_or_default()
     }
 
     #[must_use]
     pub fn agent(&self) -> PlayerColor {
-        *self.0.last().unwrap()
+        self.0.last().copied().unwrap_or_default()
     }
 
     #[must_use]
     pub fn absent(&self) -> PlayerColor {
-        *self.0.last().unwrap()
+        self.0.last().copied().unwrap_or_default()
     }
 
     #[must_use]

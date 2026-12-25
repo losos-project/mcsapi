@@ -12,14 +12,14 @@ impl ThemeColors {
     /// Themes that do not specify all colors are refined off of these defaults.
     #[must_use]
     pub fn dark() -> Self {
-        let system = SystemColors::default();
+        let transparent = SystemColors::default().transparent;
 
         Self {
             border: neutral().dark().step_6(),
             border_variant: neutral().dark().step_5(),
             border_focused: blue().dark().step_5(),
             border_selected: blue().dark().step_5(),
-            border_transparent: system.transparent,
+            border_transparent: transparent,
             border_disabled: neutral().dark().step_3(),
             elevated_surface_background: neutral().dark().step_2(),
             surface_background: neutral().dark().step_2(),
@@ -32,7 +32,7 @@ impl ThemeColors {
             element_selection_background: blue().dark().step_3().alpha(0.25),
             drop_target_background: blue().dark_alpha().step_2(),
             drop_target_border: neutral().dark().step_12(),
-            ghost_element_background: system.transparent,
+            ghost_element_background: transparent,
             ghost_element_hover: neutral().dark_alpha().step_4(),
             ghost_element_active: neutral().dark_alpha().step_5(),
             ghost_element_selected: neutral().dark_alpha().step_5(),
@@ -66,6 +66,13 @@ impl ThemeColors {
             panel_overlay_hover: neutral().dark().step_4(),
             pane_focused_border: blue().dark().step_5(),
             pane_group_border: neutral().dark().step_6(),
+            ..Self::dark_editor()
+        }
+    }
+
+    /// The dark colours of scrollbars, minimaps and editors, on top of the terminal's.
+    fn dark_editor() -> Self {
+        Self {
             scrollbar_thumb_background: neutral().dark_alpha().step_3(),
             scrollbar_thumb_hover_background: neutral().dark_alpha().step_4(),
             scrollbar_thumb_active_background: neutral().dark_alpha().step_5(),
@@ -101,6 +108,13 @@ impl ThemeColors {
             editor_diff_hunk_deleted_background: REMOVED_COLOR.opacity(0.12),
             editor_diff_hunk_deleted_hollow_background: REMOVED_COLOR.opacity(0.06),
             editor_diff_hunk_deleted_hollow_border: REMOVED_COLOR.opacity(0.36),
+            ..Self::dark_terminal()
+        }
+    }
+
+    /// The dark colours of terminals, links and version control, on top of Vim's.
+    fn dark_terminal() -> Self {
+        Self {
             terminal_background: neutral().dark().step_1(),
             terminal_ansi_background: neutral().dark().step_1(),
             terminal_foreground: white().dark().step_12(),
@@ -141,24 +155,34 @@ impl ThemeColors {
             version_control_word_deleted: WORD_DELETED_COLOR,
             version_control_conflict_marker_ours: green().dark().step_10().alpha(0.5),
             version_control_conflict_marker_theirs: blue().dark().step_10().alpha(0.5),
-            vim_normal_background: system.transparent,
-            vim_insert_background: system.transparent,
-            vim_replace_background: system.transparent,
-            vim_visual_background: system.transparent,
-            vim_visual_line_background: system.transparent,
-            vim_visual_block_background: system.transparent,
+            ..Self::dark_vim()
+        }
+    }
+
+    /// The dark colours of Vim's modes. What no part names stays transparent.
+    fn dark_vim() -> Self {
+        let transparent = SystemColors::default().transparent;
+
+        Self {
+            vim_normal_background: transparent,
+            vim_insert_background: transparent,
+            vim_replace_background: transparent,
+            vim_visual_background: transparent,
+            vim_visual_line_background: transparent,
+            vim_visual_block_background: transparent,
             vim_yank_background: neutral().dark_alpha().step_4(),
             vim_helix_jump_label_foreground: red().dark().step_9(),
-            vim_helix_normal_background: system.transparent,
-            vim_helix_select_background: system.transparent,
-            vim_normal_foreground: system.transparent,
-            vim_insert_foreground: system.transparent,
-            vim_replace_foreground: system.transparent,
-            vim_visual_foreground: system.transparent,
-            vim_visual_line_foreground: system.transparent,
-            vim_visual_block_foreground: system.transparent,
-            vim_helix_normal_foreground: system.transparent,
-            vim_helix_select_foreground: system.transparent,
+            vim_helix_normal_background: transparent,
+            vim_helix_select_background: transparent,
+            vim_normal_foreground: transparent,
+            vim_insert_foreground: transparent,
+            vim_replace_foreground: transparent,
+            vim_visual_foreground: transparent,
+            vim_visual_line_foreground: transparent,
+            vim_visual_block_foreground: transparent,
+            vim_helix_normal_foreground: transparent,
+            vim_helix_select_foreground: transparent,
+            ..Self::default()
         }
     }
 }

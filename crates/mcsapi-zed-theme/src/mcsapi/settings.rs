@@ -1,6 +1,6 @@
 //! The fonts and sizes an mcsapi theme gives `ui`.
 
-use gpui::{App, Font, FontFeatures, FontWeight, Pixels, px};
+use gpui::{App, Font, FontFeatures, FontStyle, FontWeight, Pixels, px};
 
 use crate::{ThemeSettingsProvider, UiDensity};
 
@@ -24,7 +24,7 @@ impl McsapiThemeSettings {
             features: FontFeatures::default(),
             fallbacks: None,
             weight: FontWeight(weight),
-            style: Default::default(),
+            style: FontStyle::default(),
         };
         Self {
             ui_font: font(&fonts.sans, f32::from(fonts.sans_weight)),
