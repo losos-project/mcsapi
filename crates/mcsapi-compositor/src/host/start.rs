@@ -84,7 +84,6 @@ impl<S: Shell + 'static> Host<S> {
             dmabuf_global,
             #[cfg(feature = "kms")]
             syncobj_state,
-            #[cfg(feature = "kms")]
             loop_handle: handle.clone(),
             automation: automation::Automation::new::<S>(dh, &primary_selection_state),
             primary_selection_state,

@@ -20,7 +20,7 @@ use smithay::{
     input::{Seat, SeatState},
     output::Output,
     reexports::{
-        calloop::LoopSignal,
+        calloop::{LoopHandle, LoopSignal},
         wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
     },
     utils::{Logical, Physical, Point, Rectangle},
@@ -35,12 +35,9 @@ use smithay::{
 };
 
 #[cfg(feature = "kms")]
-use smithay::{
-    reexports::calloop::LoopHandle,
-    wayland::{
-        dmabuf::{DmabufGlobal, DmabufState},
-        drm_syncobj::DrmSyncobjState,
-    },
+use smithay::wayland::{
+    dmabuf::{DmabufGlobal, DmabufState},
+    drm_syncobj::DrmSyncobjState,
 };
 
 use self::{
@@ -165,8 +162,8 @@ pub(crate) struct Host<S: Shell> {
     /// `Kms::syncobj_device`).
     #[cfg(feature = "kms")]
     syncobj_state: Option<DrmSyncobjState>,
-    /// For the sources that wake a commit waiting on its buffer's fences.
-    #[cfg(feature = "kms")]
+    /// For the sources that wake a commit waiting on its buffer's fences, and
+    /// what is done once the current event is.
     loop_handle: LoopHandle<'static, Self>,
     /// `zwp_primary_selection_device_manager_v1`: middle-click paste.
     primary_selection_state: PrimarySelectionState,
