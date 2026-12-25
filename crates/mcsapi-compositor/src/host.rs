@@ -4,7 +4,6 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     ffi::OsString,
-    hash::{Hash, Hasher},
     io,
     os::{
         fd::AsRawFd,
@@ -17,13 +16,17 @@ use std::{
 
 mod access;
 mod automation;
+mod bounds;
 mod capture;
 mod clipboard;
 pub(crate) mod cursor;
+mod damage;
 mod effects;
 mod foreign;
 #[cfg(feature = "gpui")]
 mod gpui;
+#[cfg(feature = "kms")]
+pub(crate) mod held;
 mod hints;
 mod inject;
 mod input;
@@ -40,7 +43,10 @@ mod readback;
 mod repaint;
 mod responding;
 mod security;
+mod shortcuts;
 mod skydive;
+#[cfg(test)]
+mod testing;
 mod textures;
 mod timing;
 #[cfg(feature = "kms")]
@@ -65,7 +71,7 @@ use smithay::{
                 AsRenderElements, Element, Id, RenderElement, surface::WaylandSurfaceRenderElement,
             },
             gles::{GlesFrame, GlesRenderer, GlesTexture},
-            utils::{CommitCounter, on_commit_buffer_handler},
+            utils::on_commit_buffer_handler,
         },
         winit::{self, WinitEvent, WinitGraphicsBackend},
     },
@@ -141,6 +147,8 @@ use smithay::{
     },
 };
 
+use self::bounds::{Bounds, WindowElement};
+use self::damage::{Seen, surface_damage};
 use self::input::TabletInput;
 use self::pictures::{Pictures, copy_windows};
 use crate::frames::FrameStats;
@@ -152,7 +160,7 @@ use crate::{
 };
 use mcsapi_canvas::{Button, Canvas, Color32, Event as Happened, Input as Told};
 use mcsapi_canvas::{Order, Painter, Pos2, Rect, TextureChange, Vec2};
-use pass::{Fingerprint, FrameHasher, Pass};
+use pass::{Fingerprint, Pass};
 use readback::FrameCaptures;
 use smithay::wayland::shell::wlr_layer::Layer as WlrLayer;
 use tracing::warn;
@@ -2296,6 +2304,7 @@ impl<S: Shell> Host<S> {
         let scale = Scale::from(1.0);
         let screen_px = [size.w as u32, size.h as u32];
         let full = Rectangle::from_size(size);
+        let screen = self.screen();
 
         let offscreen = self.backend.offscreen();
         let buffer_size = Size::<i32, BufferCoord>::from((size.w, size.h));
@@ -2361,8 +2370,7 @@ impl<S: Shell> Host<S> {
         })??;
         // Import client buffers before starting the frame.
         // With each window, what its client asked to blur behind it.
-        let mut surfaces: Vec<(Vec<Blur>, Vec<WaylandSurfaceRenderElement<GlesRenderer>>)> =
-            Vec::new();
+        let mut surfaces: Vec<(Vec<Blur>, Vec<WindowElement>)> = Vec::new();
         for p in placements {
             let elements = self
                 .windows
@@ -2373,12 +2381,8 @@ impl<S: Shell> Host<S> {
                         .toplevel()
                         .map(|t| effects::surface_blurs(t.wl_surface(), loc, p.client))
                         .unwrap_or_default();
-                    let elements = w.render_elements(
-                        renderer,
-                        loc.to_physical_precise_round(scale),
-                        scale,
-                        p.motion.map_or(1.0, |m| f32::from(m.opacity) / 255.0),
-                    );
+                    let alpha = p.motion.map_or(1.0, |m| f32::from(m.opacity) / 255.0);
+                    let elements = Bounds(p.client).elements(w, renderer, loc, screen, alpha);
                     (blurs, elements)
                 })
                 .unwrap_or_default();
@@ -2420,16 +2424,16 @@ impl<S: Shell> Host<S> {
         // on every frame, and used on one that may redraw only part of it.
         let changed = surface_damage(
             &mut self.seen,
-            surfaces
-                .iter()
-                .chain(&wlr_below)
-                .chain(&wlr_top)
-                .chain(&wlr_overlay)
+            [&wlr_below, &wlr_top, &wlr_overlay]
+                .into_iter()
+                .flatten()
                 .map(|(_, elements)| elements)
                 .chain(&panels)
                 .chain(&overlays)
                 .chain([&lock_elements, &input_popups])
-                .flatten(),
+                .flatten()
+                .map(|e| e as &dyn Element)
+                .chain(surfaces.iter().flat_map(|(_, e)| e).map(|e| e as _)),
             scale,
         );
         // `partial` is the box the meshes changed in (itself none when
@@ -2462,12 +2466,11 @@ impl<S: Shell> Host<S> {
         // bar rather than the screen.
         let reachable: Vec<&Blur> = blurs
             .iter()
+            .chain(surfaces.iter().flat_map(|(behind, _)| behind))
             .chain(
-                surfaces
-                    .iter()
-                    .chain(&wlr_below)
-                    .chain(&wlr_top)
-                    .chain(&wlr_overlay)
+                [&wlr_below, &wlr_top, &wlr_overlay]
+                    .into_iter()
+                    .flatten()
                     .flat_map(|(behind, _)| behind),
             )
             .collect();
@@ -2658,10 +2661,10 @@ impl<S: Shell> Host<S> {
         #[cfg(feature = "kms")]
         if let Backend::Kms(k) = &mut self.backend {
             let layers = wlr_below.into_iter().chain(wlr_top).chain(wlr_overlay);
-            k.in_flight.extend(
-                surfaces
-                    .into_iter()
-                    .chain(layers)
+            k.in_flight
+                .hold(surfaces.into_iter().flat_map(|(_, elements)| elements));
+            k.in_flight.hold(
+                layers
                     .map(|(_, elements)| elements)
                     .chain(panels)
                     .chain(overlays)
@@ -2897,7 +2900,7 @@ const PRESENTED_FRAMES: usize = 4;
 
 fn draw_surfaces(
     frame: &mut GlesFrame<'_, '_>,
-    elements: &[WaylandSurfaceRenderElement<GlesRenderer>],
+    elements: &[impl RenderElement<GlesRenderer>],
     scale: Scale<f64>,
     clip: Option<Rectangle<i32, Physical>>,
 ) -> Result {
@@ -2908,7 +2911,7 @@ fn draw_surfaces(
 /// [`Motion`] draws it. Their alpha was given when the elements were made.
 fn draw_moved_surfaces(
     frame: &mut GlesFrame<'_, '_>,
-    elements: &[WaylandSurfaceRenderElement<GlesRenderer>],
+    elements: &[impl RenderElement<GlesRenderer>],
     scale: Scale<f64>,
     motion: Option<(Geometry, Motion)>,
     clip: Option<Rectangle<i32, Physical>>,
@@ -2990,58 +2993,6 @@ enum Changed {
     Area(Rectangle<i32, Physical>),
     /// Nothing; only the cursor moved or changed.
     Cursor,
-}
-
-/// A surface as the scene last drew it: the commit it showed, where, and
-/// where it said it was opaque, on which the wallpaper's clip depends.
-struct Seen {
-    commit: CommitCounter,
-    geometry: Rectangle<i32, Physical>,
-    opaque: u64,
-}
-
-/// Where `elements` changed on screen since `seen` was taken, and `seen`
-/// brought up to date: the damage each surface reported since the commit
-/// last drawn, all of a surface that is new, moved, resized or changed where
-/// it is opaque, and where a surface no longer drawn was.
-fn surface_damage<'a>(
-    seen: &mut HashMap<Id, Seen>,
-    elements: impl IntoIterator<Item = &'a WaylandSurfaceRenderElement<GlesRenderer>>,
-    scale: Scale<f64>,
-) -> Vec<Rectangle<i32, Physical>> {
-    let mut damage = Vec::new();
-    let mut now = HashMap::with_capacity(seen.len());
-    for element in elements {
-        let geometry = element.geometry(scale);
-        let opaque = {
-            let mut hasher = FrameHasher::default();
-            format!("{:?}", element.opaque_regions(scale)).hash(&mut hasher);
-            hasher.finish()
-        };
-        match seen.remove(element.id()) {
-            Some(before) if before.geometry == geometry && before.opaque == opaque => {
-                damage.extend(
-                    element
-                        .damage_since(scale, Some(before.commit))
-                        .iter()
-                        .map(|d| Rectangle::new(d.loc + geometry.loc, d.size)),
-                );
-            }
-            Some(before) => damage.extend([before.geometry, geometry]),
-            None => damage.push(geometry),
-        }
-        now.insert(
-            element.id().clone(),
-            Seen {
-                commit: element.current_commit(),
-                geometry,
-                opaque,
-            },
-        );
-    }
-    damage.extend(seen.drain().map(|(_, gone)| gone.geometry));
-    *seen = now;
-    damage
 }
 
 /// How far around its area a blur reads what it blurs, generously: the

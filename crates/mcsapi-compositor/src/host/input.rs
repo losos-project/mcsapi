@@ -7,9 +7,7 @@
 //!   the pointer is over its surface (and inside its region), and Smithay
 //!   ends it when the surface loses the pointer.
 //! - `wp_pointer_warp_v1`: move the pointer within the surface that has it.
-//! - `zwp_keyboard_shortcuts_inhibit_manager_v1`: a remote desktop or VM
-//!   viewer gets the keys the shell would otherwise take, while it has the
-//!   keyboard and [`Shell::inhibit_shortcuts`] allows it.
+//! - `zwp_keyboard_shortcuts_inhibit_manager_v1`: see `shortcuts`.
 //! - `ext_idle_notifier_v1` and `zwp_idle_inhibit_manager_v1`: idle daemons
 //!   learn when the user stops using the seat, and a visible surface (a
 //!   playing video) can hold that off; the shell hears the latter through
@@ -24,8 +22,8 @@ use smithay::{
         ProximityState, TabletToolButtonEvent, TabletToolEvent, TabletToolProximityEvent,
         TabletToolTipEvent, TabletToolTipState,
     },
-    delegate_idle_inhibit, delegate_idle_notify, delegate_keyboard_shortcuts_inhibit,
-    delegate_pointer_constraints, delegate_relative_pointer, delegate_tablet_manager,
+    delegate_idle_inhibit, delegate_idle_notify, delegate_pointer_constraints,
+    delegate_relative_pointer, delegate_tablet_manager,
     input::pointer::{PointerHandle, RelativeMotionEvent},
     reexports::{
         calloop::LoopHandle,
@@ -42,10 +40,6 @@ use smithay::{
         compositor::get_parent,
         idle_inhibit::{IdleInhibitHandler, IdleInhibitManagerState},
         idle_notify::{IdleNotifierHandler, IdleNotifierState},
-        keyboard_shortcuts_inhibit::{
-            KeyboardShortcutsInhibitHandler, KeyboardShortcutsInhibitState,
-            KeyboardShortcutsInhibitor, KeyboardShortcutsInhibitorSeat,
-        },
         pointer_constraints::{
             PointerConstraint, PointerConstraintsHandler, PointerConstraintsState,
             with_pointer_constraint,
@@ -56,14 +50,14 @@ use smithay::{
     },
 };
 
-use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host};
+use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host, shortcuts::Shortcuts};
 use crate::Shell;
 
 /// The globals and the state they need.
 pub(super) struct Inputs<S: Shell + 'static> {
     _relative_pointer: RelativePointerManagerState,
     _pointer_constraints: PointerConstraintsState,
-    shortcuts_inhibit: KeyboardShortcutsInhibitState,
+    pub(super) shortcuts: Shortcuts,
     idle: IdleNotifierState<Host<S>>,
     _idle_inhibit: IdleInhibitManagerState,
     _tablets: TabletManagerState,
@@ -87,7 +81,7 @@ impl<S: Shell + 'static> Inputs<S> {
         Self {
             _relative_pointer: RelativePointerManagerState::new::<Host<S>>(dh),
             _pointer_constraints: PointerConstraintsState::new::<Host<S>>(dh),
-            shortcuts_inhibit: KeyboardShortcutsInhibitState::new::<Host<S>>(dh),
+            shortcuts: Shortcuts::new::<S>(dh),
             idle: IdleNotifierState::new(dh, handle),
             _idle_inhibit: IdleInhibitManagerState::new::<Host<S>>(dh),
             _tablets: TabletManagerState::new::<Host<S>>(dh),
@@ -103,11 +97,6 @@ impl<S: Shell + 'static> Host<S> {
     /// Input from the seat: the user is here.
     pub(super) fn seat_activity(&mut self) {
         self.inputs.idle.notify_activity(&self.seat);
-    }
-
-    /// Whether the focused client holds the keyboard's shortcuts.
-    pub(super) fn shortcuts_inhibited(&self) -> bool {
-        self.seat.keyboard_shortcuts_inhibited()
     }
 
     /// Recomputes whether a visible surface inhibits idling.
@@ -157,6 +146,7 @@ impl<S: Shell + 'static> Host<S> {
             return to;
         };
         let from = self.pointer;
+        let shown = self.shown_part(&surface, origin);
         with_pointer_constraint(&surface, &pointer, |constraint| {
             let Some(constraint) = constraint.filter(|c| c.is_active()) else {
                 return to;
@@ -168,10 +158,8 @@ impl<S: Shell + 'static> Host<S> {
                 // the client draws its cursor in.
                 PointerConstraint::Confined(_) => {
                     let local = (to - origin).to_i32_round();
-                    let inside = match constraint.region() {
-                        Some(region) => region.contains(local),
-                        None => surface_contains(&surface, local),
-                    };
+                    let inside = shown.is_some_and(|part| part.contains(to))
+                        && constraint.region().is_none_or(|r| r.contains(local));
                     if inside { to } else { from }
                 }
             }
@@ -364,27 +352,14 @@ pub(super) enum TabletInput<B: InputBackend> {
     Button(B::TabletToolButtonEvent),
 }
 
-/// Whether a surface-local point lies on the surface's current buffer.
-fn surface_contains(surface: &WlSurface, local: Point<i32, Logical>) -> bool {
-    use smithay::backend::renderer::utils::RendererSurfaceStateUserData;
-    smithay::wayland::compositor::with_states(surface, |states| {
-        states
-            .data_map
-            .get::<RendererSurfaceStateUserData>()
-            .and_then(|d| d.lock().ok()?.surface_size())
-            .is_some_and(|size| {
-                local.x >= 0 && local.y >= 0 && local.x < size.w && local.y < size.h
-            })
-    })
-}
-
 impl<S: Shell + 'static> PointerConstraintsHandler for Host<S> {
     fn new_constraint(&mut self, _surface: &WlSurface, _pointer: &PointerHandle<Self>) {
         self.activate_constraint();
     }
 
     /// Where a locked pointer should appear when the lock ends; the
-    /// compositor draws its cursor at the pointer, so it moves there.
+    /// compositor draws its cursor at the pointer, so it moves there, or as
+    /// near as the part of the surface its window shows goes.
     fn cursor_position_hint(
         &mut self,
         surface: &WlSurface,
@@ -396,24 +371,12 @@ impl<S: Shell + 'static> PointerConstraintsHandler for Host<S> {
         if !active {
             return;
         }
-        if let Some((_, origin)) = self.surface_under_pointer_focus(pointer) {
-            self.pointer = origin + location;
-            pointer.set_location(self.pointer);
-        }
-    }
-}
-
-impl<S: Shell + 'static> KeyboardShortcutsInhibitHandler for Host<S> {
-    fn keyboard_shortcuts_inhibit_state(&mut self) -> &mut KeyboardShortcutsInhibitState {
-        &mut self.inputs.shortcuts_inhibit
-    }
-
-    fn new_inhibitor(&mut self, inhibitor: KeyboardShortcutsInhibitor) {
-        let window = self
-            .wayland_window_of(inhibitor.wl_surface())
-            .map(|(id, _)| id);
-        if window.is_some_and(|w| self.shell.inhibit_shortcuts(w)) {
-            inhibitor.activate();
+        if let Some((_, origin)) = self.surface_under_pointer_focus(pointer)
+            && let Some(part) = self.shown_part(surface, origin)
+            && let Some(to) = part.nearest(origin + location)
+            && self.place_pointer(surface, to)
+        {
+            pointer.set_location(to);
         }
     }
 }
@@ -485,11 +448,12 @@ impl<S: Shell + 'static> Dispatch<WpPointerWarpV1, ()> for Host<S> {
         else {
             return;
         };
-        let local = Point::<f64, Logical>::from((x, y));
-        if !surface_contains(&surface, local.to_i32_round()) {
+        // Nor off what its window shows, or onto what covers it.
+        let to = origin + Point::<f64, Logical>::from((x, y));
+        let shown = host.shown_part(&surface, origin);
+        if !shown.is_some_and(|part| part.contains(to)) || !host.place_pointer(&surface, to) {
             return;
         }
-        host.pointer = origin + local;
         let time = host.now_ms();
         host.pointer_motion(time);
     }
@@ -497,7 +461,6 @@ impl<S: Shell + 'static> Dispatch<WpPointerWarpV1, ()> for Host<S> {
 
 delegate_relative_pointer!(@<S: Shell + 'static> Host<S>);
 delegate_pointer_constraints!(@<S: Shell + 'static> Host<S>);
-delegate_keyboard_shortcuts_inhibit!(@<S: Shell + 'static> Host<S>);
 delegate_idle_notify!(@<S: Shell + 'static> Host<S>);
 delegate_idle_inhibit!(@<S: Shell + 'static> Host<S>);
 delegate_tablet_manager!(@<S: Shell + 'static> Host<S>);

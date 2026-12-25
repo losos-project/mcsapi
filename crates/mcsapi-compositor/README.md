@@ -150,7 +150,12 @@ session lock. One input method is connected at a time.
 Cursors: `wp_cursor_shape_manager_v1` and cursor surfaces. Named shapes, and
 the arrow over the chrome, come from the
 XCursor theme in `XCURSOR_THEME` at `XCURSOR_SIZE`; the compositor paints its
-own arrow when there is no theme.
+own arrow when there is no theme. A client's cursor surface over 256 pixels
+across or down, or away from the pointer, is not drawn: the arrow is.
+
+A window is drawn, and takes clicks, only inside `Placement::client`, whatever
+the size of its buffers and subsurfaces. That cuts the shadow a client draws
+around itself too. Its popups may leave it.
 
 Idle: `ext_idle_notifier_v1` tells clients when the seat has been idle, and
 `zwp_idle_inhibit_manager_v1` keeps it awake while an inhibiting surface is

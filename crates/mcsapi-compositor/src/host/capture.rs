@@ -34,7 +34,7 @@ use smithay::{
         allocator::{Buffer as _, Fourcc, Modifier, format::FormatSet},
         renderer::{
             Bind as _, Color32F, Frame as _, ImportDma as _, Offscreen, Renderer as _,
-            element::{Element as _, RenderElement as _, surface::WaylandSurfaceRenderElement},
+            element::{Element as _, RenderElement as _},
             gles::{GlesRenderer, GlesTexture},
         },
     },
@@ -78,7 +78,7 @@ use smithay::{
 };
 use tracing::warn;
 
-use super::{Host, security::unsandboxed};
+use super::{Host, bounds::WindowElement, security::unsandboxed};
 use crate::{Blur, Capture, Placement, Shell, WindowId};
 
 /// The shm formats a capture can be written in.
@@ -223,7 +223,7 @@ impl Captures {
         gl: &glow::Context,
         request: usize,
         rect: Rectangle<i32, Logical>,
-        elements: &[WaylandSurfaceRenderElement<GlesRenderer>],
+        elements: &[WindowElement],
     ) {
         let pending = &mut self.pending[request];
         let size = (rect.size.w, rect.size.h);
@@ -327,7 +327,7 @@ fn draw_window<T, R>(
     renderer: &mut GlesRenderer,
     target: &mut T,
     rect: Rectangle<i32, Logical>,
-    elements: &[WaylandSurfaceRenderElement<GlesRenderer>],
+    elements: &[WindowElement],
     turn: Turn,
     read: impl FnOnce(&mut GlesRenderer) -> R,
 ) -> Result<R, String>
@@ -563,7 +563,7 @@ impl<S: Shell + 'static> Host<S> {
         &mut self,
         gl: &glow::Context,
         placements: &[Placement],
-        surfaces: &[(Vec<Blur>, Vec<WaylandSurfaceRenderElement<GlesRenderer>>)],
+        surfaces: &[(Vec<Blur>, Vec<WindowElement>)],
         alone: &[WindowId],
     ) -> bool {
         let requests = self.screen_capture.windows_alone(|id| alone.contains(&id));
