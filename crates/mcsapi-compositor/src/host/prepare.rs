@@ -32,7 +32,7 @@ impl<S: Shell> Host<S> {
     /// Asks the renderer, once, which dma-bufs captures can be drawn into.
     pub(super) fn learn_capture_formats(&mut self) {
         if self.screen_capture.dmabuf_unknown() {
-            let device = self.backend.client_device();
+            let device = self.backend.capture_device();
             let renderable = self
                 .backend
                 .renderer()

@@ -14,7 +14,7 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::{
-    Kms, Result, Sources,
+    Copier, Kms, Result, Sources,
     gpu::gpu,
     mesa::{open_gl, renderer_name},
 };
@@ -68,6 +68,12 @@ impl Kms {
             warn!(renderer = %name, "Mesa drew on a GPU although software was asked for");
         }
         info!(renderer = %name, ?rendering, "drawing");
+        let copier = match rendering {
+            Rendering::Gpu => None,
+            Rendering::Software => Copier::open(node)
+                .inspect_err(|e| info!(reason = %e, "clients draw on the processor too"))
+                .ok(),
+        };
         let allocator = GbmAllocator::new(gbm, GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT);
 
         let mut libinput = Libinput::new_with_udev(LibinputSessionInterface::from(session.clone()));
@@ -83,6 +89,7 @@ impl Kms {
             drm,
             renderer,
             rendering,
+            copier,
             libinput,
             node,
             allocator,
