@@ -93,7 +93,7 @@ impl<S: Shell> Host<S> {
         });
         for id in late {
             self.shell.window_responding(id, false);
-            self.dirty = true;
+            self.redraw.dirty = true;
         }
     }
 
@@ -112,7 +112,7 @@ impl<S: Shell> Host<S> {
             for id in windows_of(&self.windows, client) {
                 self.shell.window_responding(id, true);
             }
-            self.dirty = true;
+            self.redraw.dirty = true;
         }
     }
 }

@@ -25,7 +25,7 @@ pub(super) struct RuntimeChild {
 
 impl<S: Shell + 'static> Host<S> {
     pub(super) fn launch(&mut self, name: &str) {
-        self.dirty = true;
+        self.redraw.dirty = true;
         let argv = self.shell.spawn_argv(name);
         let Some((program, args)) = argv.split_first() else {
             return;
@@ -60,7 +60,7 @@ impl<S: Shell + 'static> Host<S> {
             .retain_mut(|child| child.try_wait().map_or(true, |status| status.is_none()));
         let mut restart = Vec::new();
         let mut end = false;
-        self.runtime.retain_mut(|r| {
+        self.panels.runtime.retain_mut(|r| {
             let status = r.child.try_wait().ok().flatten();
             if let Some(status) = status {
                 self.shell.runtime_exited(&r.client.argv, status.success());
@@ -123,7 +123,7 @@ impl<S: Shell + 'static> Host<S> {
             });
         }
         match process.spawn() {
-            Ok(child) => self.runtime.push(RuntimeChild {
+            Ok(child) => self.panels.runtime.push(RuntimeChild {
                 client,
                 child,
                 started: Instant::now(),

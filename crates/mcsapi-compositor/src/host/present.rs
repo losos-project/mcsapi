@@ -28,7 +28,7 @@ pub(super) enum Changed {
 /// `MCSAPI_OFFSCREEN=1` in a window shows what the bare seat will.
 const OFFSCREEN_COPY: Transform = Transform::Flipped180;
 
-/// How many frames' areas [`Host::presented`] keeps: past triple
+/// How many frames' areas `LastFrame::areas` keeps: past triple
 /// buffering's three, a buffer that old is copied in full anyway.
 const PRESENTED_FRAMES: usize = 4;
 
@@ -43,7 +43,7 @@ impl<S: Shell> Host<S> {
         changed: Changed,
     ) -> Result {
         let screen = Rectangle::from_size(size);
-        let Some(scene) = &self.scene else {
+        let Some(scene) = &self.last_frame.scene else {
             return Ok(());
         };
         let shown = cursor.as_ref().and_then(|c| c.area().map(|a| (a, c.id())));
@@ -51,11 +51,12 @@ impl<S: Shell> Host<S> {
         let changed: Vec<_> = match changed {
             Changed::All => vec![screen],
             Changed::Area(area) => std::iter::once(area)
-                .chain(self.shown_cursor.iter().chain(&shown).map(|(a, _)| *a))
+                .chain(self.last_frame.cursor.iter().chain(&shown).map(|(a, _)| *a))
                 .filter_map(|a| a.intersection(screen))
                 .collect(),
             Changed::Cursor => self
-                .shown_cursor
+                .last_frame
+                .cursor
                 .iter()
                 .chain(&shown)
                 .filter_map(|(a, _)| a.intersection(screen))
@@ -63,7 +64,7 @@ impl<S: Shell> Host<S> {
         };
         // The areas to copy into a buffer the screen showed `age` frames
         // ago; all of it for a new buffer, or one older than the history.
-        let presented = &self.presented;
+        let presented = &self.last_frame.areas;
         let damage = |age: usize| -> Vec<Rectangle<i32, Physical>> {
             if full || age == 0 || age > presented.len() + 1 {
                 return vec![screen];
@@ -111,14 +112,14 @@ impl<S: Shell> Host<S> {
                 );
                 if let Err(e) = presented {
                     // The buffers' ages no longer say what they hold.
-                    self.presented.clear();
+                    self.last_frame.areas.clear();
                     return Err(e);
                 }
             }
         }
-        self.presented.push_front(changed);
-        self.presented.truncate(PRESENTED_FRAMES);
-        self.shown_cursor = shown;
+        self.last_frame.areas.push_front(changed);
+        self.last_frame.areas.truncate(PRESENTED_FRAMES);
+        self.last_frame.cursor = shown;
         Ok(())
     }
 
@@ -149,7 +150,7 @@ impl<S: Shell> Host<S> {
         cursor: cursor::Drawn,
     ) -> Result<(FrameCaptures, Scene)> {
         let moved = cursor.area().map(|a| (a, cursor.id()));
-        if moved == self.shown_cursor {
+        if moved == self.last_frame.cursor {
             return Ok((FrameCaptures::default(), Scene::Unchanged));
         }
         self.present(size, Some(cursor), Changed::Cursor)?;

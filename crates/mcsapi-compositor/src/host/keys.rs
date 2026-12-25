@@ -21,7 +21,7 @@ impl<S: Shell + 'static> Host<S> {
         // synthetic and never go to an input method.
         time: Option<u32>,
     ) -> FilterResult<()> {
-        let consumed_release = !pressed && self.consumed_keys.remove(&keycode);
+        let consumed_release = !pressed && self.routing.consumed_keys.remove(&keycode);
         let modified = handle.modified_sym();
         // Ctrl+Alt+F1–F12 on the bare seat: nothing else switches VTs once
         // the compositor owns the keyboard.
@@ -73,11 +73,11 @@ impl<S: Shell + 'static> Host<S> {
         if self.overlay().is_some() {
             return forward(self);
         }
-        if self.layer_focus.is_some() || self.wlr_exclusive_keyboard().is_some() {
+        if self.panels.focus.is_some() || self.wlr_exclusive_keyboard().is_some() {
             return match shell_key_route(&mut self.shell, &key, consumed_release) {
                 KeyRoute::Consume => {
                     if pressed {
-                        self.consumed_keys.insert(keycode);
+                        self.routing.consumed_keys.insert(keycode);
                     }
                     FilterResult::Intercept(())
                 }
@@ -95,7 +95,7 @@ impl<S: Shell + 'static> Host<S> {
         match shell_route {
             KeyRoute::Consume => {
                 if pressed {
-                    self.consumed_keys.insert(keycode);
+                    self.routing.consumed_keys.insert(keycode);
                 }
             }
             // The chrome reads its keys in the shell; only what is pasted

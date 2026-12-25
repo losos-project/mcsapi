@@ -46,7 +46,7 @@ impl Layer {
         events: &LoopHandle<'static, Host<S>>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let (ping, source) = ping::make_ping()?;
-        events.insert_source(source, |(), (), host| host.dirty = true)?;
+        events.insert_source(source, |(), (), host| host.redraw.dirty = true)?;
         let mut config = Config::new(size.0 as f32, size.1 as f32).wake(move || ping.ping());
         if let Some(assets) = app.assets {
             config = config.assets(assets);

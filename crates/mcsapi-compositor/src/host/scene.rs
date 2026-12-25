@@ -62,7 +62,7 @@ impl<S: Shell> Host<S> {
 
         // What the surfaces changed since the scene was last drawn. Kept up
         // on every frame, and used on one that may redraw only part of it.
-        let changed = surface_damage(&mut self.seen, elements.all(), scale);
+        let changed = surface_damage(&mut self.last_frame.surfaces, elements.all(), scale);
         let area = match partial {
             Some(meshes) => {
                 let changed = changed.into_iter().chain(meshes);
@@ -80,7 +80,7 @@ impl<S: Shell> Host<S> {
         // The scene is bound only once this frame is known to draw: on
         // llvmpipe binding it cost a cursor-only frame some 7 ms, five
         // times what the rest of it took.
-        let (renderer, mut framebuffer) = match (&mut self.backend, &mut self.scene) {
+        let (renderer, mut framebuffer) = match (&mut self.backend, &mut self.last_frame.scene) {
             (backend, Some(scene)) if offscreen => {
                 let renderer = backend.renderer();
                 let framebuffer = renderer.bind(scene)?;
@@ -101,9 +101,9 @@ impl<S: Shell> Host<S> {
                 screen: screen_px,
                 area,
             },
-            painter: self.painter.as_mut().expect("created above"),
-            blurrer: &mut self.blurrer,
-            blur_unavailable: &mut self.blur_unavailable,
+            painter: self.graphics.painter.as_mut().expect("created above"),
+            blurrer: &mut self.graphics.blurrer,
+            blur_unavailable: &mut self.graphics.blur_unavailable,
             scale,
         };
         frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
@@ -117,9 +117,9 @@ impl<S: Shell> Host<S> {
         )?;
         // The windows as they are now, before the chrome's blur and panels
         // cover them.
-        if self.wants_pictures {
-            copy_windows(&gl, stage.painter, &mut self.pictures, screen_px)?;
-        } else if let Some(pictures) = self.pictures.take() {
+        if self.graphics.wants_pictures {
+            copy_windows(&gl, stage.painter, &mut self.graphics.pictures, screen_px)?;
+        } else if let Some(pictures) = self.graphics.pictures.take() {
             stage.painter.free(pictures.id);
         }
         stage.above_windows(&mut frame, &painted.blurs, &mut painted.chrome, &elements)?;
@@ -129,8 +129,8 @@ impl<S: Shell> Host<S> {
             frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
             stage.surfaces(&mut frame, &elements.lock)?;
         }
-        let wants_clean = self.captures.iter().any(|c| c.exclude_overlay);
-        let wants_full = self.captures.iter().any(|c| !c.exclude_overlay);
+        let wants_clean = self.agent.captures.iter().any(|c| c.exclude_overlay);
+        let wants_full = self.agent.captures.iter().any(|c| !c.exclude_overlay);
         let bare = (wants_clean || self.screen_capture.wants(false, |id| alone.contains(&id)))
             .then(|| read_frame(&gl, screen_px));
         self.screen_capture.draw_dmabuf(&gl, &blits, false, size.h);

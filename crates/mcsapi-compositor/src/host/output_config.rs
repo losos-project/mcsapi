@@ -42,7 +42,7 @@ impl<S: Shell + 'static> OutputConfigHandler for Host<S> {
 
     fn power_display(&mut self, on: bool) {
         // What the screen showed while off is not trusted to be there.
-        self.dirty = true;
+        self.redraw.dirty = true;
         match &mut self.backend {
             #[cfg(feature = "kms")]
             Backend::Kms(k) => k.set_power(on),

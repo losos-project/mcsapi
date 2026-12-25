@@ -87,7 +87,7 @@ impl<S: Shell + 'static> Host<S> {
             }) => window.toplevel().map(|t| t.wl_surface().clone()),
             Hit::Runtime(_) => None,
             // Picking a candidate leaves the keyboard on the field.
-            Hit::InputPopup => self.layer_focus.clone(),
+            Hit::InputPopup => self.panels.focus.clone(),
             Hit::Wlr(layer, _) => layer
                 .can_receive_keyboard_focus()
                 .then(|| layer.wl_surface().clone()),

@@ -23,7 +23,7 @@ use mcsapi_shell::{ClientRequest, Shell};
 
 impl<S: Shell + 'static> XdgShellHandler for Host<S> {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {
-        &mut self.xdg_shell_state
+        &mut self.globals.xdg_shell
     }
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
@@ -42,17 +42,18 @@ impl<S: Shell + 'static> XdgShellHandler for Host<S> {
             .retain(|w| w.toplevel().is_some_and(|t| t != &surface));
         self.forget_waiting(surface.wl_surface());
         if let Some(i) = self
+            .panels
             .layers
             .iter()
             .position(|l| l.window.toplevel().is_some_and(|t| t == &surface))
         {
-            let layer = self.layers.remove(i);
+            let layer = self.panels.layers.remove(i);
             self.space.unmap_elem(&layer.window);
-            if self.layer_focus.as_ref() == Some(surface.wl_surface()) {
-                self.layer_focus = None;
+            if self.panels.focus.as_ref() == Some(surface.wl_surface()) {
+                self.panels.focus = None;
             }
-            if self.route == Some(Route::Layer) {
-                self.route = None;
+            if self.routing.route == Some(Route::Layer) {
+                self.routing.route = None;
             }
             self.sync();
             return;

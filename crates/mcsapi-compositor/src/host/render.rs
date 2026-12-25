@@ -32,9 +32,9 @@ impl<S: Shell> Host<S> {
             self.release_barriers();
             return Tick::Idle;
         };
-        self.dirty = false;
-        self.moved = false;
-        self.requested = false;
+        self.redraw.dirty = false;
+        self.redraw.moved = false;
+        self.redraw.requested = false;
         let size = self.backend.size();
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.w as f32, size.h as f32));
         let painted = self.paint_frame(screen);
@@ -52,21 +52,21 @@ impl<S: Shell> Host<S> {
         let in_scene = self.cursor_in_scene(&cursor_drawn);
         // New pictures may be what meshes drawn before them show.
         let fingerprint = (!in_scene
-            && self.textures.is_empty()
-            && !self.wants_pictures
+            && self.graphics.textures.is_empty()
+            && !self.graphics.wants_pictures
             && !self.screen_capture.wants(false, |id| self.has_window(id)))
         .then(|| painted.fingerprint(size, self.lock.locked));
         // Unless something else changed, the scene is drawn again only
         // where surfaces changed or the meshes differ from the scene
         // already drawn, and copied to the screen only there and where the
         // cursor moved.
-        let partial = match (&fingerprint, &self.fingerprint) {
+        let partial = match (&fingerprint, &self.last_frame.fingerprint) {
             (Some(now), Some(before)) if !forced => now.changed_since(before),
             _ => None,
         };
         self.take_presentation_feedback();
         let drawn = self.draw(size, painted, cursor_drawn, in_scene, partial);
-        self.fingerprint = fingerprint.filter(|_| drawn.is_ok());
+        self.last_frame.fingerprint = fingerprint.filter(|_| drawn.is_ok());
         let outcome = drawn.as_ref().map_or(Scene::Drawn, |(_, outcome)| *outcome);
         if outcome == Scene::Unchanged {
             // The frame was built for a move or an animation, or a client committed
@@ -78,17 +78,17 @@ impl<S: Shell> Host<S> {
         }
         self.frame_drawn(drawn.is_ok());
         // A frame that failed is tried again on the next tick.
-        self.dirty |= drawn.is_err();
+        self.redraw.dirty |= drawn.is_err();
         self.answer_captures(
             drawn
                 .map(|(captures, _)| captures)
                 .map_err(|e| e.to_string()),
         );
         #[cfg(feature = "atspi")]
-        if let Some(mut atspi) = self.atspi.take()
+        if let Some(mut atspi) = self.access.atspi.take()
             && atspi.update(|| self.build_tree())
         {
-            self.atspi = Some(atspi);
+            self.access.atspi = Some(atspi);
         }
 
         self.send_frames();
@@ -107,7 +107,7 @@ impl<S: Shell> Host<S> {
     fn cursor_in_scene(&self, cursor: &cursor::Drawn) -> bool {
         !self.backend.offscreen()
             || matches!(cursor, cursor::Drawn::Painted)
-            || !self.captures.is_empty()
+            || !self.agent.captures.is_empty()
             || self.screen_capture.wants(true, |id| self.has_window(id))
     }
 

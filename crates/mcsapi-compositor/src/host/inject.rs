@@ -23,14 +23,14 @@ impl<S: Shell> Host<S> {
         };
         match input {
             Input::Move { x, y } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(Pos2::new(x as f32, y as f32));
+                if self.skydive.active {
+                    self.skydive.cursor.move_to(Pos2::new(x as f32, y as f32));
                 }
                 self.move_pointer(x, y, time);
             }
             Input::Button { button, pressed } => {
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(pressed);
+                if self.skydive.active {
+                    self.skydive.cursor.set_clicking(pressed);
                 }
                 let state = if pressed {
                     ButtonState::Pressed
@@ -40,15 +40,15 @@ impl<S: Shell> Host<S> {
                 self.pointer_button(code(button), state, time);
             }
             Input::Click { x, y, button } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(Pos2::new(x as f32, y as f32));
-                    self.agent_cursor.set_clicking(true);
+                if self.skydive.active {
+                    self.skydive.cursor.move_to(Pos2::new(x as f32, y as f32));
+                    self.skydive.cursor.set_clicking(true);
                 }
                 self.move_pointer(x, y, time);
                 self.pointer_button(code(button), ButtonState::Pressed, time);
                 self.pointer_button(code(button), ButtonState::Released, time);
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(false);
+                if self.skydive.active {
+                    self.skydive.cursor.set_clicking(false);
                 }
             }
             Input::Scroll { dx, dy } => {

@@ -36,14 +36,16 @@ impl<S: Shell + 'static> Host<S> {
     }
 
     pub(super) fn pointer_motion(&mut self, time: u32) {
-        if !self.synthetic {
-            self.human_pointer = self.pointer;
+        if !self.routing.synthetic {
+            self.routing.human_pointer = self.pointer;
         }
         let pos = self.canvas_pos();
         if self.skydive_takes_motion(pos) {
             return;
         }
-        if self.route == Some(Route::Layer) || (self.route.is_none() && self.pointer_on_layer()) {
+        if self.routing.route == Some(Route::Layer)
+            || (self.routing.route.is_none() && self.pointer_on_layer())
+        {
             self.chrome_events.push(Happened::Left);
             let focus = self.surface_under();
             if let Some(pointer) = self.seat.get_pointer() {
@@ -62,11 +64,14 @@ impl<S: Shell + 'static> Host<S> {
             return;
         }
         self.chrome_events.push(Happened::Moved(pos));
-        let route = self.route.unwrap_or(if self.chrome_wants_pointer() {
-            Route::Chrome
-        } else {
-            Route::Content(None)
-        });
+        let route = self
+            .routing
+            .route
+            .unwrap_or(if self.chrome_wants_pointer() {
+                Route::Chrome
+            } else {
+                Route::Content(None)
+            });
         if route == Route::Shell {
             self.shell.pointer_motion(self.point());
         }
@@ -93,8 +98,8 @@ impl<S: Shell + 'static> Host<S> {
     /// Ends a press that was going to content. The rest of it goes to the
     /// chrome; the client gets a leave instead of motion and a release.
     pub(super) fn cancel_pointer_route(&mut self) {
-        self.route = Some(Route::Chrome);
-        self.cancelled_press = true;
+        self.routing.route = Some(Route::Chrome);
+        self.routing.cancelled_press = true;
         if let Some(pointer) = self.seat.get_pointer() {
             let serial = SERIAL_COUNTER.next_serial();
             let time = self.now_ms();

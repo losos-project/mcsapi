@@ -144,7 +144,7 @@ impl<S: Shell> Host<S> {
         }
         let mut panels = Vec::new();
         let mut overlays = Vec::new();
-        for layer in &self.layers {
+        for layer in &self.panels.layers {
             let Some(loc) = self.space.element_location(&layer.window) else {
                 continue;
             };

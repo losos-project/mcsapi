@@ -18,7 +18,7 @@ impl<S: Shell + 'static> Host<S> {
         // compares, through the shell's placements, also compared, or
         // through the clients it reaches, which commit; moving the pointer
         // may change nothing but where the cursor is.
-        self.moved = true;
+        self.redraw.moved = true;
         self.person_input();
         self.seat_activity();
         match event {
@@ -57,25 +57,25 @@ impl<S: Shell + 'static> Host<S> {
             // the shell's own hit testing then work by touch as they do by
             // mouse. Further fingers are ignored until the first lifts.
             // Clients get pointer events, not wl_touch.
-            InputEvent::TouchDown { event } if self.touch.is_none() => {
+            InputEvent::TouchDown { event } if self.routing.touch.is_none() => {
                 let size = self.backend.size();
-                self.touch = Some(event.slot());
+                self.routing.touch = Some(event.slot());
                 self.pointer = event.position_transformed((size.w, size.h).into());
                 let time = Event::time_msec(&event);
                 self.pointer_motion(time);
                 self.pointer_button(BTN_LEFT, ButtonState::Pressed, time);
             }
-            InputEvent::TouchMotion { event } if self.touch == Some(event.slot()) => {
+            InputEvent::TouchMotion { event } if self.routing.touch == Some(event.slot()) => {
                 let size = self.backend.size();
                 self.pointer = event.position_transformed((size.w, size.h).into());
                 self.pointer_motion(Event::time_msec(&event));
             }
-            InputEvent::TouchUp { event } if self.touch == Some(event.slot()) => {
-                self.touch = None;
+            InputEvent::TouchUp { event } if self.routing.touch == Some(event.slot()) => {
+                self.routing.touch = None;
                 self.pointer_button(BTN_LEFT, ButtonState::Released, Event::time_msec(&event));
             }
-            InputEvent::TouchCancel { event } if self.touch == Some(event.slot()) => {
-                self.touch = None;
+            InputEvent::TouchCancel { event } if self.routing.touch == Some(event.slot()) => {
+                self.routing.touch = None;
                 self.pointer_button(BTN_LEFT, ButtonState::Released, Event::time_msec(&event));
             }
             InputEvent::PointerAxis { event } => {
