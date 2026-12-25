@@ -40,49 +40,12 @@
 compile_error!("hardened_malloc supports 64-bit Linux only");
 
 use core::alloc::{GlobalAlloc, Layout};
-use core::ffi::{c_char, c_int, c_void};
 use core::ptr;
 
-/// The C interface `libhardened_malloc.so` exports, from upstream's
-/// `include/h_malloc.h`.
-///
-/// The library exports the standard names, not `h_`-prefixed ones (that
-/// prefix exists only for builds that define `H_MALLOC_PREFIX`), so these
-/// bind to whichever object comes first in the process's symbol scope. The
-/// link order makes that hardened_malloc, and [`binding`] checks it.
-pub mod sys {
-    use core::ffi::{c_int, c_void};
+mod symbols;
+pub mod sys;
 
-    unsafe extern "C" {
-        pub fn malloc(size: usize) -> *mut c_void;
-        pub fn calloc(nmemb: usize, size: usize) -> *mut c_void;
-        pub fn realloc(ptr: *mut c_void, size: usize) -> *mut c_void;
-        pub fn aligned_alloc(alignment: usize, size: usize) -> *mut c_void;
-        pub fn posix_memalign(memptr: *mut *mut c_void, alignment: usize, size: usize) -> c_int;
-        pub fn free(ptr: *mut c_void);
-
-        /// Frees `ptr`, aborting unless `expected_size` falls in the size
-        /// class `ptr` was allocated from (C23 `free_sized`).
-        pub fn free_sized(ptr: *mut c_void, expected_size: usize);
-
-        pub fn malloc_usable_size(ptr: *mut c_void) -> usize;
-        /// The bytes left from `ptr` to the end of its allocation, or
-        /// `usize::MAX` when hardened_malloc cannot tell. Checks the
-        /// allocator's metadata, so it can abort on a corrupted heap.
-        pub fn malloc_object_size(ptr: *const c_void) -> usize;
-        /// [`malloc_object_size`] without the metadata checks.
-        pub fn malloc_object_size_fast(ptr: *const c_void) -> usize;
-
-        /// Returns freed slabs and quarantined regions to the kernel.
-        pub fn malloc_trim(pad: usize) -> c_int;
-        /// Only `M_PURGE` does anything; it is `malloc_trim` plus the
-        /// thread caches.
-        pub fn mallopt(param: c_int, value: c_int) -> c_int;
-    }
-
-    /// `mallopt`'s purge request, from h_malloc.h.
-    pub const M_PURGE: c_int = -101;
-}
+pub use symbols::{Binding, binding};
 
 /// hardened_malloc's `min_align` (h_malloc.c): every size class is a multiple
 /// of 16, so `malloc` covers any alignment up to it.
@@ -161,93 +124,3 @@ unsafe fn aligned(layout: Layout) -> *mut u8 {
         _ => ptr::null_mut(),
     }
 }
-
-/// Where the process's allocator symbols bind.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Binding {
-    /// Every symbol [`HardenedMalloc`] calls resolves into the object that
-    /// defines `malloc_object_size`, which only hardened_malloc exports.
-    Hardened,
-    /// At least one resolves elsewhere: another allocator was preloaded
-    /// ahead of hardened_malloc, so the Rust heap would mix two allocators.
-    Mixed,
-    /// hardened_malloc is not loaded at all. A program that links this crate
-    /// but never calls into it gets this: the linker drops a library nothing
-    /// references.
-    Absent,
-}
-
-#[repr(C)]
-struct DlInfo {
-    dli_fname: *const c_char,
-    dli_fbase: *mut c_void,
-    dli_sname: *const c_char,
-    dli_saddr: *mut c_void,
-}
-
-unsafe extern "C" {
-    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-    fn dladdr(addr: *const c_void, info: *mut DlInfo) -> c_int;
-    fn write(fd: c_int, buf: *const c_void, count: usize) -> isize;
-    fn abort() -> !;
-}
-
-/// glibc's `RTLD_DEFAULT`: look a symbol up in the global scope, the way the
-/// calls above are bound.
-const RTLD_DEFAULT: *mut c_void = ptr::null_mut();
-
-fn object_of(symbol: &core::ffi::CStr) -> *mut c_void {
-    let mut info = DlInfo {
-        dli_fname: ptr::null(),
-        dli_fbase: ptr::null_mut(),
-        dli_sname: ptr::null(),
-        dli_saddr: ptr::null_mut(),
-    };
-    unsafe {
-        let addr = dlsym(RTLD_DEFAULT, symbol.as_ptr());
-        if addr.is_null() || dladdr(addr, &mut info) == 0 {
-            return ptr::null_mut();
-        }
-    }
-    info.dli_fbase
-}
-
-/// Checks where `malloc` and the rest bind in this process.
-pub fn binding() -> Binding {
-    let hardened = object_of(c"malloc_object_size");
-    let all = [
-        c"malloc",
-        c"calloc",
-        c"realloc",
-        c"posix_memalign",
-        c"free",
-        c"free_sized",
-    ];
-    if hardened.is_null() {
-        Binding::Absent
-    } else if all.iter().all(|s| object_of(s) == hardened) {
-        Binding::Hardened
-    } else {
-        Binding::Mixed
-    }
-}
-
-/// Runs [`binding`] before `main` in every program that links this crate, and
-/// aborts if it is [`Binding::Mixed`]: a heap split between two allocators
-/// crashes later, somewhere unrelated, and silently loses the hardening until
-/// then. LD_PRELOAD of another allocator (jemalloc, a leak checker) is how a
-/// process gets there. [`Binding::Absent`] is fine: nothing calls in.
-extern "C" fn check_binding() {
-    if binding() == Binding::Mixed {
-        const MSG: &[u8] = b"mcsapi-hardened-malloc: malloc does not bind to hardened_malloc \
-            (another allocator is preloaded ahead of it); refusing to run with two heaps\n";
-        unsafe {
-            write(2, MSG.as_ptr().cast(), MSG.len());
-            abort();
-        }
-    }
-}
-
-#[used]
-#[unsafe(link_section = ".init_array")]
-static CHECK_BINDING: extern "C" fn() = check_binding;

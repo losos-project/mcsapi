@@ -115,5 +115,6 @@ curl -s http://127.0.0.1:8787/mcp -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"arrange","arguments":{"layout":"tall","bounds":{"x":0,"y":0,"width":1280,"height":720},"windows":[1,2,3]}}}'
 ```
 
-When `Desktop` gains an operation, add a matching `Operation` variant and an
-`apply` arm in `crates/mcsapi-mcp/src/lib.rs`, and a case in its tests.
+When `Desktop` gains an operation, add a matching `Operation` variant in
+`crates/mcsapi-mcp/src/model.rs` and an `apply` arm in its `src/lib.rs`, and a
+case in its tests.

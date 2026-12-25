@@ -9,153 +9,21 @@
 //! registering components.
 
 mod component_layout;
-
-use std::sync::LazyLock;
+mod metadata;
+mod registry;
+mod status;
 
 pub use component_layout::*;
+pub use metadata::*;
+pub use registry::*;
+pub use status::*;
 
-use collections::HashMap;
-use gpui::{AnyElement, App, SharedString, Window};
-use parking_lot::RwLock;
-use strum::{Display, EnumString};
-
-pub fn components() -> ComponentRegistry {
-    COMPONENT_DATA.read().clone()
-}
-
-pub fn init() {
-    for f in inventory::iter::<ComponentFn>() {
-        (f.0)();
-    }
-}
-
-pub struct ComponentFn(fn());
-
-impl ComponentFn {
-    pub const fn new(f: fn()) -> Self {
-        Self(f)
-    }
-}
-
-inventory::collect!(ComponentFn);
+use gpui::{AnyElement, App, Window};
 
 /// Private internals for macros.
 #[doc(hidden)]
 pub mod __private {
     pub use inventory;
-}
-
-pub fn register_component<T: Component>() {
-    let id = T::id();
-    let metadata = ComponentMetadata {
-        id: id.clone(),
-        description: SharedString::new_static(T::description()),
-        name: SharedString::new_static(T::name()),
-        preview: T::preview,
-        scope: T::scope(),
-        sort_name: SharedString::new_static(T::sort_name()),
-        status: T::status(),
-    };
-
-    let mut data = COMPONENT_DATA.write();
-    data.components.insert(id, metadata);
-}
-
-pub static COMPONENT_DATA: LazyLock<RwLock<ComponentRegistry>> =
-    LazyLock::new(|| RwLock::new(ComponentRegistry::default()));
-
-#[derive(Default, Clone)]
-pub struct ComponentRegistry {
-    components: HashMap<ComponentId, ComponentMetadata>,
-}
-
-impl ComponentRegistry {
-    pub fn previews(&self) -> impl Iterator<Item = &ComponentMetadata> {
-        self.components.values()
-    }
-
-    pub fn sorted_previews(&self) -> Vec<ComponentMetadata> {
-        let mut previews: Vec<_> = self.previews().cloned().collect();
-        previews.sort_by_key(|a| a.name());
-        previews
-    }
-
-    pub fn components(&self) -> Vec<&ComponentMetadata> {
-        self.components.values().collect()
-    }
-
-    pub fn sorted_components(&self) -> Vec<ComponentMetadata> {
-        let mut components: Vec<ComponentMetadata> =
-            self.components().into_iter().cloned().collect();
-        components.sort_by_key(|a| a.name());
-        components
-    }
-
-    pub fn component_map(&self) -> HashMap<ComponentId, ComponentMetadata> {
-        self.components.clone()
-    }
-
-    pub fn get(&self, id: &ComponentId) -> Option<&ComponentMetadata> {
-        self.components.get(id)
-    }
-
-    pub fn len(&self) -> usize {
-        self.components.len()
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ComponentId(pub &'static str);
-
-#[derive(Clone)]
-pub struct ComponentMetadata {
-    id: ComponentId,
-    description: SharedString,
-    name: SharedString,
-    preview: fn(&mut Window, &mut App) -> AnyElement,
-    scope: ComponentScope,
-    sort_name: SharedString,
-    status: ComponentStatus,
-}
-
-impl ComponentMetadata {
-    pub fn id(&self) -> ComponentId {
-        self.id.clone()
-    }
-
-    pub fn description(&self) -> SharedString {
-        self.description.clone()
-    }
-
-    pub fn name(&self) -> SharedString {
-        self.name.clone()
-    }
-
-    pub fn preview(&self) -> fn(&mut Window, &mut App) -> AnyElement {
-        self.preview
-    }
-
-    pub fn scope(&self) -> ComponentScope {
-        self.scope.clone()
-    }
-
-    pub fn sort_name(&self) -> SharedString {
-        self.sort_name.clone()
-    }
-
-    pub fn scopeless_name(&self) -> SharedString {
-        self.name
-            .clone()
-            .split("::")
-            .last()
-            .unwrap_or(&self.name)
-            .to_string()
-            .into()
-    }
-
-    pub fn status(&self) -> ComponentStatus {
-        self.status.clone()
-    }
 }
 
 /// Implement this trait to define a UI component. This will allow you to
@@ -256,71 +124,4 @@ pub trait Component {
     /// trying to preview, such as a button that opens a modal or shows a
     /// tooltip on hover, or a grid of icons showcasing all the icons available.
     fn preview(_window: &mut Window, _cx: &mut App) -> AnyElement;
-}
-
-/// The ready status of this component.
-///
-/// Use this to mark when components are:
-/// - `WorkInProgress`: Still being designed or are partially implemented.
-/// - `EngineeringReady`: Ready to be implemented.
-/// - `Deprecated`: No longer recommended for use.
-///
-/// Defaults to [`Live`](ComponentStatus::Live).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Display, EnumString)]
-pub enum ComponentStatus {
-    #[strum(serialize = "Work In Progress")]
-    WorkInProgress,
-    #[strum(serialize = "Ready To Build")]
-    EngineeringReady,
-    Live,
-    Deprecated,
-}
-
-impl ComponentStatus {
-    pub fn description(&self) -> &str {
-        match self {
-            ComponentStatus::WorkInProgress => {
-                "These components are still being designed or refined. \
-                They shouldn't be used in the app yet."
-            }
-            ComponentStatus::EngineeringReady => {
-                "These components are design complete or partially implemented, \
-                and are ready for an engineer to complete their implementation."
-            }
-            ComponentStatus::Live => "These components are ready for use in the app.",
-            ComponentStatus::Deprecated => {
-                "These components are no longer recommended for use in the app, \
-                and may be removed in a future release."
-            }
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Display, EnumString)]
-pub enum ComponentScope {
-    Agent,
-    Collaboration,
-    #[strum(serialize = "Data Display")]
-    DataDisplay,
-    Editor,
-    #[strum(serialize = "Images & Icons")]
-    Images,
-    #[strum(serialize = "Forms & Input")]
-    Input,
-    #[strum(serialize = "Layout & Structure")]
-    Layout,
-    #[strum(serialize = "Loading & Progress")]
-    Loading,
-    Navigation,
-    #[strum(serialize = "Unsorted")]
-    None,
-    Notification,
-    #[strum(serialize = "Overlays & Layering")]
-    Overlays,
-    Onboarding,
-    Status,
-    Typography,
-    Utilities,
-    #[strum(serialize = "Version Control")]
-    VersionControl,
 }
