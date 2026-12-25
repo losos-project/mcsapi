@@ -152,55 +152,12 @@
             }
             // lib.mapAttrs' (name: lib.nameValuePair "package-${name}") packages;
 
-          devShells.default = craneLib.devShell {
-            inherit (commonArgs) LD_LIBRARY_PATH;
-            # nixpkgs' rustc has no llvm-tools component, so a cargo-llvm-cov
-            # of one's own uses the LLVM rustc was built with instead.
-            LLVM_COV = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-cov";
-            LLVM_PROFDATA = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-profdata";
-            inputsFrom = [ deps.gpui ];
-            packages = with pkgs; [
-              rust-analyzer
-              bun # tools/check-lines
-              # No cargo-llvm-cov: with nixpkgs' rustc 1.99, a test binary
-              # built with -C instrument-coverage crashes (SIGSEGV) as it
-              # writes its profile, so the package fails its own tests and
-              # took this shell down with it. The Coverage job in CI measures
-              # with rustup's toolchain instead.
-              cargo-audit
-              bacon
-              # bindings/node
-              nodejs_22
-              # Shell and future DRM/udev backend libraries.
-              libinput
-              udev
-              libdrm
-              libgbm
-              seatd
-            ];
+          devShells.default = import ./nix/shell.nix {
+            inherit pkgs craneLib commonArgs;
+            deps = deps.gpui;
           };
 
-          formatter = pkgs.treefmt.withConfig {
-            runtimeInputs = [
-              pkgs.nixfmt
-              pkgs.rustfmt
-            ];
-            settings = {
-              tree-root-file = "flake.nix";
-              formatter.nixfmt = {
-                command = "nixfmt";
-                includes = [ "*.nix" ];
-              };
-              formatter.rustfmt = {
-                command = "rustfmt";
-                options = [
-                  "--edition"
-                  "2024"
-                ];
-                includes = [ "*.rs" ];
-              };
-            };
-          };
+          formatter = import ./nix/formatter.nix { inherit pkgs; };
         };
 
       all = forAllSystems perSystem;
