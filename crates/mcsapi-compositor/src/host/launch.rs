@@ -1,25 +1,20 @@
 //! Starting apps and runtime clients, and what happens when they exit.
 
-use std::{
-    io,
-    os::{
-        fd::AsRawFd,
-        unix::{net::UnixStream, process::CommandExt},
-    },
-    process::{Child, Command as Process},
-    sync::Arc,
-    time::Instant,
-};
+use std::{os::unix::net::UnixStream, process::Command as Process, sync::Arc, time::Instant};
 
 use tracing::warn;
 
-use super::{Host, client::ClientState};
+use super::{
+    Host,
+    client::ClientState,
+    runtime_process::{Environment, RuntimeProcess},
+};
 use mcsapi_shell::{AfterExit, RuntimeClient, Shell};
 
 /// A running [`RuntimeClient`].
 pub(super) struct RuntimeChild {
     pub(super) client: RuntimeClient,
-    pub(super) child: Child,
+    process: RuntimeProcess,
     started: Instant,
 }
 
@@ -61,16 +56,16 @@ impl<S: Shell + 'static> Host<S> {
         let mut restart = Vec::new();
         let mut end = false;
         self.panels.runtime.retain_mut(|r| {
-            let status = r.child.try_wait().ok().flatten();
-            if let Some(status) = status {
-                self.shell.runtime_exited(&r.client.argv, status.success());
+            let succeeded = r.process.succeeded();
+            if let Some(succeeded) = succeeded {
+                self.shell.runtime_exited(&r.client.argv, succeeded);
                 match r.client.after_exit(r.started, Instant::now()) {
                     AfterExit::Restart => restart.push(r.client.clone()),
                     AfterExit::EndSession => end = true,
                     AfterExit::Nothing => {}
                 }
             }
-            status.is_none()
+            succeeded.is_none()
         });
         if end {
             self.signal.stop();
@@ -82,10 +77,12 @@ impl<S: Shell + 'static> Host<S> {
 
     /// Ends every app and runtime client that the session started.
     pub(super) fn end_children(&mut self) {
-        let runtime = self.panels.runtime.iter_mut().map(|r| &mut r.child);
-        for child in self.children.iter_mut().chain(runtime) {
+        for child in &mut self.children {
             let _ = child.kill();
             let _ = child.wait();
+        }
+        for runtime in &mut self.panels.runtime {
+            runtime.process.end();
         }
     }
 
@@ -109,32 +106,15 @@ impl<S: Shell + 'static> Host<S> {
             warn!(%program, error = %e, "cannot start");
             return;
         }
-        let fd = theirs.as_raw_fd();
-        let mut process = Process::new(program);
-        process
-            .args(args)
-            // libwayland connects to WAYLAND_SOCKET before WAYLAND_DISPLAY,
-            // and closes the fd once connected.
-            .env("WAYLAND_SOCKET", fd.to_string())
-            .env("WAYLAND_DISPLAY", &self.socket_name)
-            .env("MCSAPI_ROLE", client.role.as_str())
-            .env("XDG_SESSION_TYPE", "wayland")
-            .env_remove("DISPLAY");
-        // SAFETY: fcntl is async-signal-safe and touches only the child's
-        // copy of `fd`, which stays open in the parent until spawn returns.
-        unsafe {
-            process.pre_exec(move || {
-                let flags = libc::fcntl(fd, libc::F_GETFD);
-                if flags < 0 || libc::fcntl(fd, libc::F_SETFD, flags & !libc::FD_CLOEXEC) < 0 {
-                    return Err(io::Error::last_os_error());
-                }
-                Ok(())
-            });
-        }
-        match process.spawn() {
-            Ok(child) => self.panels.runtime.push(RuntimeChild {
+        let environment = Environment::inherited()
+            .with("WAYLAND_DISPLAY", &self.socket_name)
+            .with("MCSAPI_ROLE", client.role.as_str())
+            .with("XDG_SESSION_TYPE", "wayland")
+            .without("DISPLAY");
+        match RuntimeProcess::start(program, args, environment, &theirs) {
+            Ok(process) => self.panels.runtime.push(RuntimeChild {
                 client,
-                child,
+                process,
                 started: Instant::now(),
             }),
             Err(e) => warn!(%program, error = %e, "cannot start"),

@@ -59,6 +59,7 @@ mod hints;
 mod inject;
 mod input;
 mod keyboard;
+mod keymap;
 mod keys;
 mod last_frame;
 mod launch;
@@ -79,6 +80,7 @@ mod repaint;
 mod responding;
 mod routing;
 mod run;
+mod runtime_process;
 mod scene;
 mod seat;
 mod security;
@@ -146,6 +148,8 @@ pub(crate) struct Host<S: Shell> {
     text_inputs: TextInputs,
     popups: PopupManager,
     seat: Seat<Self>,
+    /// What the seat's keyboard types with.
+    keymap: keymap::Keymap,
     space: Space<Window>,
     output: Output,
     backend: Backend,

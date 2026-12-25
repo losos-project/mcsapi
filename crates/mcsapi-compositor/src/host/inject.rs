@@ -131,28 +131,10 @@ impl<S: Shell> Host<S> {
     /// Shift.
     fn keycode_for(&mut self, sym: Keysym) -> Option<(Keycode, bool)> {
         let keyboard = self.seat.get_keyboard()?;
-        keyboard.with_xkb_state(self, |context| {
-            let xkb = context.xkb().lock().ok()?;
-            let layout = xkb.active_layout();
-            // SAFETY: the keymap is only borrowed while the lock is held.
-            let keymap = unsafe { xkb.keymap() };
-            let mut found = None;
-            keymap.key_for_each(|_, code| {
-                if found.is_some() {
-                    return;
-                }
-                for level in 0..2 {
-                    if keymap
-                        .key_get_syms_by_level(code, layout.0, level)
-                        .contains(&sym)
-                    {
-                        found = Some((code, level == 1));
-                        return;
-                    }
-                }
-            });
-            found
-        })
+        let layout = keyboard.with_xkb_state(self, |context| {
+            context.xkb().lock().ok().map(|xkb| xkb.active_layout())
+        })?;
+        self.keymap.key_for(sym, layout)
     }
 
     /// Offers a character the keymap lacks to the shell, which may have a

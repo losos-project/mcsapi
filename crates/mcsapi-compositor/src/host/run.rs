@@ -14,6 +14,7 @@ use super::{
     Host, Result,
     backend::{Backend, Opened},
     frame_timer,
+    keymap::Keymap,
     output::open_output,
     sources,
 };
@@ -40,6 +41,7 @@ pub(super) struct Setup<S: Shell + 'static> {
     pub(super) socket_name: OsString,
     pub(super) seat_state: SeatState<Host<S>>,
     pub(super) seat: Seat<Host<S>>,
+    pub(super) keymap: Keymap,
     pub(super) space: Space<Window>,
     pub(super) output: Output,
     pub(super) backend: Backend,
@@ -88,6 +90,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let mut seat_state = SeatState::new();
     let mut seat = seat_state.new_wl_seat(&dh, "seat0");
     seat.add_keyboard(XkbConfig::default(), 400, 30)?;
+    let keymap = Keymap::compile(&XkbConfig::default()).ok_or("cannot compile the keymap")?;
     seat.add_pointer();
 
     let mut space = Space::default();
@@ -113,6 +116,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         socket_name,
         seat_state,
         seat,
+        keymap,
         space,
         output,
         backend,

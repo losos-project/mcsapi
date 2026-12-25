@@ -6,7 +6,7 @@ use mcsapi_nearest::Nearest as _;
 use smithay::input::keyboard::XkbConfig;
 use tracing::warn;
 
-use super::Host;
+use super::{Host, keymap::Keymap};
 use mcsapi_a11y as a11y;
 use mcsapi_protocols::input_method::InputMethod;
 use mcsapi_shell::{
@@ -86,9 +86,13 @@ impl<S: Shell + 'static> Host<S> {
             options: (!options.is_empty()).then(|| options.to_owned()),
             ..XkbConfig::default()
         };
+        let keymap = Keymap::compile(&config);
         if let Err(e) = keyboard.set_xkb_config(self, config) {
             warn!(?layout, ?variant, error = ?e, "cannot set keymap");
             return;
+        }
+        if let Some(keymap) = keymap {
+            self.keymap = keymap;
         }
         InputMethod::send_keymap(self);
     }
