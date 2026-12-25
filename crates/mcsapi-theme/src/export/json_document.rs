@@ -37,10 +37,9 @@ fn json_string(text: &str) -> String {
 /// ```
 #[must_use]
 pub fn json(id: &str, theme: &Theme) -> String {
-    let p = &theme.palette;
-    let t = theme.tokens();
-    let f = &theme.fonts;
-    let i = &theme.icons;
+    let tokens = theme.tokens();
+    let fonts = &theme.fonts;
+    let icons = &theme.icons;
     let portal = portal(theme);
     let colors = |pairs: &[(&str, Color)]| {
         pairs
@@ -49,38 +48,38 @@ pub fn json(id: &str, theme: &Theme) -> String {
             .collect::<Vec<_>>()
             .join(",")
     };
-    let palette = colors(&[
-        ("background", p.background),
-        ("surface", p.surface),
-        ("foreground", p.foreground),
-        ("border", p.border),
-        ("accent", p.accent),
-        ("destructive", p.destructive),
+    let palette_colors = colors(&[
+        ("background", theme.palette.background),
+        ("surface", theme.palette.surface),
+        ("foreground", theme.palette.foreground),
+        ("border", theme.palette.border),
+        ("accent", theme.palette.accent),
+        ("destructive", theme.palette.destructive),
     ]);
-    let tokens = colors(&named(&t));
-    let (r, g, b) = portal.accent_color;
+    let token_colors = colors(&named(&tokens));
+    let (red, green, blue) = portal.accent_color;
     format!(
         "{{\"id\":{id},\"name\":{name},\"scheme\":\"{scheme}\",\
-         \"palette\":{{{palette}}},\
-         \"tokens\":{{{tokens},\"radius\":{radius}}},\
+         \"palette\":{{{palette_colors}}},\
+         \"tokens\":{{{token_colors},\"radius\":{radius}}},\
          \"fonts\":{{\"sans\":{sans},\"sans_weight\":{weight},\"monospace\":{mono},\
          \"size\":{size},\"small_size\":{small},\"monospace_size\":{mono_size}}},\
-         \"icons\":{{\"theme\":{icons},\"cursor\":{cursor},\"cursor_size\":{cursor_size}}},\
-         \"portal\":{{\"color_scheme\":{color_scheme},\"accent_color\":[{r},{g},{b}],\
+         \"icons\":{{\"theme\":{icon_theme},\"cursor\":{cursor},\"cursor_size\":{cursor_size}}},\
+         \"portal\":{{\"color_scheme\":{color_scheme},\"accent_color\":[{red},{green},{blue}],\
          \"contrast\":{contrast}}}}}\n",
         id = json_string(id),
         name = json_string(&theme.name),
         scheme = theme.scheme.as_str(),
-        radius = t.radius,
-        sans = json_string(&f.sans),
-        weight = f.sans_weight,
-        mono = json_string(&f.monospace),
-        size = f.size,
-        small = f.small_size,
-        mono_size = f.monospace_size,
-        icons = json_string(&i.theme),
-        cursor = json_string(&i.cursor),
-        cursor_size = i.cursor_size,
+        radius = tokens.radius,
+        sans = json_string(&fonts.sans),
+        weight = fonts.sans_weight,
+        mono = json_string(&fonts.monospace),
+        size = fonts.size,
+        small = fonts.small_size,
+        mono_size = fonts.monospace_size,
+        icon_theme = json_string(&icons.theme),
+        cursor = json_string(&icons.cursor),
+        cursor_size = icons.cursor_size,
         color_scheme = portal.color_scheme,
         contrast = portal.contrast,
     )

@@ -116,6 +116,9 @@ impl Library {
 
     /// Loads a theme by ID, following `inherits`. Files shadow built-in
     /// themes; warnings from every file in the chain are returned too.
+    ///
+    /// # Errors
+    /// When a theme in the chain is missing, unreadable, invalid or its own parent.
     pub fn load(&self, id: &str) -> Result<Parsed, LoadError> {
         self.load_at(id, 0)
     }

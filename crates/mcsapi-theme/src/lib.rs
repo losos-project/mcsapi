@@ -122,6 +122,9 @@ impl Theme {
 
     /// Parses a theme file. `resolve` supplies the theme named by `inherits`,
     /// usually [`Theme::builtin`] or a [`Library`] lookup.
+    ///
+    /// # Errors
+    /// At a line that is malformed, or a value that a known key cannot have.
     pub fn parse(
         text: &str,
         resolve: impl FnMut(&str) -> Option<Theme>,

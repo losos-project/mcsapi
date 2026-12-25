@@ -2,6 +2,8 @@
 
 use std::{fmt, str::FromStr};
 
+use mcsapi_nearest::Nearest;
+
 /// An sRGB color with straight (not premultiplied) alpha.
 ///
 /// Written as `#rrggbb`, or `#rrggbbaa` when not opaque. `#rgb` is accepted
@@ -66,8 +68,7 @@ impl Color {
     pub fn mix(self, other: Self, t: f32) -> Self {
         let channel = |a: u8, b: u8| {
             let value = (1.0 - t) * f32::from(a) + t * f32::from(b);
-            // The cast saturates out of range.
-            (value + 0.5) as u8
+            (value + 0.5).nearest()
         };
         Self::rgba(
             channel(self.r, other.r),
@@ -119,8 +120,8 @@ impl Color {
         } else {
             Self::WHITE
         };
-        (0..=20)
-            .map(|step| self.mix(target.with_alpha(self.a), step as f32 / 20.0))
+        (0_u8..=20)
+            .map(|step| self.mix(target.with_alpha(self.a), f32::from(step) / 20.0))
             .find(|color| color.contrast(background) >= ratio)
             .unwrap_or(target)
     }
