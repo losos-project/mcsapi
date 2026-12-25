@@ -2,7 +2,7 @@
 
 use super::{ContextMenu, ContextMenuItem};
 use crate::{ButtonCommon, ButtonStyle, ListItem, ListSeparator, ListSubHeader, prelude::*};
-use gpui::{DismissEvent, Role, prelude::*};
+use gpui::{Role, prelude::*};
 
 impl ContextMenu {
     pub(super) fn render_menu_item(
@@ -64,7 +64,7 @@ impl ContextMenu {
                 self.with_documentation_aside(
                     div().id(("context-menu-child", ix)),
                     ix,
-                    documentation_aside,
+                    documentation_aside.as_ref(),
                     cx,
                 )
                 .child(
@@ -80,17 +80,11 @@ impl ContextMenu {
                         .when(selectable, |item| {
                             item.on_click({
                                 let context = self.action_context.clone();
-                                let keep_open_on_confirm = self.keep_open_on_confirm;
                                 move |_, window, cx| {
                                     handler(context.as_ref(), window, cx);
                                     menu.update(cx, |menu, cx| {
                                         menu.clicked = true;
-
-                                        if keep_open_on_confirm {
-                                            menu.rebuild(window, cx);
-                                        } else {
-                                            cx.emit(DismissEvent);
-                                        }
+                                        menu.finish_confirm(window, cx);
                                     })
                                     .ok();
                                 }

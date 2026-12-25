@@ -30,14 +30,14 @@ impl Table {
     /// Enables row striping (alternating row colors)
     #[must_use]
     pub fn striped(mut self) -> Self {
-        self.striped = true;
+        self.row_look.striped = true;
         self
     }
 
     /// Hides the border lines between rows
     #[must_use]
     pub fn hide_row_borders(mut self) -> Self {
-        self.show_row_borders = false;
+        self.row_look.show_borders = false;
         self
     }
 
@@ -100,7 +100,7 @@ impl Table {
     /// Use this when you want to handle row hover styling manually via `map_row`.
     #[must_use]
     pub fn hide_row_hover(mut self) -> Self {
-        self.show_row_hover = false;
+        self.row_look.show_hover = false;
         self
     }
 }

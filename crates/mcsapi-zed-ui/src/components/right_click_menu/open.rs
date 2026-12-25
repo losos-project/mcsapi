@@ -1,16 +1,17 @@
 //! Opens the menu when its trigger is right-clicked.
 
+use crate::handlers::{MenuBuilder, SharedMenu};
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
-    Anchor, App, Bounds, DismissEvent, DispatchPhase, Entity, Focusable as _, HitboxId,
-    ManagedView, MouseButton, MouseDownEvent, Pixels, Point, Window,
+    Anchor, Bounds, DismissEvent, DispatchPhase, Focusable as _, HitboxId, ManagedView,
+    MouseButton, MouseDownEvent, Pixels, Point, Window,
 };
 
 pub(super) fn open_on_right_click<M: ManagedView>(
-    builder: Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static>,
+    builder: MenuBuilder<M>,
     attach: Option<Anchor>,
-    menu: Rc<RefCell<Option<Entity<M>>>>,
+    menu: SharedMenu<M>,
     position: Rc<RefCell<Point<Pixels>>>,
     child_bounds: Option<Bounds<Pixels>>,
     hitbox_id: HitboxId,

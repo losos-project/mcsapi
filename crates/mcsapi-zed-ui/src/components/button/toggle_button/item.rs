@@ -1,5 +1,6 @@
 //! The buttons that go in a toggle button group: a label, or an icon with a label.
 
+use crate::handlers::{ClickHandler, SharedTooltipBuilder};
 use crate::prelude::*;
 use gpui::{AnyView, ClickEvent};
 use std::rc::Rc;
@@ -7,9 +8,9 @@ use std::rc::Rc;
 pub struct ButtonConfiguration {
     pub(super) label: SharedString,
     pub(super) icon: Option<IconName>,
-    pub(super) on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
+    pub(super) on_click: ClickHandler,
     pub(super) selected: bool,
-    pub(super) tooltip: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    pub(super) tooltip: Option<SharedTooltipBuilder>,
 }
 
 mod private {
@@ -22,9 +23,9 @@ pub trait ButtonBuilder: 'static + private::ToggleButtonStyle {
 
 pub struct ToggleButtonSimple {
     label: SharedString,
-    on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
+    on_click: ClickHandler,
     selected: bool,
-    tooltip: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    tooltip: Option<SharedTooltipBuilder>,
 }
 
 impl ToggleButtonSimple {
@@ -70,9 +71,9 @@ impl ButtonBuilder for ToggleButtonSimple {
 pub struct ToggleButtonWithIcon {
     label: SharedString,
     icon: IconName,
-    on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
+    on_click: ClickHandler,
     selected: bool,
-    tooltip: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    tooltip: Option<SharedTooltipBuilder>,
 }
 
 impl ToggleButtonWithIcon {

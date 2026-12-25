@@ -1,5 +1,6 @@
 //! The mute or deafen mark on an [`super::Avatar`] in a call.
 
+use crate::handlers::TooltipBuilder;
 use crate::prelude::*;
 use gpui::{AnyView, IntoElement, Styled};
 
@@ -17,7 +18,7 @@ pub enum AudioStatus {
 #[derive(IntoElement)]
 pub struct AvatarAudioStatusIndicator {
     audio_status: AudioStatus,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    tooltip: Option<TooltipBuilder>,
 }
 
 impl AvatarAudioStatusIndicator {

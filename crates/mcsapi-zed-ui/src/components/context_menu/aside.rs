@@ -44,30 +44,27 @@ impl ContextMenu {
         &self,
         this: Stateful<Div>,
         ix: usize,
-        documentation_aside: &Option<DocumentationAside>,
+        documentation_aside: Option<&DocumentationAside>,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        let Some(documentation_aside) = documentation_aside.cloned() else {
+            return this;
+        };
         let aside_trigger_bounds = self.aside_trigger_bounds.clone();
 
-        this.when_some(documentation_aside.clone(), |this, documentation_aside| {
-            this.occlude()
-                .on_hover(cx.listener(move |menu, hovered, _, cx| {
-                    if *hovered {
-                        menu.documentation_aside = Some((ix, documentation_aside.clone()));
-                    } else if matches!(menu.documentation_aside, Some((id, _)) if id == ix) {
-                        menu.documentation_aside = None;
-                    }
-                    cx.notify();
-                }))
-        })
-        .when(documentation_aside.is_some(), |this| {
-            this.child(
+        this.occlude()
+            .on_hover(cx.listener(move |menu, hovered, _, cx| {
+                if *hovered {
+                    menu.documentation_aside = Some((ix, documentation_aside.clone()));
+                } else if matches!(menu.documentation_aside, Some((id, _)) if id == ix) {
+                    menu.documentation_aside = None;
+                }
+                cx.notify();
+            }))
+            .child(
                 canvas(
-                    {
-                        let aside_trigger_bounds = aside_trigger_bounds.clone();
-                        move |bounds, _window, _cx| {
-                            aside_trigger_bounds.borrow_mut().insert(ix, bounds);
-                        }
+                    move |bounds, _window, _cx| {
+                        aside_trigger_bounds.borrow_mut().insert(ix, bounds);
                     },
                     |_bounds, _state, _window, _cx| {},
                 )
@@ -76,6 +73,5 @@ impl ContextMenu {
                 .top_0()
                 .left_0(),
             )
-        })
     }
 }

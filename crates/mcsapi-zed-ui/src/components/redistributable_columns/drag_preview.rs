@@ -1,6 +1,7 @@
 //! The column widths to show while a divider is being dragged.
 
 use gpui::{AbsoluteLength, DefiniteLength, DragMoveEvent};
+use mcsapi_nearest::Nearest;
 
 use super::{
     DraggedColumn, RESIZE_DIVIDER_WIDTH, RedistributableColumnsState, TableResizeBehavior,
@@ -27,14 +28,14 @@ impl RedistributableColumnsState {
         let col_idx = drag_event.drag(cx).col_idx;
 
         let divider_width = Self::get_fraction(
-            &DefiniteLength::Absolute(AbsoluteLength::Pixels(px(RESIZE_DIVIDER_WIDTH))),
+            DefiniteLength::Absolute(AbsoluteLength::Pixels(px(RESIZE_DIVIDER_WIDTH))),
             bounds_width,
             rem_size,
         );
 
         let widths = self
             .committed_widths
-            .map_ref(|length| Self::get_fraction(length, bounds_width, rem_size));
+            .map_ref(|length| Self::get_fraction(*length, bounds_width, rem_size));
 
         let drag_fraction = (drag_position.x - bounds.left()) / bounds_width;
 
@@ -116,7 +117,8 @@ impl RedistributableColumnsState {
             total_length_ratio += length;
         }
         let cols = rendered_behavior.cols();
-        total_length_ratio += (cols - 1 - divider_position) as f32 * divider_width;
+        let dividers_to_the_right: f32 = (cols - 1 - divider_position).nearest();
+        total_length_ratio += dividers_to_the_right * divider_width;
 
         let drag_fraction = drag_fraction * total_length_ratio;
         let diff = drag_fraction - col_position - divider_width / 2.0;

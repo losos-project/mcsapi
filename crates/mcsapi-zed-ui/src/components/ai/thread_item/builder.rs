@@ -34,7 +34,7 @@ impl ThreadItem {
 
     #[must_use]
     pub fn icon_visible(mut self, visible: bool) -> Self {
-        self.icon_visible = visible;
+        self.layout.icon_visible = visible;
         self
     }
 
@@ -46,7 +46,7 @@ impl ThreadItem {
 
     #[must_use]
     pub fn notified(mut self, notified: bool) -> Self {
-        self.notified = notified;
+        self.thread.notified = notified;
         self
     }
 
@@ -82,13 +82,13 @@ impl ThreadItem {
 
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
+        self.row.selected = selected;
         self
     }
 
     #[must_use]
     pub fn focused(mut self, focused: bool) -> Self {
-        self.focused = focused;
+        self.row.focused = focused;
         self
     }
 
@@ -124,31 +124,31 @@ impl ThreadItem {
 
     #[must_use]
     pub fn is_remote(mut self, is_remote: bool) -> Self {
-        self.is_remote = is_remote;
+        self.thread.is_remote = is_remote;
         self
     }
 
     #[must_use]
     pub fn archived(mut self, archived: bool) -> Self {
-        self.archived = archived;
+        self.thread.archived = archived;
         self
     }
 
     #[must_use]
     pub fn hovered(mut self, hovered: bool) -> Self {
-        self.hovered = hovered;
+        self.row.hovered = hovered;
         self
     }
 
     #[must_use]
     pub fn rounded(mut self, rounded: bool) -> Self {
-        self.rounded = rounded;
+        self.layout.rounded = rounded;
         self
     }
 
     #[must_use]
     pub fn is_truncated(mut self, is_truncated: bool) -> Self {
-        self.is_truncated = is_truncated;
+        self.layout.is_truncated = is_truncated;
         self
     }
 

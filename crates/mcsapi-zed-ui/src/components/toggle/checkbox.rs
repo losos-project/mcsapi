@@ -3,10 +3,24 @@
 mod preview;
 mod render;
 
+use crate::handlers::TooltipBuilder;
 use gpui::{AnyView, ClickEvent, ElementId, Hsla, IntoElement, Window};
 
 use super::ToggleStyle;
 use crate::{Color, ElevationIndex, ToggleState, prelude::*};
+
+/// Runs with the new state, and the click that made it, when a checkbox is clicked.
+type CheckHandler = Box<dyn Fn(&ToggleState, &ClickEvent, &mut Window, &mut App)>;
+
+/// How a checkbox differs from an ordinary one.
+#[derive(Default)]
+struct CheckboxLook {
+    /// Shows a dot in place of the check mark.
+    placeholder: bool,
+    filled: bool,
+    /// Looks enabled, but does not react to the pointer.
+    visualization: bool,
+}
 
 /// # Checkbox
 ///
@@ -19,14 +33,12 @@ pub struct Checkbox {
     toggle_state: ToggleState,
     style: ToggleStyle,
     disabled: bool,
-    placeholder: bool,
-    filled: bool,
-    visualization: bool,
+    look: CheckboxLook,
     label: Option<SharedString>,
     label_size: LabelSize,
     label_color: Color,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView>>,
-    on_click: Option<Box<dyn Fn(&ToggleState, &ClickEvent, &mut Window, &mut App) + 'static>>,
+    tooltip: Option<TooltipBuilder>,
+    on_click: Option<CheckHandler>,
 }
 
 impl Checkbox {
@@ -37,9 +49,7 @@ impl Checkbox {
             toggle_state: checked,
             style: ToggleStyle::default(),
             disabled: false,
-            placeholder: false,
-            filled: false,
-            visualization: false,
+            look: CheckboxLook::default(),
             label: None,
             label_size: LabelSize::Default,
             label_color: Color::Muted,
@@ -58,7 +68,7 @@ impl Checkbox {
     /// Sets the disabled state of the [`Checkbox`].
     #[must_use]
     pub fn placeholder(mut self, placeholder: bool) -> Self {
-        self.placeholder = placeholder;
+        self.look.placeholder = placeholder;
         self
     }
 
@@ -86,7 +96,7 @@ impl Checkbox {
     /// Sets the `fill` setting of the checkbox, indicating whether it should be filled.
     #[must_use]
     pub fn fill(mut self) -> Self {
-        self.filled = true;
+        self.look.filled = true;
         self
     }
 
@@ -94,7 +104,7 @@ impl Checkbox {
     /// Primarily used for uninteractive markdown previews.
     #[must_use]
     pub fn visualization_only(mut self, visualization: bool) -> Self {
-        self.visualization = visualization;
+        self.look.visualization = visualization;
         self
     }
 
@@ -142,13 +152,14 @@ impl Checkbox {
 impl Checkbox {
     fn bg_color(&self, cx: &App) -> Hsla {
         let style = self.style.clone();
-        match (style, self.filled) {
+        match (style, self.look.filled) {
             (ToggleStyle::Ghost, false) => cx.theme().colors().ghost_element_background,
             (ToggleStyle::Ghost, true) => cx.theme().colors().element_background,
-            (ToggleStyle::ElevationBased(_), false) => gpui::transparent_black(),
             (ToggleStyle::ElevationBased(elevation), true) => elevation.darker_bg(cx),
-            (ToggleStyle::Custom(_), false) => gpui::transparent_black(),
             (ToggleStyle::Custom(color), true) => color.opacity(0.2),
+            (ToggleStyle::ElevationBased(_) | ToggleStyle::Custom(_), false) => {
+                gpui::transparent_black()
+            }
         }
     }
 
@@ -158,8 +169,7 @@ impl Checkbox {
         }
 
         match self.style.clone() {
-            ToggleStyle::Ghost => cx.theme().colors().border,
-            ToggleStyle::ElevationBased(_) => cx.theme().colors().border,
+            ToggleStyle::Ghost | ToggleStyle::ElevationBased(_) => cx.theme().colors().border,
             ToggleStyle::Custom(color) => color.opacity(0.3),
         }
     }

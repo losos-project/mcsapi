@@ -17,11 +17,12 @@ mod tests;
 
 pub use column_width::*;
 pub use interaction::*;
-pub use render_context::TableRenderContext;
+pub use render_context::{TableRenderContext, TableRowLook};
 pub use render_header::render_table_header;
 pub use render_row::render_table_row;
 pub use resizable_columns::*;
 
+use crate::handlers::ElementBuilder;
 use crate::{
     AnyElement, App, Div, ElementId, IntoElement, RegisterComponent, Window,
     table_row::{IntoTableRow as _, TableRow},
@@ -34,19 +35,20 @@ use std::{ops::Range, rc::Rc};
 /// Will be converted into `TableRow<T>` internally
 pub type UncheckedTableRow<T> = Vec<T>;
 
+/// Changes a row, which comes with its index, after the table drew it.
+type RowMapper = Rc<dyn Fn((usize, Stateful<Div>), &mut Window, &mut App) -> AnyElement>;
+
 /// A table component
 #[derive(RegisterComponent, IntoElement)]
 pub struct Table {
-    striped: bool,
-    show_row_borders: bool,
-    show_row_hover: bool,
+    row_look: TableRowLook,
     headers: Option<TableRow<AnyElement>>,
     rows: TableContents,
     interaction_state: Option<WeakEntity<TableInteractionState>>,
     column_width_config: ColumnWidthConfig,
-    map_row: Option<Rc<dyn Fn((usize, Stateful<Div>), &mut Window, &mut App) -> AnyElement>>,
+    map_row: Option<RowMapper>,
     use_ui_font: bool,
-    empty_table_callback: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>>,
+    empty_table_callback: Option<ElementBuilder>,
     /// The number of columns in the table. Used to assert column numbers in `TableRow` collections
     cols: usize,
     disable_base_cell_style: bool,
@@ -62,9 +64,7 @@ impl Table {
     pub fn new(cols: usize) -> Self {
         Self {
             cols,
-            striped: false,
-            show_row_borders: true,
-            show_row_hover: true,
+            row_look: TableRowLook::default(),
             headers: None,
             rows: TableContents::Vec(Vec::new()),
             interaction_state: None,

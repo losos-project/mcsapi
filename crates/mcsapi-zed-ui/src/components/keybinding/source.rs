@@ -90,7 +90,7 @@ impl KeyBinding {
             .iter()
             .map(|keystroke| {
                 keystroke_text(
-                    keystroke.modifiers(),
+                    *keystroke.modifiers(),
                     keystroke.key(),
                     self.platform_style,
                     self.vim_mode,

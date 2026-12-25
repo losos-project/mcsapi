@@ -2,26 +2,25 @@
 
 use super::ResizableColumnsState;
 use crate::{
-    AnyElement, App, InteractiveElement, IntoElement, ParentElement, Pixels, RESIZE_DIVIDER_WIDTH,
-    StatefulInteractiveElement, Styled, TableResizeBehavior, Window, div, px,
-    render_column_resize_divider, table_row::TableRow,
+    AnyElement, App, ColumnDivider, InteractiveElement, IntoElement, ParentElement,
+    RESIZE_DIVIDER_WIDTH, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use gpui::{AbsoluteLength, Entity, ScrollHandle};
+use gpui::{Entity, ScrollHandle};
 use std::{ops::Range, rc::Rc};
 
 /// Builds resize dividers for the given column range, positioned absolutely from `left: 0`.
 /// When `interactive` is false, dividers render as plain visual lines with no drag/click handlers.
 fn build_resize_dividers(
     columns_state: &Entity<ResizableColumnsState>,
-    widths: &TableRow<AbsoluteLength>,
-    resize_behavior: &TableRow<TableResizeBehavior>,
     range: Range<usize>,
     interactive: bool,
-    rem_size: Pixels,
     window: &mut Window,
     cx: &mut App,
 ) -> Vec<AnyElement> {
-    let entity_id = columns_state.entity_id();
+    let state = columns_state.read(cx);
+    let widths = state.widths.clone();
+    let resize_behavior = state.resize_behavior().clone();
+    let rem_size = window.rem_size();
     let last = range.end.saturating_sub(1);
     let mut dividers = Vec::with_capacity(range.end - range.start);
     let mut accumulated = px(0.);
@@ -37,27 +36,24 @@ fn build_resize_dividers(
         } else {
             accumulated
         };
-        let divider = div().id(col_idx).absolute().top_0().left(divider_left);
-        let on_reset: Rc<dyn Fn(&mut Window, &mut App)> = {
+        let on_reset = {
             let columns_state = columns_state.clone();
-            Rc::new(move |_window, cx| {
+            Rc::new(move |_window: &mut Window, cx: &mut App| {
                 columns_state.update(cx, |state, cx| {
                     state.reset_column_to_initial_width(col_idx);
                     cx.notify();
                 });
             })
         };
-        let is_resizable = interactive && resize_behavior[col_idx].is_resizable();
-        dividers.push(render_column_resize_divider(
-            divider,
+        let divider = ColumnDivider {
+            line: div().id(col_idx).absolute().top_0().left(divider_left),
             col_idx,
-            is_resizable,
-            entity_id,
+            is_resizable: interactive && resize_behavior[col_idx].is_resizable(),
+            state_id: columns_state.entity_id(),
             on_reset,
-            None,
-            window,
-            cx,
-        ));
+            on_drag_end: None,
+        };
+        dividers.push(divider.render(window, cx));
     }
     dividers
 }
@@ -70,24 +66,12 @@ pub(super) fn render_resize_handles_resizable(
     cx: &mut App,
 ) -> AnyElement {
     let state = columns_state.read(cx);
-    let widths = state.widths.clone();
-    let resize_behavior = state.resize_behavior().clone();
-
     let rem_size = window.rem_size();
-    let n_cols = widths.cols();
+    let n_cols = state.cols();
     let pinned_cols = pinned_cols.min(n_cols);
 
     if pinned_cols == 0 {
-        let dividers = build_resize_dividers(
-            columns_state,
-            &widths,
-            &resize_behavior,
-            0..n_cols,
-            true,
-            rem_size,
-            window,
-            cx,
-        );
+        let dividers = build_resize_dividers(columns_state, 0..n_cols, true, window, cx);
         return div()
             .id("resize-handles")
             .absolute()
@@ -102,16 +86,7 @@ pub(super) fn render_resize_handles_resizable(
 
     // Non-interactive: pinned columns don't visually shift with scroll, so resizing them would
     // need separate drag-math from the scrollable columns. Header double-click reset still works.
-    let pinned_dividers = build_resize_dividers(
-        columns_state,
-        &widths,
-        &resize_behavior,
-        0..pinned_cols,
-        false,
-        rem_size,
-        window,
-        cx,
-    );
+    let pinned_dividers = build_resize_dividers(columns_state, 0..pinned_cols, false, window, cx);
     let pinned_overlay = div()
         .id("resize-handles-pinned")
         .absolute()
@@ -121,16 +96,8 @@ pub(super) fn render_resize_handles_resizable(
         .w(pinned_width)
         .children(pinned_dividers);
 
-    let scrollable_dividers = build_resize_dividers(
-        columns_state,
-        &widths,
-        &resize_behavior,
-        pinned_cols..n_cols,
-        true,
-        rem_size,
-        window,
-        cx,
-    );
+    let scrollable_dividers =
+        build_resize_dividers(columns_state, pinned_cols..n_cols, true, window, cx);
 
     // Sized inner div gives the overflow container something to scroll against.
     let inner = div()

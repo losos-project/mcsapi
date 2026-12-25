@@ -111,8 +111,7 @@ impl ParentElement for Tab {
 }
 
 impl RenderOnce for Tab {
-    #[allow(refining_impl_trait)]
-    fn render(self, _: &mut Window, cx: &mut App) -> Stateful<Div> {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let (text_color, tab_bg, _tab_hover_bg, _tab_active_bg) = if self.selected {
             (
                 cx.theme().colors().text,

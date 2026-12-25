@@ -118,7 +118,7 @@ fn paint_track(
             },
         }
     } else {
-        Default::default()
+        Edges::default()
     };
 
     let border_color = if has_border {

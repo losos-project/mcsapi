@@ -163,8 +163,8 @@ impl LabelCommon for Label {
     }
 
     fn single_line(mut self) -> Self {
-        if let Cow::Owned(replaced) = replace_control_characters(&self.label) {
-            self.label = SharedString::from(replaced);
+        if let Cow::Owned(replaced) = replace_control_characters(&self.text) {
+            self.text = SharedString::from(replaced);
         }
         self.base = self.base.single_line();
         self

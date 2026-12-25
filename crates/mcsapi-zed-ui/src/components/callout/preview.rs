@@ -2,6 +2,7 @@
 
 use super::Callout;
 use crate::prelude::*;
+use component::ComponentExample;
 use gpui::AnyElement;
 
 impl Component for Callout {
@@ -17,21 +18,34 @@ impl Component for Callout {
     }
 
     fn preview(_window: &mut Window, _cx: &mut App) -> AnyElement {
-        let single_action = || Button::new("got-it", "Got it").label_size(LabelSize::Small);
-        let multiple_actions = || {
-            h_flex()
-                .gap_0p5()
-                .child(Button::new("update", "Backup & Update").label_size(LabelSize::Small))
-                .child(Button::new("dismiss", "Dismiss").label_size(LabelSize::Small))
-        };
+        v_flex()
+            .gap_4()
+            .child(example_group(Self::basic_examples()).vertical())
+            .child(example_group_with_title("Severity", Self::severity_examples()).vertical())
+            .into_any_element()
+    }
+}
 
-        let basic_examples = vec![
+impl Callout {
+    fn single_action() -> Button {
+        Button::new("got-it", "Got it").label_size(LabelSize::Small)
+    }
+
+    fn multiple_actions() -> Div {
+        h_flex()
+            .gap_0p5()
+            .child(Button::new("update", "Backup & Update").label_size(LabelSize::Small))
+            .child(Button::new("dismiss", "Dismiss").label_size(LabelSize::Small))
+    }
+
+    fn basic_examples() -> Vec<ComponentExample> {
+        vec![
             single_example(
                 "Simple with Title Only",
                 Callout::new()
                     .icon(IconName::Info)
                     .title("System maintenance scheduled for tonight")
-                    .actions_slot(single_action())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             )
             .width(px(580.)),
@@ -43,7 +57,7 @@ impl Component for Callout {
                     .description(
                         "We'll backup your current settings and update them to the new format.",
                     )
-                    .actions_slot(single_action())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             )
             .width(px(580.)),
@@ -53,7 +67,7 @@ impl Component for Callout {
                     .icon(IconName::Close)
                     .title("Thread reached the token limit")
                     .description("Start a new thread from a summary to continue the conversation.")
-                    .actions_slot(multiple_actions())
+                    .actions_slot(Self::multiple_actions())
                     .into_any_element(),
             )
             .width(px(580.)),
@@ -63,7 +77,7 @@ impl Component for Callout {
                     .icon(IconName::Sparkle)
                     .title("Upgrade to Pro")
                     .description("• Unlimited threads\n• Priority support\n• Advanced analytics")
-                    .actions_slot(multiple_actions())
+                    .actions_slot(Self::multiple_actions())
                     .into_any_element(),
             )
             .width(px(580.)),
@@ -73,42 +87,47 @@ impl Component for Callout {
                     .severity(Severity::Error)
                     .icon(IconName::XCircle)
                     .title("Very Long API Error Description")
-                    .description_slot(
-                        v_flex().gap_1().children(
-                            [
-                                "You exceeded your current quota.",
-                                "For more information, visit the docs.",
-                                "Error details:",
-                                "• Quota exceeded for metric",
-                                "• Limit: 0",
-                                "• Model: gemini-3.1-pro",
-                                "Please retry in 26.33s.",
-                                "Additional details:",
-                                "- Request ID: abc123def456",
-                                "- Timestamp: 2024-01-15T10:30:00Z",
-                                "- Region: us-central1",
-                                "- Service: generativelanguage.googleapis.com",
-                                "- Error Code: RESOURCE_EXHAUSTED",
-                                "- Retry After: 26s",
-                                "This error occurs when you have exceeded your API quota.",
-                            ]
-                            .into_iter()
-                            .map(|t| Label::new(t).size(LabelSize::Small).color(Color::Muted)),
-                        ),
-                    )
-                    .actions_slot(single_action())
+                    .description_slot(Self::long_error())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             )
             .width(px(580.)),
-        ];
+        ]
+    }
 
-        let severity_examples = vec![
+    /// An error of more lines than a callout shows without scrolling.
+    fn long_error() -> Div {
+        v_flex().gap_1().children(
+            [
+                "You exceeded your current quota.",
+                "For more information, visit the docs.",
+                "Error details:",
+                "• Quota exceeded for metric",
+                "• Limit: 0",
+                "• Model: gemini-3.1-pro",
+                "Please retry in 26.33s.",
+                "Additional details:",
+                "- Request ID: abc123def456",
+                "- Timestamp: 2024-01-15T10:30:00Z",
+                "- Region: us-central1",
+                "- Service: generativelanguage.googleapis.com",
+                "- Error Code: RESOURCE_EXHAUSTED",
+                "- Retry After: 26s",
+                "This error occurs when you have exceeded your API quota.",
+            ]
+            .into_iter()
+            .map(|t| Label::new(t).size(LabelSize::Small).color(Color::Muted)),
+        )
+    }
+
+    fn severity_examples() -> Vec<ComponentExample> {
+        vec![
             single_example(
                 "Info",
                 Callout::new()
                     .icon(IconName::Info)
                     .title("System maintenance scheduled for tonight")
-                    .actions_slot(single_action())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             ),
             single_example(
@@ -117,7 +136,7 @@ impl Component for Callout {
                     .severity(Severity::Warning)
                     .icon(IconName::Triangle)
                     .title("System maintenance scheduled for tonight")
-                    .actions_slot(single_action())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             ),
             single_example(
@@ -126,7 +145,7 @@ impl Component for Callout {
                     .severity(Severity::Error)
                     .icon(IconName::XCircle)
                     .title("System maintenance scheduled for tonight")
-                    .actions_slot(single_action())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             ),
             single_example(
@@ -135,15 +154,9 @@ impl Component for Callout {
                     .severity(Severity::Success)
                     .icon(IconName::Check)
                     .title("System maintenance scheduled for tonight")
-                    .actions_slot(single_action())
+                    .actions_slot(Self::single_action())
                     .into_any_element(),
             ),
-        ];
-
-        v_flex()
-            .gap_4()
-            .child(example_group(basic_examples).vertical())
-            .child(example_group_with_title("Severity", severity_examples).vertical())
-            .into_any_element()
+        ]
     }
 }

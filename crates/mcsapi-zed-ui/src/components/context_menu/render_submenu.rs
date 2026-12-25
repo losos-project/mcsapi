@@ -19,30 +19,26 @@ impl ContextMenu {
         is_active_descendant: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let toggle_state = Some(ix) == self.selected_index
-            || matches!(
-                &self.submenu_state,
-                SubmenuState::Open(open_submenu) if open_submenu.item_index == ix
-            );
+        let toggle_state = Some(ix) == self.selected_index || self.submenu_is_open_for(ix);
 
         div()
             .id(("context-menu-submenu-trigger", ix))
             .capture_any_mouse_down(cx.listener(move |this, event: &MouseDownEvent, _, _| {
                 // This prevents on_hover(false) from closing the submenu during a click.
                 if event.button == MouseButton::Left {
-                    this.submenu_trigger_mouse_down = true;
+                    this.submenu_trigger.mouse_down = true;
                 }
             }))
             .capture_any_mouse_up(cx.listener(move |this, event: &MouseUpEvent, _, _| {
                 if event.button == MouseButton::Left {
-                    this.submenu_trigger_mouse_down = false;
+                    this.submenu_trigger.mouse_down = false;
                 }
             }))
             .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
                 if matches!(&this.submenu_state, SubmenuState::Open(_))
                     || this.selected_index == Some(ix)
                 {
-                    this.submenu_safety_threshold_x = Some(event.position.x - px(100.0));
+                    this.submenu_trigger.safety_threshold_x = Some(event.position.x - px(100.0));
                 }
 
                 cx.notify();
@@ -58,7 +54,7 @@ impl ContextMenu {
                     .child(
                         canvas(
                             {
-                                let trigger_bounds_cell = self.submenu_trigger_bounds.clone();
+                                let trigger_bounds_cell = self.submenu_trigger.bounds.clone();
                                 move |bounds, _window, _cx| {
                                     if toggle_state {
                                         trigger_bounds_cell.set(Some(bounds));
@@ -73,71 +69,14 @@ impl ContextMenu {
                         .left_0(),
                     )
                     .on_hover(cx.listener(move |this, hovered, window, cx| {
-                        let mouse_pos = window.mouse_position();
-
                         if *hovered {
-                            this.clear_selected();
-                            this.suppress_focus_selection = true;
-                            window.focus(&this.focus_handle.clone(), cx);
-                            this.hover_target = HoverTarget::MainMenu;
-                            this.submenu_safety_threshold_x = Some(mouse_pos.x - px(50.0));
-
-                            if let Some(ContextMenuItem::Submenu { builder, .. }) =
-                                this.items.get(ix)
-                            {
-                                this.open_submenu(
-                                    ix,
-                                    builder.clone(),
-                                    SubmenuOpenTrigger::Pointer,
-                                    window,
-                                    cx,
-                                );
-                            }
-
-                            cx.notify();
+                            this.enter_submenu_trigger(ix, window, cx);
                         } else {
-                            if this.submenu_trigger_mouse_down {
-                                return;
-                            }
-
-                            let is_open_for_this_item = matches!(
-                                &this.submenu_state,
-                                SubmenuState::Open(open_submenu) if open_submenu.item_index == ix
-                            );
-
-                            let mouse_in_submenu_zone = this
-                                .padded_submenu_bounds()
-                                .is_some_and(|bounds| bounds.contains(&window.mouse_position()));
-
-                            if is_open_for_this_item
-                                && this.hover_target != HoverTarget::Submenu
-                                && !mouse_in_submenu_zone
-                            {
-                                this.close_submenu(false, cx);
-                                this.clear_selected();
-                                this.suppress_focus_selection = true;
-                                window.focus(&this.focus_handle.clone(), cx);
-                                cx.notify();
-                            }
+                            this.leave_submenu_trigger(ix, window, cx);
                         }
                     }))
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        if matches!(
-                            &this.submenu_state,
-                            SubmenuState::Open(open_submenu) if open_submenu.item_index == ix
-                        ) {
-                            return;
-                        }
-
-                        if let Some(ContextMenuItem::Submenu { builder, .. }) = this.items.get(ix) {
-                            this.open_submenu(
-                                ix,
-                                builder.clone(),
-                                SubmenuOpenTrigger::Pointer,
-                                window,
-                                cx,
-                            );
-                        }
+                        this.open_submenu_with_pointer(ix, window, cx);
                     }))
                     .child(
                         h_flex()
@@ -163,5 +102,56 @@ impl ContextMenu {
                             ),
                     ),
             )
+    }
+
+    fn submenu_is_open_for(&self, ix: usize) -> bool {
+        matches!(
+            &self.submenu_state,
+            SubmenuState::Open(open_submenu) if open_submenu.item_index == ix
+        )
+    }
+
+    fn open_submenu_with_pointer(
+        &mut self,
+        ix: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ContextMenuItem::Submenu { builder, .. }) = self.items.get(ix) {
+            let builder = builder.clone();
+            self.open_submenu(ix, &builder, SubmenuOpenTrigger::Pointer, window, cx);
+        }
+    }
+
+    fn enter_submenu_trigger(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_selected();
+        self.suppress_focus_selection = true;
+        window.focus(&self.focus_handle.clone(), cx);
+        self.hover_target = HoverTarget::MainMenu;
+        self.submenu_trigger.safety_threshold_x = Some(window.mouse_position().x - px(50.0));
+        self.open_submenu_with_pointer(ix, window, cx);
+        cx.notify();
+    }
+
+    /// Closes the submenu, unless the pointer left the row to go there.
+    fn leave_submenu_trigger(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.submenu_trigger.mouse_down {
+            return;
+        }
+
+        let mouse_in_submenu_zone = self
+            .padded_submenu_bounds()
+            .is_some_and(|bounds| bounds.contains(&window.mouse_position()));
+
+        if self.submenu_is_open_for(ix)
+            && self.hover_target != HoverTarget::Submenu
+            && !mouse_in_submenu_zone
+        {
+            self.close_submenu(false, cx);
+            self.clear_selected();
+            self.suppress_focus_selection = true;
+            window.focus(&self.focus_handle.clone(), cx);
+            cx.notify();
+        }
     }
 }

@@ -1,8 +1,9 @@
 //! Opens and closes a popover menu, from its trigger or from a handle kept elsewhere.
 
+use crate::handlers::{MenuBuilder, SharedMenu, SharedWindowHandler};
 use std::{cell::RefCell, rc::Rc};
 
-use gpui::{App, DismissEvent, Entity, Focusable as _, ManagedView, Window};
+use gpui::{App, DismissEvent, Focusable as _, ManagedView, Window};
 
 use super::state::PopoverMenuHandleState;
 
@@ -73,7 +74,7 @@ impl<M: ManagedView> PopoverMenuHandle<M> {
         &self,
         window: &mut Window,
         cx: &mut App,
-        new_menu_builder: Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>>>,
+        new_menu_builder: MenuBuilder<M>,
     ) {
         let show_menu = if let Some(state) = self.0.borrow_mut().as_mut() {
             state.menu_builder = new_menu_builder;
@@ -89,9 +90,9 @@ impl<M: ManagedView> PopoverMenuHandle<M> {
 }
 
 pub(super) fn show_menu<M: ManagedView>(
-    builder: &Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>>>,
-    menu: &Rc<RefCell<Option<Entity<M>>>>,
-    on_open: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    builder: &MenuBuilder<M>,
+    menu: &SharedMenu<M>,
+    on_open: Option<SharedWindowHandler>,
     window: &mut Window,
     cx: &mut App,
 ) {

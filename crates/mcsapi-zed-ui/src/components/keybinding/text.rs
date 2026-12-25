@@ -19,7 +19,7 @@ pub fn text_for_keystrokes(keystrokes: &[Keystroke], cx: &App) -> String {
         .iter()
         .map(|keystroke| {
             keystroke_text(
-                &keystroke.modifiers,
+                keystroke.modifiers,
                 &keystroke.key,
                 platform_style,
                 vim_enabled,
@@ -35,7 +35,7 @@ pub fn text_for_keybinding_keystrokes(keystrokes: &[KeybindingKeystroke], cx: &A
         .iter()
         .map(|keystroke| {
             keystroke_text(
-                keystroke.modifiers(),
+                *keystroke.modifiers(),
                 keystroke.key(),
                 platform_style,
                 vim_enabled,
@@ -46,12 +46,12 @@ pub fn text_for_keybinding_keystrokes(keystrokes: &[KeybindingKeystroke], cx: &A
 
 pub fn text_for_keystroke(modifiers: &Modifiers, key: &str, cx: &App) -> String {
     let platform_style = PlatformStyle::platform();
-    keystroke_text(modifiers, key, platform_style, KeyBinding::is_vim_mode(cx))
+    keystroke_text(*modifiers, key, platform_style, KeyBinding::is_vim_mode(cx))
 }
 
 /// Returns a textual representation of the given [`Keystroke`].
 pub(super) fn keystroke_text(
-    modifiers: &Modifiers,
+    modifiers: Modifiers,
     key: &str,
     platform_style: PlatformStyle,
     vim_mode: bool,

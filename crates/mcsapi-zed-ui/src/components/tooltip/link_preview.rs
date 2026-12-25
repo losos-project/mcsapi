@@ -10,7 +10,8 @@ pub struct LinkPreview {
 }
 
 impl LinkPreview {
-    pub fn new(url: &str, cx: &mut App) -> AnyView {
+    /// Makes the tooltip for `url`, which is broken into lines and cut when it is long.
+    pub fn view(url: &str, cx: &mut App) -> AnyView {
         let mut wrapped_url = String::new();
         for (i, ch) in url.chars().enumerate() {
             if i == 500 {

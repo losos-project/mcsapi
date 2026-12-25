@@ -18,7 +18,7 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled};
 ///             .end_icon(Icon::new(IconName::ArrowUpRight).size(IconSize::Small)),
 ///     );
 /// ```
-#[derive(IntoElement, RegisterComponent)]
+#[derive(Default, IntoElement, RegisterComponent)]
 pub struct Banner {
     severity: Severity,
     children: Vec<AnyElement>,
@@ -30,12 +30,7 @@ impl Banner {
     /// Creates a new `Banner` component with default styling.
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            severity: Severity::Info,
-            children: Vec::new(),
-            action_slot: None,
-            wrap_content: false,
-        }
+        Self::default()
     }
 
     /// Sets the severity of the banner.

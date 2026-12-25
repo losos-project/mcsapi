@@ -2,7 +2,7 @@
 
 use gpui::{FontWeight, StyleRefinement};
 
-use super::{LabelCommon, LabelLike, LabelSize, LineHeightStyle};
+use super::{LabelCommon, LabelLike, LabelSize, LineHeightStyle, Truncation};
 use crate::prelude::*;
 
 // Style methods.
@@ -17,16 +17,19 @@ impl LabelLike {
 
     /// Truncates overflowing text with an ellipsis (`…`) at the start if needed.
     #[must_use]
-    pub fn truncate_start(mut self) -> Self {
-        self.truncate_start = true;
-        self
+    pub fn truncate_start(self) -> Self {
+        self.truncated(Truncation::Start)
     }
 
     /// Truncates overflowing text with an ellipsis (`…`) in the middle if needed.
     /// Preserves the start and end of the text. Useful for filenames.
     #[must_use]
-    pub fn truncate_middle(mut self) -> Self {
-        self.truncate_middle = true;
+    pub fn truncate_middle(self) -> Self {
+        self.truncated(Truncation::Middle)
+    }
+
+    fn truncated(mut self, truncation: Truncation) -> Self {
+        self.truncation = self.truncation.max(Some(truncation));
         self
     }
 
@@ -63,17 +66,17 @@ impl LabelCommon for LabelLike {
     }
 
     fn strikethrough(mut self) -> Self {
-        self.strikethrough = true;
+        self.glyphs.strikethrough = true;
         self
     }
 
     fn italic(mut self) -> Self {
-        self.italic = true;
+        self.glyphs.italic = true;
         self
     }
 
     fn underline(mut self) -> Self {
-        self.underline = true;
+        self.glyphs.underline = true;
         self
     }
 
@@ -83,9 +86,8 @@ impl LabelCommon for LabelLike {
     }
 
     /// Truncates overflowing text with an ellipsis (`…`) at the end if needed.
-    fn truncate(mut self) -> Self {
-        self.truncate = true;
-        self
+    fn truncate(self) -> Self {
+        self.truncated(Truncation::End)
     }
 
     fn single_line(mut self) -> Self {

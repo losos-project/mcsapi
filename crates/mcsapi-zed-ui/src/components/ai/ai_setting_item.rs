@@ -4,8 +4,7 @@ mod status;
 pub use status::*;
 
 use crate::{IconDecoration, IconDecorationKind, Tooltip, prelude::*};
-use gpui::{Animation, AnimationExt, SharedString, pulsating_between};
-use std::time::Duration;
+use gpui::SharedString;
 
 /// A reusable setting item row for AI-related configuration lists.
 #[derive(IntoElement, RegisterComponent)]
@@ -62,6 +61,27 @@ impl AiSettingItem {
         self.details = Some(element.into_any_element());
         self
     }
+
+    /// The first letter of `label` in a frame, for an item without an icon.
+    fn letter_avatar(label: &str, cx: &App) -> AnyElement {
+        let letter = label.chars().next().unwrap_or('?').to_ascii_uppercase();
+
+        h_flex()
+            .size_5()
+            .flex_none()
+            .justify_center()
+            .rounded_sm()
+            .border_1()
+            .border_color(cx.theme().colors().border_variant)
+            .bg(cx.theme().colors().element_active.opacity(0.2))
+            .child(
+                Label::new(SharedString::from(letter.to_string()))
+                    .size(LabelSize::Small)
+                    .color(Color::Muted)
+                    .buffer_font(cx),
+            )
+            .into_any_element()
+    }
 }
 
 impl RenderOnce for AiSettingItem {
@@ -79,50 +99,15 @@ impl RenderOnce for AiSettingItem {
 
         let source_id = format!("source-{id}");
         let icon_id = format!("icon-{id}");
-        let status_tooltip = status.tooltip_text();
         let source_tooltip = source.tooltip_text(&label);
 
-        let icon_element = icon.unwrap_or_else(|| {
-            let letter = label.chars().next().unwrap_or('?').to_ascii_uppercase();
-
-            h_flex()
-                .size_5()
-                .flex_none()
-                .justify_center()
-                .rounded_sm()
-                .border_1()
-                .border_color(cx.theme().colors().border_variant)
-                .bg(cx.theme().colors().element_active.opacity(0.2))
-                .child(
-                    Label::new(SharedString::from(letter.to_string()))
-                        .size(LabelSize::Small)
-                        .color(Color::Muted)
-                        .buffer_font(cx),
-                )
-                .into_any_element()
-        });
-
-        let icon_child = if status.is_animated() {
-            div()
-                .child(icon_element)
-                .with_animation(
-                    format!("icon-pulse-{id}"),
-                    Animation::new(Duration::from_secs(2))
-                        .repeat()
-                        .with_easing(pulsating_between(0.4, 0.8)),
-                    gpui::Styled::opacity,
-                )
-                .into_any_element()
-        } else {
-            icon_element.into_any_element()
-        };
-
+        let icon = icon.unwrap_or_else(|| Self::letter_avatar(&label, cx));
         let icon_container = div()
             .id(icon_id)
             .relative()
             .flex_none()
-            .tooltip(Tooltip::text(status_tooltip))
-            .child(icon_child)
+            .tooltip(Tooltip::text(status.tooltip_text()))
+            .child(status.animate_icon(icon, format!("icon-pulse-{id}")))
             .when_some(status.indicator_color(), |this, color| {
                 this.child(
                     IconDecoration::new(

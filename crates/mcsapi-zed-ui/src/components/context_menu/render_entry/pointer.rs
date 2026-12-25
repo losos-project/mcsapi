@@ -41,7 +41,13 @@ impl ContextMenu {
                 }
 
                 if let Some(ContextMenuItem::Submenu { builder, .. }) = this.items.get(ix) {
-                    this.open_submenu(ix, builder.clone(), SubmenuOpenTrigger::Pointer, window, cx);
+                    this.open_submenu(
+                        ix,
+                        &builder.clone(),
+                        SubmenuOpenTrigger::Pointer,
+                        window,
+                        cx,
+                    );
                 }
             }))
             .on_hover(cx.listener(move |this, hovered, window, cx| {
@@ -65,7 +71,8 @@ impl ContextMenu {
                                 // Only close if mouse is to the left of the safety threshold
                                 // (prevents accidental close when moving diagonally toward submenu)
                                 let should_close = parent
-                                    .submenu_safety_threshold_x
+                                    .submenu_trigger
+                                    .safety_threshold_x
                                     .is_none_or(|threshold_x| mouse_pos.x < threshold_x);
 
                                 if should_close {

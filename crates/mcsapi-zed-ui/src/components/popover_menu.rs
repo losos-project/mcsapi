@@ -3,7 +3,8 @@ mod handle;
 mod state;
 mod trigger;
 
-use std::{cell::RefCell, rc::Rc};
+use crate::handlers::{MenuBuilder, SharedMenu, SharedWindowHandler};
+use std::rc::Rc;
 
 use gpui::{
     Anchor, AnyElement, AnyView, App, ElementId, Entity, IntoElement, ManagedView, Pixels, Point,
@@ -17,23 +18,18 @@ use handle::show_menu;
 pub use state::{PopoverMenuElementState, PopoverMenuFrameState};
 pub use trigger::PopoverTrigger;
 
+/// Makes the trigger, which opens the menu itself.
+type TriggerBuilder<M> = Box<dyn FnOnce(SharedMenu<M>, Option<MenuBuilder<M>>) -> AnyElement>;
+
 pub struct PopoverMenu<M: ManagedView> {
     id: ElementId,
-    child_builder: Option<
-        Box<
-            dyn FnOnce(
-                    Rc<RefCell<Option<Entity<M>>>>,
-                    Option<Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static>>,
-                ) -> AnyElement
-                + 'static,
-        >,
-    >,
-    menu_builder: Option<Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static>>,
+    child_builder: Option<TriggerBuilder<M>>,
+    menu_builder: Option<MenuBuilder<M>>,
     anchor: Anchor,
     attach: Option<Anchor>,
     offset: Option<Point<Pixels>>,
     trigger_handle: Option<PopoverMenuHandle<M>>,
-    on_open: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    on_open: Option<SharedWindowHandler>,
     full_width: bool,
 }
 
@@ -138,7 +134,7 @@ impl<M: ManagedView> PopoverMenu<M> {
 
     /// Attaches something upon opening the menu.
     #[must_use]
-    pub fn on_open(mut self, on_open: Rc<dyn Fn(&mut Window, &mut App)>) -> Self {
+    pub fn on_open(mut self, on_open: SharedWindowHandler) -> Self {
         self.on_open = Some(on_open);
         self
     }

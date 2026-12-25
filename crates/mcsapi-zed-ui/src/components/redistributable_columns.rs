@@ -13,7 +13,7 @@ use crate::{Pixels, Window, px};
 pub use bind::bind_redistributable_columns;
 pub use header_resize::HeaderResizeInfo;
 pub use hidden::{is_column_hidden, redistribute_hidden_fractions, redistribute_hidden_widths};
-pub(crate) use resize_handles::render_column_resize_divider;
+pub(crate) use resize_handles::ColumnDivider;
 pub use resize_handles::render_redistributable_columns_resize_handles;
 
 pub(crate) const RESIZE_COLUMN_WIDTH: f32 = 8.0;
@@ -75,7 +75,7 @@ impl RedistributableColumnsState {
             committed_widths: widths.clone(),
             preview_widths: widths,
             resize_behavior: resize_behavior.into_table_row(cols),
-            cached_container_width: Default::default(),
+            cached_container_width: Pixels::default(),
         }
     }
 
@@ -106,8 +106,9 @@ impl RedistributableColumnsState {
     #[must_use]
     pub fn preview_fractions(&self, rem_size: Pixels) -> TableRow<f32> {
         if self.cached_container_width > px(0.) {
-            self.preview_widths
-                .map_ref(|length| Self::get_fraction(length, self.cached_container_width, rem_size))
+            self.preview_widths.map_ref(|length| {
+                Self::get_fraction(*length, self.cached_container_width, rem_size)
+            })
         } else {
             self.preview_widths.map_ref(|length| match length {
                 DefiniteLength::Fraction(fraction) => *fraction,
@@ -153,24 +154,28 @@ impl RedistributableColumnsState {
         let rem_size = window.rem_size();
         let initial_sizes = self
             .initial_widths
-            .map_ref(|length| Self::get_fraction(length, bounds_width, rem_size));
+            .map_ref(|length| Self::get_fraction(*length, bounds_width, rem_size));
         let widths = self
             .committed_widths
-            .map_ref(|length| Self::get_fraction(length, bounds_width, rem_size));
+            .map_ref(|length| Self::get_fraction(*length, bounds_width, rem_size));
 
-        let updated_widths =
-            Self::reset_to_initial_size(column_index, widths, initial_sizes, &self.resize_behavior);
+        let updated_widths = Self::reset_to_initial_size(
+            column_index,
+            widths,
+            &initial_sizes,
+            &self.resize_behavior,
+        );
         self.committed_widths = updated_widths.map(DefiniteLength::Fraction);
         self.preview_widths = self.committed_widths.clone();
     }
 
-    fn get_fraction(length: &DefiniteLength, bounds_width: Pixels, rem_size: Pixels) -> f32 {
+    fn get_fraction(length: DefiniteLength, bounds_width: Pixels, rem_size: Pixels) -> f32 {
         match length {
-            DefiniteLength::Absolute(AbsoluteLength::Pixels(pixels)) => *pixels / bounds_width,
+            DefiniteLength::Absolute(AbsoluteLength::Pixels(pixels)) => pixels / bounds_width,
             DefiniteLength::Absolute(AbsoluteLength::Rems(rems_width)) => {
                 rems_width.to_pixels(rem_size) / bounds_width
             }
-            DefiniteLength::Fraction(fraction) => *fraction,
+            DefiniteLength::Fraction(fraction) => fraction,
         }
     }
 }

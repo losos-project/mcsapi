@@ -21,7 +21,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
                 state.update(cx, |state, cx| {
                     let Some(scrollbar_layout) = (phase == capture_phase
                         && event.button == MouseButton::Left)
-                        .then(|| state.hit_for_position(&event.position))
+                        .then(|| state.hit_for_position(event.position))
                         .flatten()
                     else {
                         return;
@@ -61,7 +61,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
             move |event: &ScrollWheelEvent, phase, window, cx| {
                 state.update(cx, |state, cx| {
                     if phase.capture() && state.parent_hovered(window) {
-                        state.update_hovered_thumb(&event.position, window, cx);
+                        state.update_hovered_thumb(event.position, window, cx);
                     }
                 });
             }
@@ -101,7 +101,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
                             if matches!(hover, ParentHoverEvent::Entered) {
                                 state.show_scrollbars(window, cx);
                             }
-                            state.update_hovered_thumb(&event.position, window, cx);
+                            state.update_hovered_thumb(event.position, window, cx);
                             if state.thumb_state != ThumbState::Inactive {
                                 cx.stop_propagation();
                             }
@@ -135,7 +135,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
                         return;
                     }
 
-                    state.update_hovered_thumb(&event.position, window, cx);
+                    state.update_hovered_thumb(event.position, window, cx);
                 });
             }
         });

@@ -32,17 +32,15 @@ pub(super) fn icon_for_key(key: &str, platform_style: PlatformStyle) -> Option<I
         "down" => Some(IconName::ArrowDown),
         "backspace" => Some(IconName::Backspace),
         "delete" => Some(IconName::Delete),
-        "return" => Some(IconName::Return),
-        "enter" => Some(IconName::Return),
+        "return" | "enter" => Some(IconName::Return),
         "tab" => Some(IconName::Tab),
         "space" => Some(IconName::Space),
         "escape" => Some(IconName::Escape),
         "pagedown" => Some(IconName::PageDown),
         "pageup" => Some(IconName::PageUp),
         "shift" if platform_style == PlatformStyle::Mac => Some(IconName::Shift),
-        "control" if platform_style == PlatformStyle::Mac => Some(IconName::Control),
         "platform" if platform_style == PlatformStyle::Mac => Some(IconName::Command),
-        "function" if platform_style == PlatformStyle::Mac => Some(IconName::Control),
+        "control" | "function" if platform_style == PlatformStyle::Mac => Some(IconName::Control),
         "alt" if platform_style == PlatformStyle::Mac => Some(IconName::Option),
         _ => None,
     }
@@ -50,14 +48,14 @@ pub(super) fn icon_for_key(key: &str, platform_style: PlatformStyle) -> Option<I
 
 #[derive(IntoElement)]
 pub struct Key {
-    key: SharedString,
+    text: SharedString,
     color: Option<Color>,
     size: Option<AbsoluteLength>,
 }
 
 impl RenderOnce for Key {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let single_char = self.key.len() == 1;
+        let single_char = self.text.len() == 1;
         let size = self
             .size
             .unwrap_or_else(|| TextSize::default().rems(cx).into());
@@ -75,14 +73,14 @@ impl RenderOnce for Key {
             .text_size(size)
             .line_height(relative(1.))
             .text_color(self.color.unwrap_or(Color::Muted).color(cx))
-            .child(self.key)
+            .child(self.text)
     }
 }
 
 impl Key {
     pub fn new(key: impl Into<SharedString>, color: Option<Color>) -> Self {
         Self {
-            key: key.into(),
+            text: key.into(),
             color,
             size: None,
         }

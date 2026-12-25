@@ -101,8 +101,7 @@ pub(super) fn render_modifiers_with_style(
 
     let separator = match platform_style {
         PlatformStyle::Mac => None,
-        PlatformStyle::Linux => Some(KeyOrIcon::Plus),
-        PlatformStyle::Windows => Some(KeyOrIcon::Plus),
+        PlatformStyle::Linux | PlatformStyle::Windows => Some(KeyOrIcon::Plus),
     };
 
     let platform_keys = itertools::intersperse(platform_keys, separator.clone());

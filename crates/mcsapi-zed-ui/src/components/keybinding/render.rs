@@ -109,7 +109,7 @@ fn render_keybinding_keystroke_with_style(
 
     if use_text {
         let text = keystroke_text(
-            keystroke.modifiers(),
+            *keystroke.modifiers(),
             keystroke.key(),
             platform_style,
             vim_mode,

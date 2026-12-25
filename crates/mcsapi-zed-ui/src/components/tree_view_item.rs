@@ -1,6 +1,9 @@
 mod preview;
 mod render;
 
+use crate::handlers::{
+    ClickHandler, HoverHandler, MouseDownHandler, SharedClickHandler, TooltipBuilder,
+};
 use std::sync::Arc;
 
 use gpui::{AnyView, ClickEvent, MouseDownEvent};
@@ -12,19 +15,30 @@ pub struct TreeViewItem {
     id: ElementId,
     group_name: Option<SharedString>,
     label: SharedString,
-    expanded: bool,
+    state: ItemState,
+    expansion: Expansion,
+    root_item: bool,
+    tooltip: Option<TooltipBuilder>,
+    on_click: Option<ClickHandler>,
+    on_hover: Option<HoverHandler>,
+    on_toggle: Option<SharedClickHandler>,
+    on_secondary_mouse_down: Option<MouseDownHandler>,
+    tab_index: Option<isize>,
+    focus_handle: Option<gpui::FocusHandle>,
+}
+
+#[derive(Default)]
+struct ItemState {
     selected: bool,
     disabled: bool,
     focused: bool,
+}
+
+/// Whether the children of an item show.
+#[derive(Default)]
+struct Expansion {
+    expanded: bool,
     default_expanded: bool,
-    root_item: bool,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    on_hover: Option<Box<dyn Fn(&bool, &mut Window, &mut App) + 'static>>,
-    on_toggle: Option<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    on_secondary_mouse_down: Option<Box<dyn Fn(&MouseDownEvent, &mut Window, &mut App) + 'static>>,
-    tab_index: Option<isize>,
-    focus_handle: Option<gpui::FocusHandle>,
 }
 
 impl TreeViewItem {
@@ -33,11 +47,8 @@ impl TreeViewItem {
             id: id.into(),
             group_name: None,
             label: label.into(),
-            expanded: false,
-            selected: false,
-            disabled: false,
-            focused: false,
-            default_expanded: false,
+            state: ItemState::default(),
+            expansion: Expansion::default(),
             root_item: false,
             tooltip: None,
             on_click: None,
@@ -93,13 +104,13 @@ impl TreeViewItem {
 
     #[must_use]
     pub fn expanded(mut self, toggle: bool) -> Self {
-        self.expanded = toggle;
+        self.expansion.expanded = toggle;
         self
     }
 
     #[must_use]
     pub fn default_expanded(mut self, default_expanded: bool) -> Self {
-        self.default_expanded = default_expanded;
+        self.expansion.default_expanded = default_expanded;
         self
     }
 
@@ -120,7 +131,7 @@ impl TreeViewItem {
 
     #[must_use]
     pub fn focused(mut self, focused: bool) -> Self {
-        self.focused = focused;
+        self.state.focused = focused;
         self
     }
 
@@ -133,14 +144,14 @@ impl TreeViewItem {
 
 impl Disableable for TreeViewItem {
     fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
+        self.state.disabled = disabled;
         self
     }
 }
 
 impl Toggleable for TreeViewItem {
     fn toggle_state(mut self, selected: bool) -> Self {
-        self.selected = selected;
+        self.state.selected = selected;
         self
     }
 }

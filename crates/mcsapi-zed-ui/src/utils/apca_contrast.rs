@@ -39,9 +39,9 @@ impl Default for APCAConstants {
     fn default() -> Self {
         Self {
             main_trc: 2.4,
-            s_rco: 0.2126729,
-            s_gco: 0.7151522,
-            s_bco: 0.0721750,
+            s_rco: 0.212_672_9,
+            s_gco: 0.715_152_2,
+            s_bco: 0.072_175_0,
             norm_bg: 0.56,
             norm_txt: 0.57,
             rev_txt: 0.62,

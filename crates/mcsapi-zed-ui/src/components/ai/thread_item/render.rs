@@ -22,7 +22,7 @@ impl RenderOnce for ThreadItem {
             && raw_bg.a >= 1.0;
         let apparent_bg = color.background.blend(raw_bg);
 
-        let base_bg = if self.selected {
+        let base_bg = if self.row.selected {
             apparent_bg.blend(color.ghost_element_selected)
         } else {
             apparent_bg
@@ -57,12 +57,14 @@ impl RenderOnce for ThreadItem {
             .w_full()
             .py_1()
             .px_1p5()
-            .when(self.selected, |s| s.bg(color.ghost_element_selected))
+            .when(self.row.selected, |s| s.bg(color.ghost_element_selected))
             .border_1()
             .border_r_2()
             .border_color(gpui::transparent_black())
-            .when(self.focused, |s| s.border_color(color.panel_focused_border))
-            .when(self.rounded, gpui::Styled::rounded_sm)
+            .when(self.row.focused, |s| {
+                s.border_color(color.panel_focused_border)
+            })
+            .when(self.layout.rounded, gpui::Styled::rounded_sm)
             .hover(|s| s.bg(color.ghost_element_hover))
             .active(|s| s.bg(color.ghost_element_active))
             .on_hover(self.on_hover)
@@ -82,10 +84,10 @@ impl RenderOnce for ThreadItem {
                             .child(icon)
                             .child(title_label),
                     )
-                    .when(self.is_truncated && opaque_window, |this| {
+                    .when(self.layout.is_truncated && opaque_window, |this| {
                         this.child(gradient_overlay)
                     })
-                    .when(self.hovered, |this| {
+                    .when(self.row.hovered, |this| {
                         this.when_some(self.action_slot, |this, slot| {
                             this.child(
                                 h_flex()

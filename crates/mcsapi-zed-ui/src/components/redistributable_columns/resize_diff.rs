@@ -7,7 +7,7 @@ impl RedistributableColumnsState {
     pub(crate) fn reset_to_initial_size(
         col_idx: usize,
         mut widths: TableRow<f32>,
-        initial_sizes: TableRow<f32>,
+        initial_sizes: &TableRow<f32>,
         resize_behavior: &TableRow<TableResizeBehavior>,
     ) -> TableRow<f32> {
         let diff = initial_sizes[col_idx] - widths[col_idx];

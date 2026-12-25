@@ -100,6 +100,14 @@ impl ColumnWidthConfig {
         }
     }
 
+    /// The columns that each have their own width, if this table has such columns.
+    pub(super) fn resizable_columns(&self) -> Option<&Entity<ResizableColumnsState>> {
+        match self {
+            ColumnWidthConfig::Resizable(columns) => Some(columns),
+            ColumnWidthConfig::Static { .. } | ColumnWidthConfig::Redistributable { .. } => None,
+        }
+    }
+
     /// Table-level width.
     pub fn table_width(&self, window: &Window, cx: &App) -> Option<Length> {
         match self {

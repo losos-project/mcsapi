@@ -22,7 +22,7 @@ impl ListItem {
 
     #[must_use]
     pub fn selectable(mut self, has_hover: bool) -> Self {
-        self.selectable = has_hover;
+        self.state.selectable = has_hover;
         self
     }
 
@@ -64,7 +64,7 @@ impl ListItem {
 
     #[must_use]
     pub fn inset(mut self, inset: bool) -> Self {
-        self.inset = inset;
+        self.shape.inset = inset;
         self
     }
 
@@ -122,13 +122,13 @@ impl ListItem {
 
     #[must_use]
     pub fn outlined(mut self) -> Self {
-        self.outlined = true;
+        self.shape.outlined = true;
         self
     }
 
     #[must_use]
     pub fn rounded(mut self) -> Self {
-        self.rounded = true;
+        self.shape.rounded = true;
         self
     }
 
@@ -159,14 +159,14 @@ impl ListItem {
 
 impl Disableable for ListItem {
     fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
+        self.state.disabled = disabled;
         self
     }
 }
 
 impl Toggleable for ListItem {
     fn toggle_state(mut self, selected: bool) -> Self {
-        self.selected = selected;
+        self.state.selected = selected;
         self
     }
 }

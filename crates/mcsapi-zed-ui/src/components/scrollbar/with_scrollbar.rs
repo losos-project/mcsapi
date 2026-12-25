@@ -100,7 +100,7 @@ impl WithScrollbar for Stateful<Div> {
         T: ScrollableHandle,
     {
         render_scrollbar(
-            get_scrollbar_state(config, std::panic::Location::caller(), window, cx),
+            &get_scrollbar_state(config, std::panic::Location::caller(), window, cx),
             self,
             cx,
         )
@@ -126,7 +126,7 @@ impl WithScrollbar for Div {
         let scrollbar_entity_id = scrollbar.entity_id();
 
         render_scrollbar(
-            scrollbar,
+            &scrollbar,
             self.id(("track-scroll", scrollbar_entity_id)),
             cx,
         )
@@ -134,7 +134,7 @@ impl WithScrollbar for Div {
 }
 
 fn render_scrollbar<T>(
-    scrollbar: Entity<ScrollbarStateWrapper<T>>,
+    scrollbar: &Entity<ScrollbarStateWrapper<T>>,
     div: Stateful<Div>,
     cx: &App,
 ) -> Stateful<Div>

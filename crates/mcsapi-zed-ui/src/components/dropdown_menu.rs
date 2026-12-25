@@ -2,6 +2,7 @@ mod preview;
 mod render;
 
 use super::PopoverMenuHandle;
+use crate::handlers::TooltipBuilder;
 use crate::{ContextMenu, prelude::*};
 use gpui::{Anchor, AnyView, Entity, Pixels, Point};
 
@@ -24,7 +25,7 @@ pub struct DropdownMenu {
     id: ElementId,
     label: LabelKind,
     trigger_size: ButtonSize,
-    trigger_tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
+    trigger_tooltip: Option<TooltipBuilder>,
     trigger_icon: Option<IconName>,
     style: DropdownStyle,
     menu: Entity<ContextMenu>,

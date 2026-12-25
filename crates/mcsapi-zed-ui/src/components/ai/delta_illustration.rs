@@ -59,7 +59,7 @@ impl RenderOnce for DeltaIllustration {
                     .inset_0()
                     .size_full()
                     .path("images/delta_mark.svg")
-                    .text_color(gpui::rgb(0xd5442c)),
+                    .text_color(gpui::rgb(0xd5_442c)),
             )
     }
 }

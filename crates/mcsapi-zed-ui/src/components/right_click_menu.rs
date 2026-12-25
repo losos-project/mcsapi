@@ -1,6 +1,7 @@
 mod element;
 mod open;
 
+use crate::handlers::{MenuBuilder, SharedMenu};
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
@@ -8,10 +9,13 @@ use gpui::{
     LayoutId, ManagedView, Pixels, Point, Window,
 };
 
+/// Makes the element to click. It gets whether the menu is open.
+type TriggerBuilder = Box<dyn FnOnce(bool, &mut Window, &mut App) -> AnyElement>;
+
 pub struct RightClickMenu<M: ManagedView> {
     id: ElementId,
-    child_builder: Option<Box<dyn FnOnce(bool, &mut Window, &mut App) -> AnyElement + 'static>>,
-    menu_builder: Option<Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static>>,
+    child_builder: Option<TriggerBuilder>,
+    menu_builder: Option<MenuBuilder<M>>,
     anchor: Option<Anchor>,
     attach: Option<Anchor>,
 }
@@ -89,7 +93,7 @@ pub fn right_click_menu<M: ManagedView>(id: impl Into<ElementId>) -> RightClickM
 }
 
 pub struct MenuHandleElementState<M> {
-    menu: Rc<RefCell<Option<Entity<M>>>>,
+    menu: SharedMenu<M>,
     position: Rc<RefCell<Point<Pixels>>>,
 }
 

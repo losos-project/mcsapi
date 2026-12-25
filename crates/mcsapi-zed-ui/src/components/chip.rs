@@ -1,3 +1,4 @@
+use crate::handlers::TooltipBuilder;
 use crate::prelude::*;
 use gpui::{AnyElement, AnyView, Hsla, IntoElement, ParentElement, Styled};
 
@@ -21,7 +22,7 @@ pub struct Chip {
     border_color: Option<Hsla>,
     height: Option<Pixels>,
     truncate: bool,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
+    tooltip: Option<TooltipBuilder>,
 }
 
 impl Chip {

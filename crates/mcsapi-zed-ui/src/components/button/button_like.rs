@@ -1,4 +1,5 @@
 mod accessibility;
+mod clicks;
 mod common;
 mod preview;
 mod render;
@@ -10,10 +11,15 @@ pub use common::*;
 pub use shape::*;
 pub use style::*;
 
+use crate::handlers::{ClickHandler, TooltipBuilder};
 use crate::{ElevationIndex, prelude::*};
 use documented::Documented;
+use gpui::accesskit::{Action, ActionData};
 use gpui::{AnyElement, AnyView, ClickEvent, CursorStyle, DefiniteLength, FocusHandle, Hsla, Role};
 use smallvec::SmallVec;
+
+/// Runs when assistive technology asks for an action.
+type AccessibilityHandler = Box<dyn FnMut(Option<&ActionData>, &mut Window, &mut App)>;
 
 /// A button-like element that can be used to create a custom button when
 /// prebuilt buttons are not sufficient. Use this sparingly, as it is
@@ -43,15 +49,12 @@ pub struct ButtonLike {
     pub(super) aria_role: Option<Role>,
     aria_expanded: Option<bool>,
     toggled: Option<bool>,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView>>,
-    hoverable_tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    tooltip: Option<TooltipBuilder>,
+    hoverable_tooltip: Option<TooltipBuilder>,
     cursor_style: CursorStyle,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    on_right_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    a11y_actions: Vec<(
-        gpui::accesskit::Action,
-        Box<dyn FnMut(Option<&gpui::accesskit::ActionData>, &mut Window, &mut App) + 'static>,
-    )>,
+    on_click: Option<ClickHandler>,
+    on_right_click: Option<ClickHandler>,
+    a11y_actions: Vec<(Action, AccessibilityHandler)>,
     children: SmallVec<[AnyElement; 2]>,
     focus_handle: Option<FocusHandle>,
 }

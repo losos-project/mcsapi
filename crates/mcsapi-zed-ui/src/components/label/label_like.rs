@@ -21,15 +21,28 @@ pub struct LabelLike {
     weight: Option<FontWeight>,
     line_height_style: LineHeightStyle,
     pub(crate) color: Color,
-    strikethrough: bool,
-    italic: bool,
+    glyphs: GlyphStyle,
     children: SmallVec<[AnyElement; 2]>,
     alpha: Option<f32>,
-    underline: bool,
     single_line: bool,
-    truncate: bool,
-    truncate_start: bool,
-    truncate_middle: bool,
+    truncation: Option<Truncation>,
+}
+
+/// What a label does to its glyphs, apart from their size, weight and color.
+#[derive(Clone, Copy, Default)]
+struct GlyphStyle {
+    italic: bool,
+    underline: bool,
+    strikethrough: bool,
+}
+
+/// Where the ellipsis (`…`) goes in a text that does not fit. When a label asks for more than one
+/// place, the last one here counts.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Truncation {
+    End,
+    Start,
+    Middle,
 }
 
 impl Default for LabelLike {
@@ -49,15 +62,11 @@ impl LabelLike {
             weight: None,
             line_height_style: LineHeightStyle::default(),
             color: Color::Default,
-            strikethrough: false,
-            italic: false,
+            glyphs: GlyphStyle::default(),
             children: SmallVec::new(),
             alpha: None,
-            underline: false,
             single_line: false,
-            truncate: false,
-            truncate_start: false,
-            truncate_middle: false,
+            truncation: None,
         }
     }
 }
@@ -86,8 +95,8 @@ impl RenderOnce for LabelLike {
             .when(self.line_height_style == LineHeightStyle::UiLabel, |this| {
                 this.line_height(relative(1.))
             })
-            .when(self.italic, gpui::Styled::italic)
-            .when(self.underline, |mut this| {
+            .when(self.glyphs.italic, gpui::Styled::italic)
+            .when(self.glyphs.underline, |mut this| {
                 this.text_style().underline = Some(UnderlineStyle {
                     thickness: px(1.),
                     color: Some(cx.theme().colors().text_muted.opacity(0.4)),
@@ -95,25 +104,15 @@ impl RenderOnce for LabelLike {
                 });
                 this
             })
-            .when(self.strikethrough, gpui::Styled::line_through)
+            .when(self.glyphs.strikethrough, gpui::Styled::line_through)
             .when(self.single_line, gpui::Styled::whitespace_nowrap)
-            .when(self.truncate, |this| {
-                this.min_w_0()
-                    .overflow_x_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis()
-            })
-            .when(self.truncate_start, |this| {
-                this.min_w_0()
-                    .overflow_x_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis_start()
-            })
-            .when(self.truncate_middle, |this| {
-                this.min_w_0()
-                    .overflow_x_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis_middle()
+            .when_some(self.truncation, |this, truncation| {
+                let this = this.min_w_0().overflow_x_hidden().whitespace_nowrap();
+                match truncation {
+                    Truncation::End => this.text_ellipsis(),
+                    Truncation::Start => this.text_ellipsis_start(),
+                    Truncation::Middle => this.text_ellipsis_middle(),
+                }
             })
             .text_color(color)
             .font_weight(

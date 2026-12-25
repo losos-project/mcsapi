@@ -1,6 +1,6 @@
 //! The setters for how a menu looks and behaves.
 
-use super::ContextMenu;
+use super::{AfterConfirm, ContextMenu};
 use crate::{ListItemSpacing, prelude::*};
 use gpui::{Action, FocusHandle, Subscription};
 
@@ -13,7 +13,11 @@ impl ContextMenu {
 
     #[must_use]
     pub fn keep_open_on_confirm(mut self, keep_open: bool) -> Self {
-        self.keep_open_on_confirm = keep_open;
+        self.after_confirm = if keep_open {
+            AfterConfirm::StayOpen
+        } else {
+            AfterConfirm::Close
+        };
         self
     }
 
@@ -47,8 +51,10 @@ impl ContextMenu {
     }
 
     #[must_use]
-    pub fn on_blur_subscription(mut self, new_subscription: Subscription) -> Self {
-        self._on_blur_subscription = new_subscription;
-        self
+    pub fn on_blur_subscription(self, new_subscription: Subscription) -> Self {
+        Self {
+            _on_blur_subscription: new_subscription,
+            ..self
+        }
     }
 }

@@ -45,7 +45,7 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
 
     pub(super) fn update_hovered_thumb(
         &mut self,
-        position: &Point<Pixels>,
+        position: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -77,7 +77,7 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
                 self.schedule_auto_hide(window, cx);
             } else {
                 self.set_visibility(self.show_state.toggle_visible(self.show_behavior), cx);
-                self._auto_hide_task.take();
+                self.auto_hide_task.take();
             }
             self.thumb_state = state;
             cx.notify();
@@ -102,7 +102,7 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
             .is_some_and(|state| state.parent_bounds_hitbox.is_hovered(window))
     }
 
-    pub(super) fn hit_for_position(&self, position: &Point<Pixels>) -> Option<&ScrollbarLayout> {
+    pub(super) fn hit_for_position(&self, position: Point<Pixels>) -> Option<&ScrollbarLayout> {
         self.last_prepaint_state
             .as_ref()
             .and_then(|state| state.hit_for_position(position))

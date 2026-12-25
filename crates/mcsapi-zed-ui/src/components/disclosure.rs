@@ -1,3 +1,4 @@
+use crate::handlers::{SharedClickHandler, TooltipBuilder};
 use std::sync::Arc;
 
 use gpui::{AnyView, ClickEvent, SharedString};
@@ -14,8 +15,8 @@ pub struct Disclosure {
     closed_icon: IconName,
     shape: Option<IconButtonShape>,
     visible_on_hover: Option<SharedString>,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
-    on_toggle_expanded: Option<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    tooltip: Option<TooltipBuilder>,
+    on_toggle_expanded: Option<SharedClickHandler>,
     opened_icon: IconName,
 }
 
@@ -42,10 +43,7 @@ impl Disclosure {
     }
 
     #[must_use]
-    pub fn on_toggle_expanded(
-        mut self,
-        handler: impl Into<Option<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>>,
-    ) -> Self {
+    pub fn on_toggle_expanded(mut self, handler: impl Into<Option<SharedClickHandler>>) -> Self {
         self.on_toggle_expanded = handler.into();
         self
     }

@@ -43,11 +43,7 @@ impl HeadlineSize {
     #[must_use]
     pub fn line_height(self) -> Rems {
         match self {
-            Self::XSmall => rems(1.6),
-            Self::Small => rems(1.6),
-            Self::Medium => rems(1.6),
-            Self::Large => rems(1.6),
-            Self::XLarge => rems(1.6),
+            Self::XSmall | Self::Small | Self::Medium | Self::Large | Self::XLarge => rems(1.6),
         }
     }
 }

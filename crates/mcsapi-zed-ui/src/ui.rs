@@ -10,6 +10,7 @@
 
 pub mod component_prelude;
 mod components;
+mod handlers;
 pub mod prelude;
 mod styles;
 mod traits;

@@ -9,40 +9,7 @@ fn hsla(h: f32, s: f32, l: f32, a: f32) -> Hsla {
 }
 
 fn hsla_from_hex(hex: u32) -> Hsla {
-    let r = ((hex >> 16) & 0xFF) as f32 / 255.0;
-    let g = ((hex >> 8) & 0xFF) as f32 / 255.0;
-    let b = (hex & 0xFF) as f32 / 255.0;
-
-    let max = r.max(g).max(b);
-    let min = r.min(g).min(b);
-    let l = f32::midpoint(max, min);
-
-    if max == min {
-        // Achromatic
-        Hsla {
-            h: 0.0,
-            s: 0.0,
-            l,
-            a: 1.0,
-        }
-    } else {
-        let d = max - min;
-        let s = if l > 0.5 {
-            d / (2.0 - max - min)
-        } else {
-            d / (max + min)
-        };
-
-        let h = if max == r {
-            (g - b) / d + if g < b { 6.0 } else { 0.0 }
-        } else if max == g {
-            (b - r) / d + 2.0
-        } else {
-            (r - g) / d + 4.0
-        } / 6.0;
-
-        Hsla { h, s, l, a: 1.0 }
-    }
+    gpui::rgb(hex).into()
 }
 
 #[test]
@@ -100,7 +67,7 @@ fn test_srgb_to_y() {
 
 #[test]
 fn test_srgb_to_y_nan_issue() {
-    let dark_red = hsla_from_hex(0x5f0000);
+    let dark_red = hsla_from_hex(0x5f_0000);
     let y_dark_red = srgb_to_y(dark_red, &APCAConstants::default());
     assert!(!y_dark_red.is_nan());
 }
@@ -119,8 +86,7 @@ fn test_ensure_minimum_contrast() {
 
     // Should be adjusted to black for better contrast (using APCA Lc 45 as minimum)
     let adjusted = ensure_minimum_contrast(light_gray, white_bg, 45.0);
-    assert_eq!(adjusted.l, 0.0); // Should be black
-    assert_eq!(adjusted.a, light_gray.a); // Alpha preserved
+    assert_eq!(adjusted, hsla(0.0, 0.0, 0.0, light_gray.a)); // Should be black, alpha preserved
 
     // Test with dark background
     let black_bg = hsla(0.0, 0.0, 0.0, 1.0);
@@ -135,7 +101,7 @@ fn test_ensure_minimum_contrast() {
 
     // Should be adjusted to white for better contrast
     let adjusted = ensure_minimum_contrast(dark_gray, black_bg, 45.0);
-    assert_eq!(adjusted.l, 1.0); // Should be white
+    assert_eq!(adjusted, hsla(0.0, 0.0, 1.0, 1.0)); // Should be white
 
     // Test when contrast is already sufficient
     let black = hsla(0.0, 0.0, 0.0, 1.0);
@@ -147,7 +113,7 @@ fn test_ensure_minimum_contrast() {
 fn test_one_light_theme_exact_colors() {
     // Test with exact colors from One Light theme
     // terminal.background and terminal.ansi.white are both #fafafaff
-    let fafafa = hsla_from_hex(0xfafafa);
+    let fafafa = hsla_from_hex(0xfa_fafa);
 
     // They should be identical
     let bg = fafafa;

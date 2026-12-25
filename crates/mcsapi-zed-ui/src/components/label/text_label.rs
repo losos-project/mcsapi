@@ -41,7 +41,7 @@ use code_spans::parse_backtick_spans;
 #[derive(IntoElement, RegisterComponent)]
 pub struct Label {
     base: LabelLike,
-    label: SharedString,
+    text: SharedString,
     render_code_spans: bool,
 }
 
@@ -58,7 +58,7 @@ impl Label {
     pub fn new(label: impl Into<SharedString>) -> Self {
         Self {
             base: LabelLike::new(),
-            label: label.into(),
+            text: label.into(),
             render_code_spans: false,
         }
     }
@@ -73,7 +73,7 @@ impl Label {
 
     /// Sets the text of the [`Label`].
     pub fn set_text(&mut self, text: impl Into<SharedString>) {
-        self.label = text.into();
+        self.text = text.into();
     }
 
     /// Truncates the label from the start, keeping the end visible.
@@ -102,7 +102,7 @@ impl Label {
 impl RenderOnce for Label {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.render_code_spans
-            && let Some((stripped, code_ranges)) = parse_backtick_spans(&self.label)
+            && let Some((stripped, code_ranges)) = parse_backtick_spans(&self.text)
         {
             let buffer_font_family = theme::theme_settings(cx).buffer_font(cx).family.clone();
             let background_color = cx.theme().colors().element_background;
@@ -127,6 +127,6 @@ impl RenderOnce for Label {
                     .with_font_family_overrides(font_overrides),
             );
         }
-        self.base.child(self.label)
+        self.base.child(self.text)
     }
 }

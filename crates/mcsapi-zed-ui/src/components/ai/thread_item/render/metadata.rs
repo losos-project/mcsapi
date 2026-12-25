@@ -59,7 +59,7 @@ impl ThreadItem {
             h_flex()
                 .gap_1p5()
                 .child(self.icon_container()) // Icon Spacing
-                .when(self.archived, |this| {
+                .when(self.thread.archived, |this| {
                     this.child(
                         Icon::new(IconName::Archive)
                             .size(IconSize::XSmall)

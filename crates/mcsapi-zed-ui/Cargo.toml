@@ -25,6 +25,7 @@ gpui_macros = { workspace = true, optional = true }
 gpui_util = { workspace = true, optional = true }
 itertools = "0.16.0"
 log = { version = "0.4.16", features = ["kv_unstable_serde", "serde"] }
+mcsapi-nearest.workspace = true
 mcsapi-zed-component.workspace = true
 mcsapi-zed-icons.workspace = true
 mcsapi-zed-menu.workspace = true

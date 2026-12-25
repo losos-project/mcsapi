@@ -4361,6 +4361,7 @@ dependencies = [
  "gpui_util",
  "itertools 0.16.0",
  "log",
+ "mcsapi-nearest",
  "mcsapi-zed-component",
  "mcsapi-zed-icons",
  "mcsapi-zed-menu",

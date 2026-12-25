@@ -1,25 +1,11 @@
 //! Resetting a redistributable column to its first width.
 
-use super::{cols_to_str, is_almost_eq, parse_resize_behavior};
+use super::{cols_to_str, is_almost_eq, parse_resize_behavior, parse_widths};
 use crate::{RedistributableColumnsState, table_row::TableRow};
 
-fn parse(input: &str) -> (Vec<f32>, f32, Option<usize>) {
-    let mut widths = Vec::new();
-    let mut column_index = None;
-    for (index, col) in input.split('|').enumerate() {
-        widths.push(col.len() as f32);
-        if col.starts_with('X') {
-            column_index = Some(index);
-        }
-    }
-
-    for w in &widths {
-        assert!(w.is_finite(), "incorrect number of columns");
-    }
-    let total = widths.iter().sum::<f32>();
-    for width in &mut widths {
-        *width /= total;
-    }
+fn parse(input: &str) -> (Vec<f32>, u16, Option<usize>) {
+    let column_index = input.split('|').position(|col| col.starts_with('X'));
+    let (widths, total) = parse_widths(input.split('|'));
     (widths, total, column_index)
 }
 
@@ -48,7 +34,7 @@ fn check_reset_size(initial_sizes: &str, widths: &str, expected: &str, resize_be
     let result = RedistributableColumnsState::reset_to_initial_size(
         column_index,
         TableRow::from_vec(widths, cols),
-        TableRow::from_vec(initial_sizes, cols),
+        &TableRow::from_vec(initial_sizes, cols),
         &resize_behavior,
     );
     let result_slice = result.as_slice();

@@ -48,7 +48,7 @@ impl HighlightedLabel {
     ) -> Self {
         let label = label.into();
         let highlight_indices = highlight_ranges
-            .iter()
+            .into_iter()
             .flat_map(|range| {
                 let mut indices = Vec::new();
                 let mut index = range.start;

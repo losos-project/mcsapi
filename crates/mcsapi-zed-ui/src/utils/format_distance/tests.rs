@@ -77,40 +77,43 @@ fn test_format_distance_string() {
     assert_eq!(distance_string(61, false, false, false), "1 minute");
     assert_eq!(distance_string(1920, false, false, false), "32 minutes");
     assert_eq!(distance_string(3902, false, false, false), "about 1 hour");
-    assert_eq!(distance_string(18002, false, false, false), "about 5 hours");
-    assert_eq!(distance_string(86470, false, false, false), "1 day");
-    assert_eq!(distance_string(345880, false, false, false), "4 days");
     assert_eq!(
-        distance_string(2764800, false, false, false),
+        distance_string(18_002, false, false, false),
+        "about 5 hours"
+    );
+    assert_eq!(distance_string(86_470, false, false, false), "1 day");
+    assert_eq!(distance_string(345_880, false, false, false), "4 days");
+    assert_eq!(
+        distance_string(2_764_800, false, false, false),
         "about 1 month"
     );
     assert_eq!(
-        distance_string(5184000, false, false, false),
+        distance_string(5_184_000, false, false, false),
         "about 2 months"
     );
-    assert_eq!(distance_string(10368000, false, false, false), "4 months");
+    assert_eq!(distance_string(10_368_000, false, false, false), "4 months");
     assert_eq!(
-        distance_string(34694000, false, false, false),
+        distance_string(34_694_000, false, false, false),
         "about 1 year"
     );
     assert_eq!(
-        distance_string(47310000, false, false, false),
+        distance_string(47_310_000, false, false, false),
         "over 1 year"
     );
     assert_eq!(
-        distance_string(61503000, false, false, false),
+        distance_string(61_503_000, false, false, false),
         "almost 2 years"
     );
     assert_eq!(
-        distance_string(160854000, false, false, false),
+        distance_string(160_854_000, false, false, false),
         "about 5 years"
     );
     assert_eq!(
-        distance_string(236550000, false, false, false),
+        distance_string(236_550_000, false, false, false),
         "over 7 years"
     );
     assert_eq!(
-        distance_string(249166000, false, false, false),
+        distance_string(249_166_000, false, false, false),
         "almost 8 years"
     );
 }

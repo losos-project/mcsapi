@@ -1,3 +1,4 @@
+use crate::handlers::ClickHandler;
 use crate::{Tooltip, prelude::*};
 use gpui::{ClickEvent, ElementId, IntoElement, ParentElement, SharedString};
 
@@ -9,7 +10,7 @@ pub struct ConfiguredApiCard {
     button_tab_index: Option<isize>,
     tooltip_label: Option<SharedString>,
     disabled: bool,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    on_click: Option<ClickHandler>,
 }
 
 impl ConfiguredApiCard {

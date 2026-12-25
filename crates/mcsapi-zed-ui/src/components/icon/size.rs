@@ -41,10 +41,9 @@ impl IconSize {
         let icon_size = self.rems() * window.rem_size();
         let padding = match self {
             IconSize::Indicator => DynamicSpacing::Base00.px(cx),
-            IconSize::XSmall => DynamicSpacing::Base02.px(cx),
-            IconSize::Small => DynamicSpacing::Base02.px(cx),
-            IconSize::Medium => DynamicSpacing::Base02.px(cx),
-            IconSize::XLarge => DynamicSpacing::Base02.px(cx),
+            IconSize::XSmall | IconSize::Small | IconSize::Medium | IconSize::XLarge => {
+                DynamicSpacing::Base02.px(cx)
+            }
             // TODO: Wire into dynamic spacing
             IconSize::Custom(size) => size.to_pixels(window.rem_size()),
         };

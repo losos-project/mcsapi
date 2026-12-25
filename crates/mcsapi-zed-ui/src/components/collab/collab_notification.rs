@@ -1,3 +1,4 @@
+use component::ComponentExample;
 use gpui::{AnyElement, SharedUri, prelude::*};
 use smallvec::SmallVec;
 
@@ -69,59 +70,66 @@ impl Component for CollabNotification {
     }
 
     fn preview(_window: &mut Window, _cx: &mut App) -> AnyElement {
-        let avatar = "https://avatars.githubusercontent.com/u/67129314?v=4";
-        let container = || div().h(px(72.)).w(px(400.)); // Size of the actual notification window
+        v_flex()
+            .gap_6()
+            .child(example_group_with_title("Calls & Projects", Self::call_examples()).vertical())
+            .child(
+                example_group_with_title("Contact & Channel Toasts", Self::toast_examples())
+                    .vertical(),
+            )
+            .into_any_element()
+    }
+}
 
-        let call_examples = vec![
+impl CollabNotification {
+    /// Holds `notification` at the size of the actual notification window.
+    fn window(notification: Self) -> Div {
+        div().h(px(72.)).w(px(400.)).child(notification)
+    }
+
+    /// A notification with an accept and a dismiss button, each an id and a label.
+    fn example(
+        accept: (&'static str, &'static str),
+        dismiss: (&'static str, &'static str),
+    ) -> Self {
+        Self::new(
+            "https://avatars.githubusercontent.com/u/67129314?v=4",
+            Button::new(accept.0, accept.1),
+            Button::new(dismiss.0, dismiss.1),
+        )
+    }
+
+    fn call_examples() -> Vec<ComponentExample> {
+        vec![
             single_example(
                 "Incoming Call",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("accept", "Accept"),
-                            Button::new("decline", "Decline"),
-                        )
+                Self::window(
+                    Self::example(("accept", "Accept"), ("decline", "Decline"))
                         .child(Label::new("the user is inviting you to a call")),
-                    )
-                    .into_any_element(),
+                )
+                .into_any_element(),
             ),
             single_example(
                 "Screen Share Request",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("accept", "View"),
-                            Button::new("decline", "Ignore"),
-                        )
+                Self::window(
+                    Self::example(("accept", "View"), ("decline", "Ignore"))
                         .child(Label::new("the user is sharing their screen")),
-                    )
-                    .into_any_element(),
+                )
+                .into_any_element(),
             ),
             single_example(
                 "Project Shared",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("accept", "Open"),
-                            Button::new("decline", "Dismiss"),
-                        )
+                Self::window(
+                    Self::example(("accept", "Open"), ("decline", "Dismiss"))
                         .child(Label::new("the user is sharing a project"))
                         .child(Label::new("zed").color(Color::Muted)),
-                    )
-                    .into_any_element(),
+                )
+                .into_any_element(),
             ),
             single_example(
                 "Overflowing Content",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("accept", "Accept"),
-                            Button::new("decline", "Decline"),
-                        )
+                Self::window(
+                    Self::example(("accept", "Accept"), ("decline", "Decline"))
                         .child(Label::new(
                             "a_very_long_username_that_might_overflow is sharing a project in Zed:",
                         ))
@@ -129,59 +137,39 @@ impl Component for CollabNotification {
                             Label::new("zed-cloud, zed, edit-prediction-bench, zed.dev")
                                 .color(Color::Muted),
                         ),
-                    )
-                    .into_any_element(),
+                )
+                .into_any_element(),
             ),
-        ];
+        ]
+    }
 
-        let toast_examples = vec![
+    fn toast_examples() -> Vec<ComponentExample> {
+        vec![
             single_example(
                 "Contact Request",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("accept", "Accept"),
-                            Button::new("decline", "Decline"),
-                        )
+                Self::window(
+                    Self::example(("accept", "Accept"), ("decline", "Decline"))
                         .child(Label::new("maxbrunsfeld wants to add you as a contact")),
-                    )
-                    .into_any_element(),
+                )
+                .into_any_element(),
             ),
             single_example(
                 "Contact Request Accepted",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("dismiss", "Dismiss"),
-                            Button::new("close", "Close"),
-                        )
+                Self::window(
+                    Self::example(("dismiss", "Dismiss"), ("close", "Close"))
                         .child(Label::new("maxbrunsfeld accepted your contact request")),
-                    )
-                    .into_any_element(),
+                )
+                .into_any_element(),
             ),
             single_example(
                 "Channel Invitation",
-                container()
-                    .child(
-                        CollabNotification::new(
-                            avatar,
-                            Button::new("accept", "Accept"),
-                            Button::new("decline", "Decline"),
-                        )
-                        .child(Label::new(
-                            "maxbrunsfeld invited you to join the #zed channel",
-                        )),
-                    )
-                    .into_any_element(),
+                Self::window(
+                    Self::example(("accept", "Accept"), ("decline", "Decline")).child(Label::new(
+                        "maxbrunsfeld invited you to join the #zed channel",
+                    )),
+                )
+                .into_any_element(),
             ),
-        ];
-
-        v_flex()
-            .gap_6()
-            .child(example_group_with_title("Calls & Projects", call_examples).vertical())
-            .child(example_group_with_title("Contact & Channel Toasts", toast_examples).vertical())
-            .into_any_element()
+        ]
     }
 }

@@ -1,5 +1,6 @@
 mod preview;
 
+use crate::handlers::SharedClickHandler;
 use std::sync::Arc;
 
 use gpui::{AnyElement, ClickEvent};
@@ -21,7 +22,7 @@ pub struct ListHeader {
     end_hover_slot: Option<AnyElement>,
     toggle: Option<bool>,
     disclosure_shape: Option<IconButtonShape>,
-    on_toggle: Option<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    on_toggle: Option<SharedClickHandler>,
     inset: bool,
     selected: bool,
     height: Option<DefiniteLength>,

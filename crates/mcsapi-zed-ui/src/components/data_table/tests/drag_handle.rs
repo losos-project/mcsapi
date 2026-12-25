@@ -1,27 +1,16 @@
 //! Dragging a handle between redistributable columns.
 
-use super::{cols_to_str, is_almost_eq, parse_resize_behavior};
+use super::{cols_to_str, is_almost_eq, parse_resize_behavior, parse_widths};
 use crate::{RedistributableColumnsState, table_row::TableRow};
 
-fn parse(input: &str) -> (Vec<f32>, f32, Option<usize>) {
-    let mut widths = Vec::new();
+fn parse(input: &str) -> (Vec<f32>, u16, Option<usize>) {
     let column_index = input.replace('*', "").find('I');
-    for col in input.replace('I', "|").split('|') {
-        widths.push(col.len() as f32);
-    }
-
-    for w in &widths {
-        assert!(w.is_finite(), "incorrect number of columns");
-    }
-    let total = widths.iter().sum::<f32>();
-    for width in &mut widths {
-        *width /= total;
-    }
+    let (widths, total) = parse_widths(input.replace('I', "|").split('|'));
     (widths, total, column_index)
 }
 
 #[track_caller]
-fn check(distance: i32, widths: &str, expected: &str, resize_behavior: &str) {
+fn check(distance: i8, widths: &str, expected: &str, resize_behavior: &str) {
     let (widths, total_1, Some(column_index)) = parse(widths) else {
         panic!("invalid test input: widths should be marked");
     };
@@ -36,7 +25,7 @@ fn check(distance: i32, widths: &str, expected: &str, resize_behavior: &str) {
     let resize_behavior_vec = parse_resize_behavior(resize_behavior, total_1, cols);
     let resize_behavior = TableRow::from_vec(resize_behavior_vec, cols);
 
-    let distance = distance as f32 / total_1;
+    let distance = f32::from(distance) / f32::from(total_1);
 
     let mut widths_table_row = TableRow::from_vec(widths, cols);
     RedistributableColumnsState::drag_column_handle(

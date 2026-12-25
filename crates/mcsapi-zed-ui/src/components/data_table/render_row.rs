@@ -19,7 +19,7 @@ pub fn render_table_row(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let is_striped = table_context.striped;
+    let is_striped = table_context.row_look.striped;
     let is_last = row_index == table_context.total_row_count - 1;
     let bg = if row_index % 2 == 1 && is_striped {
         Some(cx.theme().colors().text.opacity(0.05))
@@ -39,12 +39,12 @@ pub fn render_table_row(
         .id(("table_row", row_index))
         .size_full()
         .when_some(bg, gpui::Styled::bg)
-        .when(table_context.show_row_hover, |row| {
+        .when(table_context.row_look.show_hover, |row| {
             row.hover(|s| s.bg(cx.theme().colors().element_hover.opacity(0.6)))
         });
 
     let pinned_cols = table_context.pinned_cols;
-    let column_filter = &table_context.column_filter;
+    let column_filter = table_context.column_filter.as_ref();
 
     // Only `Resizable` columns (independent absolute pixel widths) should leave the wrapper
     // hugging their combined width so the row border stops at the last column. Percentage
@@ -70,7 +70,7 @@ pub fn render_table_row(
         div()
             .flex()
             .flex_row()
-            .when(!is_striped && table_context.show_row_borders, |row| {
+            .when(!is_striped && table_context.row_look.show_borders, |row| {
                 row.border_b_1().map(|row| {
                     if is_last {
                         row.border_color(transparent_black())

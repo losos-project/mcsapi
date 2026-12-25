@@ -6,7 +6,7 @@ mod pointer;
 
 use super::{ContextMenu, ContextMenuEntry};
 use crate::{KeyBinding, ListItem, prelude::*};
-use gpui::{DismissEvent, Role, prelude::*};
+use gpui::{Action, Role, prelude::*};
 
 impl ContextMenu {
     pub(super) fn render_menu_entry(
@@ -33,11 +33,8 @@ impl ContextMenu {
         // the action's binding the same way the visible accelerator (rendered
         // below) is.
         let keyboard_shortcut = action.as_ref().and_then(|action| {
-            let binding = self.action_context.as_ref().map_or_else(
-                || KeyBinding::for_action(&**action, cx),
-                |focus| KeyBinding::for_action_in(&**action, focus, cx),
-            );
-            binding.keyboard_shortcut_text(window, cx)
+            self.key_binding(&**action, cx)
+                .keyboard_shortcut_text(window, cx)
         });
 
         let handler = handler.clone();
@@ -99,20 +96,8 @@ impl ContextMenu {
                     .justify_between()
                     .child(label_element)
                     .debug_selector(|| format!("MENU_ITEM-{label}"))
-                    .children(action.as_ref().map(|action| {
-                        let binding = self.action_context.as_ref().map_or_else(
-                            || KeyBinding::for_action(&**action, cx),
-                            |focus| KeyBinding::for_action_in(&**action, focus, cx),
-                        );
-
-                        div()
-                            .ml_4()
-                            .child(binding.disabled(*disabled))
-                            .when(*disabled && documentation_aside.is_some(), |parent| {
-                                parent.invisible()
-                            })
-                    }))
-                    .when(*disabled && documentation_aside.is_some(), |parent| {
+                    .children(self.render_key_binding(entry, cx))
+                    .when(entry.explains_why_disabled(), |parent| {
                         parent.child(
                             Icon::new(IconName::Info)
                                 .size(IconSize::XSmall)
@@ -122,16 +107,11 @@ impl ContextMenu {
             );
         let item = self.with_end_slot(item, entry, cx).on_click({
             let context = self.action_context.clone();
-            let keep_open_on_confirm = self.keep_open_on_confirm;
             move |_, window, cx| {
                 handler(context.as_ref(), window, cx);
                 menu.update(cx, |menu, cx| {
                     menu.clicked = true;
-                    if keep_open_on_confirm {
-                        menu.rebuild(window, cx);
-                    } else {
-                        cx.emit(DismissEvent);
-                    }
+                    menu.finish_confirm(window, cx);
                 })
                 .ok();
             }
@@ -140,10 +120,40 @@ impl ContextMenu {
         self.with_documentation_aside(
             div().id(("context-menu-child", ix)),
             ix,
-            documentation_aside,
+            documentation_aside.as_ref(),
             cx,
         )
         .child(item)
         .into_any_element()
+    }
+
+    fn key_binding(&self, action: &dyn Action, cx: &mut Context<Self>) -> KeyBinding {
+        self.action_context.as_ref().map_or_else(
+            || KeyBinding::for_action(action, cx),
+            |focus| KeyBinding::for_action_in(action, focus, cx),
+        )
+    }
+
+    fn render_key_binding(
+        &self,
+        entry: &ContextMenuEntry,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        let binding = self.key_binding(&**entry.action.as_ref()?, cx);
+
+        Some(
+            div()
+                .ml_4()
+                .child(binding.disabled(entry.disabled))
+                .when(entry.explains_why_disabled(), gpui::Styled::invisible),
+        )
+    }
+}
+
+impl ContextMenuEntry {
+    /// Whether the row shows a mark in place of its key binding: the documentation beside the
+    /// menu says why the entry is disabled.
+    fn explains_why_disabled(&self) -> bool {
+        self.disabled && self.documentation_aside.is_some()
     }
 }

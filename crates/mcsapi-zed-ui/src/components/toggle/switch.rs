@@ -3,6 +3,7 @@
 mod preview;
 mod render;
 
+use crate::handlers::SharedToggleHandler;
 use std::rc::Rc;
 
 use gpui::{ElementId, Hsla, IntoElement, Window};
@@ -62,7 +63,7 @@ pub struct Switch {
     id: ElementId,
     toggle_state: ToggleState,
     disabled: bool,
-    on_click: Option<Rc<dyn Fn(&ToggleState, &mut Window, &mut App) + 'static>>,
+    on_click: Option<SharedToggleHandler>,
     label: Option<SharedString>,
     label_position: Option<SwitchLabelPosition>,
     label_size: LabelSize,

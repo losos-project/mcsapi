@@ -3,6 +3,7 @@ mod render;
 #[cfg(test)]
 mod tests;
 
+use crate::handlers::{ClickHandler, TooltipBuilder};
 use crate::{Tooltip, prelude::*};
 use gpui::{AnyView, ClickEvent, prelude::*};
 
@@ -13,12 +14,12 @@ pub struct UpdateButton {
     icon_animate: bool,
     icon_color: Option<Color>,
     message: SharedString,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
+    tooltip: Option<TooltipBuilder>,
     disabled: bool,
     show_dismiss: bool,
     progress: Option<f32>,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    on_dismiss: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    on_click: Option<ClickHandler>,
+    on_dismiss: Option<ClickHandler>,
 }
 
 impl UpdateButton {

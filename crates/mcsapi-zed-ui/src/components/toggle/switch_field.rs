@@ -2,7 +2,8 @@
 
 mod preview;
 
-use std::{rc::Rc, sync::Arc};
+use crate::handlers::{SharedToggleHandler, SharedTooltipBuilder};
+use std::rc::Rc;
 
 use gpui::{AnyView, ElementId, IntoElement, Styled, Window, prelude::*};
 
@@ -35,10 +36,10 @@ pub struct SwitchField {
     label: Option<SharedString>,
     description: Option<SharedString>,
     toggle_state: ToggleState,
-    on_click: Arc<dyn Fn(&ToggleState, &mut Window, &mut App) + 'static>,
+    on_click: SharedToggleHandler,
     disabled: bool,
     color: SwitchColor,
-    tooltip: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyView>>,
+    tooltip: Option<SharedTooltipBuilder>,
     tab_index: Option<isize>,
 }
 
@@ -55,7 +56,7 @@ impl SwitchField {
             label: label.map(Into::into),
             description,
             toggle_state: toggle_state.into(),
-            on_click: Arc::new(on_click),
+            on_click: Rc::new(on_click),
             disabled: false,
             color: SwitchColor::Accent,
             tooltip: None,

@@ -2,12 +2,11 @@
 
 use super::Button;
 use crate::traits::animation_ext::CommonAnimationExt;
-use crate::{ButtonCommon, ButtonLike, Icon, Label};
+use crate::{ButtonCommon, Icon, Label};
 use crate::{Color, DynamicSpacing, KeybindingPosition, prelude::*};
 
 impl RenderOnce for Button {
-    #[allow(refining_impl_trait)]
-    fn render(mut self, window: &mut Window, cx: &mut App) -> ButtonLike {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let is_disabled = self.base.disabled;
         let is_selected = self.base.selected;
 

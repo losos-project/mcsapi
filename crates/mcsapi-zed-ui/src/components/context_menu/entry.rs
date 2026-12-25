@@ -1,8 +1,8 @@
 //! [`ContextMenuEntry`], a row with a label and a handler, and its setters.
 
-use super::{DocumentationAside, DocumentationSide};
+use super::{DocumentationAside, DocumentationSide, MenuEntryHandler};
 use crate::prelude::*;
-use gpui::{Action, AnyElement, App, FocusHandle, prelude::*};
+use gpui::{Action, AnyElement, App, prelude::*};
 use std::rc::Rc;
 
 pub struct ContextMenuEntry {
@@ -14,14 +14,14 @@ pub struct ContextMenuEntry {
     pub(super) icon_position: IconPosition,
     pub(super) icon_size: IconSize,
     pub(super) icon_color: Option<Color>,
-    pub(super) handler: Rc<dyn Fn(Option<&FocusHandle>, &mut Window, &mut App)>,
-    pub(super) secondary_handler: Option<Rc<dyn Fn(Option<&FocusHandle>, &mut Window, &mut App)>>,
+    pub(super) handler: MenuEntryHandler,
+    pub(super) secondary_handler: Option<MenuEntryHandler>,
     pub(super) action: Option<Box<dyn Action>>,
     pub(super) disabled: bool,
     pub(super) documentation_aside: Option<DocumentationAside>,
     pub(super) end_slot_icon: Option<IconName>,
     pub(super) end_slot_title: Option<SharedString>,
-    pub(super) end_slot_handler: Option<Rc<dyn Fn(Option<&FocusHandle>, &mut Window, &mut App)>>,
+    pub(super) end_slot_handler: Option<MenuEntryHandler>,
     pub(super) show_end_slot_on_hover: bool,
 }
 

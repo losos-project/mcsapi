@@ -1,7 +1,7 @@
 //! Choosing the selected row, its end slot, or nothing at all.
 
 use super::{
-    ContextMenu, ContextMenuEntry, ContextMenuItem,
+    AfterConfirm, ContextMenu, ContextMenuEntry, ContextMenuItem,
     submenu::{SubmenuOpenTrigger, SubmenuState},
 };
 use crate::prelude::*;
@@ -19,7 +19,7 @@ impl ContextMenu {
         if let Some(ContextMenuItem::Submenu { builder, .. }) = self.items.get(ix) {
             self.open_submenu(
                 ix,
-                builder.clone(),
+                &builder.clone(),
                 SubmenuOpenTrigger::Keyboard,
                 window,
                 cx,
@@ -51,15 +51,11 @@ impl ContextMenu {
             (handler)(context, window, cx);
         }
 
-        if self.main_menu.is_some() && !self.keep_open_on_confirm {
+        if self.main_menu.is_some() && self.after_confirm == AfterConfirm::Close {
             self.clicked = true;
         }
 
-        if self.keep_open_on_confirm {
-            self.rebuild(window, cx);
-        } else {
-            cx.emit(DismissEvent);
-        }
+        self.finish_confirm(window, cx);
     }
 
     pub fn secondary_confirm(
@@ -75,7 +71,7 @@ impl ContextMenu {
         if let Some(ContextMenuItem::Submenu { builder, .. }) = self.items.get(ix) {
             self.open_submenu(
                 ix,
-                builder.clone(),
+                &builder.clone(),
                 SubmenuOpenTrigger::Keyboard,
                 window,
                 cx,
@@ -111,14 +107,18 @@ impl ContextMenu {
             (handler)(context, window, cx);
         }
 
-        if self.main_menu.is_some() && !self.keep_open_on_confirm {
+        if self.main_menu.is_some() && self.after_confirm == AfterConfirm::Close {
             self.clicked = true;
         }
 
-        if self.keep_open_on_confirm {
-            self.rebuild(window, cx);
-        } else {
-            cx.emit(DismissEvent);
+        self.finish_confirm(window, cx);
+    }
+
+    /// Closes the menu after a row was chosen, or rebuilds it if it stays open.
+    pub(super) fn finish_confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.after_confirm {
+            AfterConfirm::StayOpen => self.rebuild(window, cx),
+            AfterConfirm::Close => cx.emit(DismissEvent),
         }
     }
 

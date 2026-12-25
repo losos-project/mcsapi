@@ -37,7 +37,7 @@ pub enum IconDecorationKind {
 }
 
 impl IconDecorationKind {
-    fn fg(&self) -> KnockoutIconName {
+    fn fg(self) -> KnockoutIconName {
         match self {
             Self::X => KnockoutIconName::XFg,
             Self::Dot => KnockoutIconName::DotFg,
@@ -45,7 +45,7 @@ impl IconDecorationKind {
         }
     }
 
-    fn bg(&self) -> KnockoutIconName {
+    fn bg(self) -> KnockoutIconName {
         match self {
             Self::X => KnockoutIconName::XBg,
             Self::Dot => KnockoutIconName::DotBg,

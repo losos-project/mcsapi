@@ -1,3 +1,4 @@
+use crate::handlers::ClickHandler;
 use crate::prelude::*;
 use gpui::{ClickEvent, SharedString};
 
@@ -8,7 +9,7 @@ pub struct AgentSetupButton {
     name: Option<SharedString>,
     state: Option<AnyElement>,
     disabled: bool,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    on_click: Option<ClickHandler>,
 }
 
 impl AgentSetupButton {

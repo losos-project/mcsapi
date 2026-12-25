@@ -28,8 +28,8 @@ impl RenderOnce for TreeViewItem {
 
         let aria_label = self.label.clone();
         let root_item = self.root_item;
-        let expanded = self.expanded;
-        let selected = self.selected;
+        let expanded = self.expansion.expanded;
+        let selected = self.state.selected;
 
         h_flex()
             .id(self.id)
@@ -57,7 +57,7 @@ impl RenderOnce for TreeViewItem {
                     .border_1()
                     .border_color(transparent_border)
                     .focus_visible(|s| s.border_color(focused_border))
-                    .when(self.selected, |this| {
+                    .when(self.state.selected, |this| {
                         this.border_color(selected_border).bg(selected_bg)
                     })
                     .hover(|s| s.bg(cx.theme().colors().element_hover))
@@ -66,7 +66,7 @@ impl RenderOnce for TreeViewItem {
 
                         if self.root_item {
                             this.child(
-                                Disclosure::new("toggle", self.expanded)
+                                Disclosure::new("toggle", self.expansion.expanded)
                                     .when_some(self.on_toggle.clone(), |disclosure, on_toggle| {
                                         disclosure.on_toggle_expanded(on_toggle)
                                     })
@@ -75,7 +75,7 @@ impl RenderOnce for TreeViewItem {
                             )
                             .child(
                                 Label::new(label)
-                                    .when(!self.selected, |this| this.color(Color::Muted)),
+                                    .when(!self.state.selected, |this| this.color(Color::Muted)),
                             )
                         } else {
                             this.child(indentation_line).child(
@@ -83,10 +83,9 @@ impl RenderOnce for TreeViewItem {
                                     .id("nested_inner_tree_view_item")
                                     .w_full()
                                     .flex_grow_1()
-                                    .child(
-                                        Label::new(label)
-                                            .when(!self.selected, |this| this.color(Color::Muted)),
-                                    ),
+                                    .child(Label::new(label).when(!self.state.selected, |this| {
+                                        this.color(Color::Muted)
+                                    })),
                             )
                         }
                     })
@@ -94,7 +93,7 @@ impl RenderOnce for TreeViewItem {
                     .when_some(self.tab_index, gpui::InteractiveElement::tab_index)
                     .when_some(self.on_hover, |this, on_hover| this.on_hover(on_hover))
                     .when_some(
-                        self.on_click.filter(|_| !self.disabled),
+                        self.on_click.filter(|_| !self.state.disabled),
                         |this, on_click| this.on_click(on_click),
                     )
                     .when_some(self.on_secondary_mouse_down, |this, on_mouse_down| {

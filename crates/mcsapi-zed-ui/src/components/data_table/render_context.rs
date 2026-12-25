@@ -1,18 +1,33 @@
 //! What the header and every row need to know about their table to be drawn.
 
-use super::Table;
-use crate::{AnyElement, App, Div, Window, redistribute_hidden_widths, table_row::TableRow};
-use gpui::{Length, ScrollHandle, Stateful};
-use std::rc::Rc;
+use super::{RowMapper, Table};
+use crate::{App, redistribute_hidden_widths, table_row::TableRow};
+use gpui::{Length, ScrollHandle};
+
+/// How a table tells its rows apart.
+#[derive(Clone, Copy)]
+pub struct TableRowLook {
+    pub striped: bool,
+    pub show_borders: bool,
+    pub show_hover: bool,
+}
+
+impl Default for TableRowLook {
+    fn default() -> Self {
+        Self {
+            striped: false,
+            show_borders: true,
+            show_hover: true,
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct TableRenderContext {
-    pub striped: bool,
-    pub show_row_borders: bool,
-    pub show_row_hover: bool,
+    pub row_look: TableRowLook,
     pub total_row_count: usize,
     pub column_widths: Option<TableRow<Length>>,
-    pub map_row: Option<Rc<dyn Fn((usize, Stateful<Div>), &mut Window, &mut App) -> AnyElement>>,
+    pub map_row: Option<RowMapper>,
     pub use_ui_font: bool,
     pub disable_base_cell_style: bool,
     pub pinned_cols: usize,
@@ -28,9 +43,7 @@ pub struct TableRenderContext {
 impl TableRenderContext {
     pub(super) fn new(table: &Table, h_scroll_handle: Option<ScrollHandle>, cx: &App) -> Self {
         Self {
-            striped: table.striped,
-            show_row_borders: table.show_row_borders,
-            show_row_hover: table.show_row_hover,
+            row_look: table.row_look,
             total_row_count: table.rows.len(),
             column_widths: table
                 .column_width_config
@@ -48,9 +61,7 @@ impl TableRenderContext {
     #[must_use]
     pub fn for_column_widths(column_widths: Option<TableRow<Length>>, use_ui_font: bool) -> Self {
         Self {
-            striped: false,
-            show_row_borders: true,
-            show_row_hover: true,
+            row_look: TableRowLook::default(),
             total_row_count: 0,
             column_widths,
             map_row: None,
@@ -71,10 +82,8 @@ impl TableRenderContext {
 }
 
 /// Returns `true` when the column at `col_idx` should be rendered (i.e. not filtered out).
-pub(super) fn column_is_visible(filter: &Option<TableRow<bool>>, col_idx: usize) -> bool {
-    filter
-        .as_ref()
-        .is_none_or(|mask| !mask.get(col_idx).copied().unwrap_or(false))
+pub(super) fn column_is_visible(filter: Option<&TableRow<bool>>, col_idx: usize) -> bool {
+    filter.is_none_or(|mask| !mask.get(col_idx).copied().unwrap_or(false))
 }
 
 /// True when the table should render a pinned section and a separate scrollable section.

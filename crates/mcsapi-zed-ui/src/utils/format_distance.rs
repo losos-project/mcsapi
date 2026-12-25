@@ -92,8 +92,8 @@ impl std::fmt::Display for FormatDistance {
 ///
 /// ## Arguments
 ///
-/// * `date` - A [NaiveDateTime`] object representing the date of interest
-/// * `base_date` - A [NaiveDateTime`] object representing the base date against which the comparison is made
+/// * `date` - A [`NaiveDateTime`] object representing the date of interest
+/// * `base_date` - A [`NaiveDateTime`] object representing the base date against which the comparison is made
 fn distance_in_seconds(date: NaiveDateTime, base_date: NaiveDateTime) -> i64 {
     let duration = date.signed_duration_since(base_date);
     -duration.num_seconds()

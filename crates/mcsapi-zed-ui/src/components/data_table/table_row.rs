@@ -37,7 +37,9 @@ impl<T> TableRow<T> {
     /// Attempts to construct a `TableRow` from a `Vec<T>`, returning an error if the length does not match `expected_len`.
     ///
     /// This is a fallible alternative to `from_vec`, allowing you to handle inconsistent row lengths gracefully.
-    /// Returns `Ok(TableRow)` if the length matches, or an `Err` with a descriptive message otherwise.
+    ///
+    /// # Errors
+    /// When `data` is not `expected_len` long. The error says which lengths they are.
     pub fn try_from_vec(data: Vec<T>, expected_len: usize) -> Result<Self, String> {
         if data.len() == expected_len {
             Ok(Self(data))
