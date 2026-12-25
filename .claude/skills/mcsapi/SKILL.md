@@ -72,7 +72,7 @@ dx serve --hot-patch --platform linux -p mcsapi-compositor --example tiling \
   --features hotpatch --args clock
 ```
 
-- Edits to `Shell` methods in the binary's own crate (`examples/tiling.rs`,
+- Edits to `Shell` methods in the binary's own crate (`examples/tiling/`,
   or a desktop's `main.rs` crate) apply on save without restarting; windows,
   clients and shell state survive. The shell must be wrapped in
   `mcsapi_compositor::Hot`.

@@ -1,0 +1,162 @@
+//! Buffers from the GPU on the bare seat, and waiting for their fences.
+
+use std::io;
+
+use smithay::{
+    backend::{
+        allocator::{Buffer as _, dmabuf::Dmabuf},
+        renderer::ImportDma,
+    },
+    delegate_dmabuf, delegate_drm_syncobj,
+    reexports::{
+        calloop::{EventSource, Interest},
+        wayland_server::{Client, DisplayHandle, Resource, protocol::wl_surface::WlSurface},
+    },
+    wayland::{
+        compositor::{
+            BufferAssignment, CompositorHandler as _, SurfaceAttributes, add_blocker, with_states,
+        },
+        dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier, get_dmabuf},
+        drm_syncobj::{DrmSyncobjCachedState, DrmSyncobjHandler, DrmSyncobjState},
+    },
+};
+use tracing::warn;
+
+use super::{Host, backend::Backend};
+use crate::Shell;
+
+/// Offers buffers from the GPU, and explicit fences for them, on the bare
+/// seat only: the feedback names the DRM device clients should allocate on,
+/// and the nested window has none.
+pub(super) fn offer<S: Shell + 'static>(
+    dh: &DisplayHandle,
+    dmabuf_state: &mut DmabufState,
+    backend: &Backend,
+) -> (Option<DmabufGlobal>, Option<DrmSyncobjState>) {
+    match backend {
+        Backend::Kms(k) => {
+            let global = match k.dmabuf_feedback() {
+                Ok(feedback) => {
+                    Some(dmabuf_state.create_global_with_default_feedback::<Host<S>>(dh, &feedback))
+                }
+                // Clients still draw into shared memory, in software.
+                Err(e) => {
+                    warn!(error = %e, "cannot offer dma-buf buffers");
+                    None
+                }
+            };
+            // The protocol only carries fences for dma-buf buffers.
+            let syncobj = global
+                .as_ref()
+                .and(k.syncobj_device())
+                .map(|device| DrmSyncobjState::new::<Host<S>>(dh, device));
+            (global, syncobj)
+        }
+        _ => (None, None),
+    }
+}
+
+impl<S: Shell + 'static> Host<S> {
+    /// Holds back a commit whose new dma-buf the client's GPU has not
+    /// finished drawing, until it has: the explicit acquire point when the
+    /// client sent one, else the buffer's implicit fences. Drawing it
+    /// earlier would sample a half-drawn frame where the driver does not
+    /// wait on the fences itself, or stall the compositor's whole frame on
+    /// one client where it does.
+    pub(super) fn wait_for_buffer(&mut self, surface: &WlSurface) {
+        let (acquire, dmabuf) = with_states(surface, |states| {
+            let acquire = states
+                .cached_state
+                .get::<DrmSyncobjCachedState>()
+                .pending()
+                .acquire_point
+                .clone();
+            let dmabuf = match &states
+                .cached_state
+                .get::<SurfaceAttributes>()
+                .pending()
+                .buffer
+            {
+                Some(BufferAssignment::NewBuffer(buffer)) => get_dmabuf(buffer).ok().cloned(),
+                _ => None,
+            };
+            (acquire, dmabuf)
+        });
+        let (Some(dmabuf), Some(client)) = (dmabuf, surface.client()) else {
+            return;
+        };
+        if let Some(acquire) = acquire {
+            match acquire.generate_blocker() {
+                Ok((blocker, source)) => {
+                    if self.unblock_when(source, client.clone()) {
+                        add_blocker(surface, blocker);
+                        return;
+                    }
+                }
+                // Explicit sync is only offered where this works; if it
+                // still fails, fall back to the implicit fences below.
+                Err(e) => warn!(error = %e, "cannot wait on an acquire point"),
+            }
+        }
+        // `Err` here means every fence has already signalled.
+        if let Ok((blocker, source)) = dmabuf.generate_blocker(Interest::READ)
+            && self.unblock_when(source, client)
+        {
+            add_blocker(surface, blocker);
+        }
+    }
+
+    /// Re-evaluates `client`'s blocked commits once `source` fires; false
+    /// if the source could not be put on the loop.
+    fn unblock_when<Src>(&self, source: Src, client: Client) -> bool
+    where
+        Src: EventSource<Event = (), Ret = io::Result<()>> + 'static,
+    {
+        let inserted = self.loop_handle.insert_source(source, move |_, _, host| {
+            let dh = host.display.clone();
+            host.client_compositor_state(&client)
+                .blocker_cleared(host, &dh);
+            Ok(())
+        });
+        if let Err(e) = &inserted {
+            warn!(error = %e.error, "cannot wait on a buffer's fence");
+        }
+        inserted.is_ok()
+    }
+}
+
+impl<S: Shell + 'static> DmabufHandler for Host<S> {
+    fn dmabuf_state(&mut self) -> &mut DmabufState {
+        &mut self.dmabuf_state
+    }
+
+    /// Imports the buffer into the renderer as it is created, so a client
+    /// whose buffer the GPU cannot sample learns now (and can try another
+    /// format or modifier) rather than showing nothing later. The renderer
+    /// keeps the import for when the buffer is drawn.
+    fn dmabuf_imported(
+        &mut self,
+        _global: &DmabufGlobal,
+        dmabuf: Dmabuf,
+        notifier: ImportNotifier,
+    ) {
+        match self.backend.renderer().import_dmabuf(&dmabuf, None) {
+            Ok(_) => {
+                let _ = notifier.successful::<Self>();
+            }
+            Err(e) => {
+                warn!(error = %e, format = ?dmabuf.format(), "cannot import a client's dma-buf");
+                notifier.failed();
+            }
+        }
+    }
+}
+
+impl<S: Shell + 'static> DrmSyncobjHandler for Host<S> {
+    fn drm_syncobj_state(&mut self) -> Option<&mut DrmSyncobjState> {
+        self.syncobj_state.as_mut()
+    }
+}
+
+delegate_dmabuf!(@<S: Shell + 'static> Host<S>);
+delegate_drm_syncobj!(@<S: Shell + 'static> Host<S>);

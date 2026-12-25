@@ -1,0 +1,74 @@
+//! Runtime panels and overlays, which the compositor places itself.
+
+use smithay::{
+    desktop::Window,
+    reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State as ToplevelState,
+};
+
+use super::Host;
+use crate::{Reserved, Role, Shell};
+
+/// A toplevel from a runtime client with a panel or overlay role, placed by
+/// the compositor instead of the shell.
+pub(super) struct Layer {
+    pub(super) window: Window,
+    pub(super) role: Role,
+}
+
+impl<S: Shell + 'static> Host<S> {
+    /// Places panels and overlays on the output and tells the shell what
+    /// panels cover.
+    pub(super) fn arrange_layers(&mut self) {
+        let size = self.backend.size();
+        for layer in &self.layers {
+            let Some(g) = layer.role.geometry((size.w, size.h)) else {
+                continue;
+            };
+            if let Some(toplevel) = layer.window.toplevel() {
+                toplevel.with_pending_state(|state| {
+                    state.size = Some(g.size);
+                    state.states.set(ToplevelState::Activated);
+                });
+                if toplevel.is_initial_configure_sent() {
+                    toplevel.send_pending_configure();
+                }
+            }
+            let offset = layer.window.geometry().loc;
+            self.space
+                .map_element(layer.window.clone(), g.loc - offset, false);
+            self.space.raise_element(&layer.window, false);
+        }
+        // Runtime panels and layer-shell surfaces both start from the
+        // output's edges, so the larger of the two covers each edge.
+        let panels = Reserved::of(self.layers.iter().map(|l| l.role));
+        let wlr = self.arrange_wlr_layers();
+        self.lock
+            .resize((self.backend.size().w, self.backend.size().h));
+        let reserved = Reserved {
+            top: panels.top.max(wlr.top),
+            bottom: panels.bottom.max(wlr.bottom),
+            left: panels.left.max(wlr.left),
+            right: panels.right.max(wlr.right),
+        };
+        if reserved != self.reserved {
+            self.reserved = reserved;
+            self.shell.set_reserved(reserved);
+        }
+    }
+
+    /// The topmost panel or overlay under the pointer; an overlay takes all.
+    pub(super) fn layer_under(&self) -> Option<&Layer> {
+        let size = self.backend.size();
+        let (x, y) = self.point();
+        self.layers.iter().rev().find(|layer| {
+            layer.role.geometry((size.w, size.h)).is_some_and(|g| {
+                x >= g.loc.x && y >= g.loc.y && x < g.loc.x + g.size.w && y < g.loc.y + g.size.h
+            })
+        })
+    }
+
+    /// The overlay that has the keyboard, if one is mapped.
+    pub(super) fn overlay(&self) -> Option<&Layer> {
+        self.layers.iter().rev().find(|l| l.role == Role::Overlay)
+    }
+}

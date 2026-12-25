@@ -30,7 +30,7 @@ use smithay::{
 };
 use tracing::{info, warn};
 
-use super::{ClientState, Host};
+use super::{Host, client::ClientState};
 use crate::{Sandbox, Shell};
 
 pub(super) struct Security<S: Shell + 'static> {

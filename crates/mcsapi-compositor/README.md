@@ -241,7 +241,7 @@ $ dx serve --hot-patch --platform linux -p mcsapi-compositor --example tiling \
     --features hotpatch --args clock
 ```
 
-Edit a `Shell` method in `examples/tiling.rs` (placements, keys, painting,
+Edit a `Shell` method in `examples/tiling/` (placements, keys, painting,
 chrome) and save: about a second later the window draws with the new code.
 The window, its Wayland clients and the shell's state stay alive. This is
 [Subsecond](https://crates.io/crates/subsecond) hot-patching, wired in through

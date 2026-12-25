@@ -1,0 +1,139 @@
+//! A configuration a client builds, and whether it keeps the output as it is.
+
+use std::sync::Mutex;
+
+use smithay::reexports::{
+    wayland_protocols_wlr::output_management::v1::server::{
+        zwlr_output_configuration_head_v1::ZwlrOutputConfigurationHeadV1,
+        zwlr_output_configuration_v1::{self, ZwlrOutputConfigurationV1},
+        zwlr_output_manager_v1::{self, ZwlrOutputManagerV1},
+    },
+    wayland_server::{Client, DataInit, Dispatch, DisplayHandle, Resource, backend::ClientId},
+};
+
+use super::{super::Host, change::HeadChange, heads::current_mode};
+use crate::Shell;
+
+/// A configuration being built: its serial, the head's place in it
+/// (`Some(None)` disabled, `Some(Some(_))` enabled with these changes), and
+/// whether it was applied or tested already.
+#[derive(Default)]
+struct Pending {
+    pub(super) serial: u32,
+    pub(super) head: Option<Option<ZwlrOutputConfigurationHeadV1>>,
+    used: bool,
+}
+
+impl<S: Shell + 'static> Dispatch<ZwlrOutputManagerV1, ()> for Host<S> {
+    fn request(
+        host: &mut Self,
+        _client: &Client,
+        manager: &ZwlrOutputManagerV1,
+        request: zwlr_output_manager_v1::Request,
+        _data: &(),
+        _dh: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        match request {
+            zwlr_output_manager_v1::Request::CreateConfiguration { id, serial } => {
+                data_init.init(
+                    id,
+                    Mutex::new(Pending {
+                        serial,
+                        ..Pending::default()
+                    }),
+                );
+            }
+            zwlr_output_manager_v1::Request::Stop => {
+                let config = &mut host.output_config;
+                if let Some(i) = config.heads.iter().position(|h| &h.manager == manager) {
+                    let head = config.heads.remove(i);
+                    head.mode.finished();
+                    head.head.finished();
+                }
+                manager.finished();
+            }
+            _ => {}
+        }
+    }
+
+    fn destroyed(host: &mut Self, _client: ClientId, manager: &ZwlrOutputManagerV1, _data: &()) {
+        host.output_config.heads.retain(|h| &h.manager != manager);
+    }
+}
+
+impl<S: Shell + 'static> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>> for Host<S> {
+    fn request(
+        host: &mut Self,
+        _client: &Client,
+        configuration: &ZwlrOutputConfigurationV1,
+        request: zwlr_output_configuration_v1::Request,
+        pending: &Mutex<Pending>,
+        _dh: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        let mut pending = pending.lock().unwrap_or_else(|e| e.into_inner());
+        let configured = |pending: &Pending| {
+            if pending.head.is_some() {
+                configuration.post_error(
+                    zwlr_output_configuration_v1::Error::AlreadyConfiguredHead,
+                    "the head is already in this configuration",
+                );
+            }
+            pending.head.is_some()
+        };
+        match request {
+            zwlr_output_configuration_v1::Request::EnableHead { id, .. } => {
+                if configured(&pending) {
+                    return;
+                }
+                let head = data_init.init(id, Mutex::new(HeadChange::default()));
+                pending.head = Some(Some(head));
+            }
+            zwlr_output_configuration_v1::Request::DisableHead { .. } => {
+                if configured(&pending) {
+                    return;
+                }
+                pending.head = Some(None);
+            }
+            zwlr_output_configuration_v1::Request::Apply
+            | zwlr_output_configuration_v1::Request::Test => {
+                if std::mem::replace(&mut pending.used, true) {
+                    configuration.post_error(
+                        zwlr_output_configuration_v1::Error::AlreadyUsed,
+                        "the configuration was already applied or tested",
+                    );
+                    return;
+                }
+                if pending.serial != host.output_config.serial {
+                    configuration.cancelled();
+                    return;
+                }
+                let Some(head) = &pending.head else {
+                    configuration.post_error(
+                        zwlr_output_configuration_v1::Error::UnconfiguredHead,
+                        "the head is not in this configuration",
+                    );
+                    return;
+                };
+                let mode = current_mode(&host.output);
+                // The only display cannot be turned off this way (output
+                // power does that), and nothing about it can change.
+                let keeps = head
+                    .as_ref()
+                    .and_then(|h| h.data::<Mutex<HeadChange>>())
+                    .is_some_and(|c| {
+                        c.lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .keeps(mode, host.vrr)
+                    });
+                if keeps {
+                    configuration.succeeded();
+                } else {
+                    configuration.failed();
+                }
+            }
+            _ => {}
+        }
+    }
+}
