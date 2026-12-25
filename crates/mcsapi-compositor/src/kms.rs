@@ -46,11 +46,9 @@
 //!
 //! By default the frame is drawn on the processor, by Mesa's llvmpipe, into
 //! dumb buffers the display controller scans out ([`Rendering`]). The GPU's
-//! 3D engine then stays free for a virtual machine that is given the card,
-//! a game, or nothing at all, which also lets it idle at its lowest clock.
-//! The drawing is the same GLES drawing either way, so the savings come
-//! from what is drawn (see `host::scene`), not from a second renderer.
-//! `MCSAPI_RENDERER=gpu` draws on the GPU instead.
+//! 3D engine is left to a virtual machine that is given the card, and to
+//! clients, whose finished pictures it copies to memory for the processor
+//! ([`Copier`]). `MCSAPI_RENDERER=gpu` draws the frame on the GPU too.
 
 use std::collections::VecDeque;
 
@@ -72,8 +70,10 @@ use smithay::{
 };
 
 use crate::{Renderer as Rendering, host::held::Held};
+pub(crate) use copier::Copier;
 
 mod connected;
+mod copier;
 mod displays;
 mod gamma;
 mod gpu;
@@ -97,6 +97,8 @@ pub(crate) struct Kms {
     /// What `renderer` is: software, unless the GPU was asked for or
     /// software was not to be had.
     rendering: Rendering,
+    /// Brings what clients draw on the GPU to a `renderer` that is not one.
+    pub(crate) copier: Option<Copier>,
     pub(crate) libinput: Libinput,
     /// The node clients should allocate their buffers on: the GPU's render
     /// node, else (a display-only device) the node this session opened.

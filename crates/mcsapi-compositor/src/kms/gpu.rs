@@ -3,7 +3,7 @@
 use std::{io, path::PathBuf};
 
 use smithay::{
-    backend::{drm::DrmDeviceFd, renderer::ImportDma, udev},
+    backend::{allocator::dmabuf::Dmabuf, drm::DrmDeviceFd, renderer::ImportDma, udev},
     wayland::{
         dmabuf::{DmabufFeedback, DmabufFeedbackBuilder},
         drm_syncobj::supports_syncobj_eventfd,
@@ -52,27 +52,38 @@ fn on_a_bus(path: &std::path::Path) -> bool {
 }
 
 impl Kms {
-    /// The device clients are told to draw dma-bufs on, as a `dev_t`; none
-    /// in software, where they draw into shared memory.
-    pub(crate) fn client_device(&self) -> Option<u64> {
+    /// The device captures of the screen are drawn into dma-bufs on, as a
+    /// `dev_t`; none in software, whose captures go into shared memory.
+    pub(crate) fn capture_device(&self) -> Option<u64> {
         (self.rendering == Rendering::Gpu).then(|| self.node.dev_id())
     }
 
     /// The `zwp_linux_dmabuf_v1` feedback for every surface: the buffers
-    /// this renderer can sample from, allocated on the GPU's render node.
+    /// this renderer can sample from, or where that is the processor, the
+    /// GPU can copy for it, allocated on the GPU's render node.
     /// Every client surface is composited into the offscreen frame, none
     /// is scanned out directly, so there is no scanout tranche to offer.
     pub(crate) fn dmabuf_feedback(&self) -> io::Result<DmabufFeedback> {
-        if self.rendering == Rendering::Software {
-            // A client on the GPU would draw dma-bufs the processor then
-            // reads back, slower than the copy into shared memory a client
-            // makes when there is no dma-buf global.
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                "software rendering: clients draw into shared memory",
-            ));
+        let formats = match (self.rendering, &self.copier) {
+            (Rendering::Gpu, _) => self.renderer.dmabuf_formats(),
+            (Rendering::Software, Some(copier)) => copier.formats(),
+            (Rendering::Software, None) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "no GPU to draw on: clients draw into shared memory",
+                ));
+            }
+        };
+        DmabufFeedbackBuilder::new(self.node.dev_id(), formats).build()
+    }
+
+    /// Whether a buffer a client just made can be drawn. The renderer keeps
+    /// what it imports for when it is.
+    pub(crate) fn check_dmabuf(&mut self, buffer: &Dmabuf) -> Result {
+        match &mut self.copier {
+            Some(copier) => copier.check(buffer),
+            None => Ok(self.renderer.import_dmabuf(buffer, None).map(drop)?),
         }
-        DmabufFeedbackBuilder::new(self.node.dev_id(), self.renderer.dmabuf_formats()).build()
     }
 
     /// The device to import clients' syncobj timelines on, when it can

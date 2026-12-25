@@ -33,6 +33,8 @@ impl<S: Shell> Host<S> {
         self.dirty = false;
         self.moved = false;
         self.requested = false;
+        #[cfg(feature = "kms")]
+        self.copy_the_rest();
         let size = self.backend.size();
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.w as f32, size.h as f32));
         let painted = self.paint_frame(screen);

@@ -17,8 +17,8 @@ const SOFTWARE_MESA: [&str; 2] = ["GBM_ALWAYS_SOFTWARE", "LIBGL_ALWAYS_SOFTWARE"
 /// Runs `open`, which loads Mesa's drivers, with Mesa told to draw in
 /// software when `rendering` says so. The switches are for this one
 /// load: they are put back after it, so the clients this compositor starts
-/// choose their own drivers (a client on the GPU still draws on it, and
-/// reaches the screen through shared memory).
+/// choose their own drivers, and the GPU that copies for the processor
+/// ([`super::Copier`]) gets its own too.
 fn with_mesa<T>(rendering: Rendering, open: impl FnOnce() -> T) -> T {
     if rendering == Rendering::Gpu {
         return open();

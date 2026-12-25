@@ -5,14 +5,14 @@
 ///
 /// Software is the default: the processor draws with Mesa's llvmpipe, and
 /// the GPU only scans out what it drew, so its 3D engine stays free for a
-/// virtual machine, a game or an idle clock. Clients then draw into shared
-/// memory, as no dma-bufs are offered.
+/// virtual machine, a game or an idle clock. Clients draw on the GPU either
+/// way, where there is one.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Renderer {
     /// Mesa's llvmpipe, on the processor.
     #[default]
     Software,
-    /// The GPU's own driver, and clients' dma-bufs.
+    /// The GPU's own driver.
     Gpu,
 }
 
