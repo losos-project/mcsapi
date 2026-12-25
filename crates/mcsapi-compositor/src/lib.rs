@@ -150,7 +150,7 @@ pub struct Placement {
     pub window: WindowId,
     /// Full frame, including any server-side decoration.
     pub frame: Geometry,
-    /// Area for the window content; toplevels are configured to this size.
+    /// Area for the window content: toplevels get this size and are cut to it.
     pub client: Geometry,
     /// Whether the window has keyboard focus.
     pub focused: bool,
