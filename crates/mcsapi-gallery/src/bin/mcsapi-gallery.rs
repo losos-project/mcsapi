@@ -25,11 +25,13 @@ fn usage() -> String {
         "usage: mcsapi-gallery [--theme <preset>] [--search <text>] [widget]\npresets:",
     );
     for preset in &PRESETS {
-        text += &format!("\n  {}", preset.name.to_lowercase());
+        text += "\n  ";
+        text += &preset.name.to_lowercase();
     }
     text += "\nwidgets:";
     for specimen in specimens() {
-        text += &format!("\n  {}", specimen.name);
+        text += "\n  ";
+        text += specimen.name;
     }
     text
 }
