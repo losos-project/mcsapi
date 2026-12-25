@@ -3,11 +3,13 @@
 use std::{
     fs::File,
     io::{self, Write as _},
-    os::fd::{AsRawFd, OwnedFd},
+    os::fd::OwnedFd,
     time::{Duration, Instant},
 };
 
-use super::transfer::{poll_timeout, set_nonblocking};
+use rustix::event::{PollFd, PollFlags};
+
+use super::transfer::{set_nonblocking, wait_for};
 
 pub(super) fn write_selection(fd: OwnedFd, text: &[u8], timeout: Duration) -> io::Result<()> {
     set_nonblocking(&fd)?;
@@ -33,24 +35,18 @@ pub(super) fn write_selection(fd: OwnedFd, text: &[u8], timeout: Duration) -> io
         if remaining_time.is_zero() {
             return Err(io::Error::from(io::ErrorKind::TimedOut));
         }
-        let mut descriptor = libc::pollfd {
-            fd: pipe.as_raw_fd(),
-            events: libc::POLLOUT,
-            revents: 0,
-        };
-        // SAFETY: descriptor points to one initialized pollfd and the fd remains owned.
-        let ready = unsafe { libc::poll(&raw mut descriptor, 1, poll_timeout(remaining_time)) };
-        if ready == -1 {
-            let error = io::Error::last_os_error();
-            if error.kind() == io::ErrorKind::Interrupted {
-                continue;
-            }
-            return Err(error);
+        let mut descriptors = [PollFd::new(&pipe, PollFlags::OUT)];
+        match wait_for(&mut descriptors, remaining_time) {
+            Ok(0) => return Err(io::Error::from(io::ErrorKind::TimedOut)),
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
         }
-        if ready == 0 {
-            return Err(io::Error::from(io::ErrorKind::TimedOut));
-        }
-        if descriptor.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 {
+        let [descriptor] = descriptors;
+        if descriptor
+            .revents()
+            .intersects(PollFlags::ERR | PollFlags::HUP | PollFlags::NVAL)
+        {
             return Err(io::Error::from(io::ErrorKind::BrokenPipe));
         }
     }

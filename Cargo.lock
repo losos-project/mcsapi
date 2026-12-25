@@ -4178,7 +4178,6 @@ dependencies = [
  "accesskit 0.25.2",
  "dioxus-devtools",
  "glow 0.18.0",
- "libc",
  "mcsapi",
  "mcsapi-a11y",
  "mcsapi-canvas",
@@ -4187,6 +4186,8 @@ dependencies = [
  "mcsapi-protocols",
  "mcsapi-scene",
  "mcsapi-shell",
+ "nix",
+ "rustix 1.1.7",
  "smithay",
  "smithay-gpui",
  "subsecond",
@@ -4689,6 +4690,18 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "nix"
+version = "0.31.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
+dependencies = [
+ "bitflags 2.13.2",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+]
 
 [[package]]
 name = "no_std_io2"

@@ -1,7 +1,7 @@
 //! What wakes the event loop beside input and frames: clients, screen readers,
 //! jobs and the session's own programs.
 
-use std::{ffi::OsString, sync::Arc, time::Duration};
+use std::{ffi::OsString, os::fd::AsFd as _, sync::Arc, time::Duration};
 
 use smithay::{
     reexports::{
@@ -37,14 +37,17 @@ pub(super) fn accept_clients<S: Shell + 'static>(
     Ok(socket_name)
 }
 
-/// Carries out what clients ask of `display` as it comes.
+/// Carries out what clients ask of `display` as it comes. The loop watches a
+/// duplicate of the display's descriptor, so that the callback can own the
+/// display itself.
 pub(super) fn read_requests<S: Shell + 'static>(
     handle: &LoopHandle<'static, Host<S>>,
-    display: Display<Host<S>>,
+    mut display: Display<Host<S>>,
 ) -> Result {
+    let requests = display.as_fd().try_clone_to_owned()?;
     handle.insert_source(
-        Generic::new(display, Interest::READ, CalloopMode::Level),
-        |_, display, host| {
+        Generic::new(requests, Interest::READ, CalloopMode::Level),
+        move |_, _, host| {
             // Most requests change what is shown, and an idle client sends
             // none, so any of them is reason enough to build a frame. What
             // they change is on their surfaces, which `draw` redraws where
@@ -52,8 +55,7 @@ pub(super) fn read_requests<S: Shell + 'static>(
             // frame is built from; what else they change marks the frame
             // `dirty` where it is handled (a session lock, display power).
             host.redraw.requested = true;
-            // SAFETY: the display outlives the event loop's sources.
-            unsafe { display.get_mut().dispatch_clients(host)? };
+            display.dispatch_clients(host)?;
             Ok(PostAction::Continue)
         },
     )?;
