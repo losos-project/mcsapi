@@ -47,6 +47,7 @@ impl Tiling {
                     tiled: mcsapi_compositor::Edges::ALL,
                     maximized: false,
                     motion: None,
+                    keeps_awake: true,
                 }
             })
             .collect()
