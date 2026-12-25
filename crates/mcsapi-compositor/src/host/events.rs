@@ -1,6 +1,7 @@
 //! Routing the seat's input events to where each is handled.
 
 use mcsapi_canvas::Vec2;
+use mcsapi_nearest::Nearest;
 use smithay::backend::input::{
     AbsolutePositionEvent, Axis, ButtonState, Event, GestureBeginEvent as _, GestureEndEvent as _,
     GesturePinchUpdateEvent as _, GestureSwipeUpdateEvent as _, InputBackend, InputEvent,
@@ -88,6 +89,13 @@ impl<S: Shell + 'static> Host<S> {
                 let (h, v) = (amount(Axis::Horizontal), amount(Axis::Vertical));
                 self.axis(h, v, event.source(), Event::time_msec(&event));
             }
+            other => self.gesture_or_tablet(other),
+        }
+    }
+
+    /// Routes what only a touchpad or a drawing tablet does.
+    fn gesture_or_tablet<B: InputBackend>(&mut self, event: InputEvent<B>) {
+        match event {
             InputEvent::GestureSwipeBegin { event } => self.gesture(
                 GestureEvent::SwipeBegin {
                     fingers: event.fingers(),
@@ -96,7 +104,7 @@ impl<S: Shell + 'static> Host<S> {
             ),
             InputEvent::GestureSwipeUpdate { event } => self.gesture(
                 GestureEvent::SwipeUpdate {
-                    delta: Vec2::new(event.delta_x() as f32, event.delta_y() as f32),
+                    delta: Vec2::new(event.delta_x().nearest(), event.delta_y().nearest()),
                 },
                 Event::time_msec(&event),
             ),
@@ -114,9 +122,9 @@ impl<S: Shell + 'static> Host<S> {
             ),
             InputEvent::GesturePinchUpdate { event } => self.gesture(
                 GestureEvent::PinchUpdate {
-                    delta: Vec2::new(event.delta_x() as f32, event.delta_y() as f32),
-                    scale: event.scale() as f32,
-                    rotation: (event.rotation() as f32).to_radians(),
+                    delta: Vec2::new(event.delta_x().nearest(), event.delta_y().nearest()),
+                    scale: event.scale().nearest(),
+                    rotation: Nearest::<f32>::nearest(event.rotation()).to_radians(),
                 },
                 Event::time_msec(&event),
             ),

@@ -4,10 +4,12 @@ use smithay::input::keyboard::{FilterResult, KeysymHandle, ModifiersState};
 
 use super::Host;
 use mcsapi_protocols::input_method::InputMethod;
-use mcsapi_shell::{KeyInput, KeyRoute, Modifiers, Shell};
+use mcsapi_shell::{KeyInput, KeyRoute, Shell};
 
 #[cfg(feature = "kms")]
 use super::backend::Backend;
+#[cfg(feature = "kms")]
+use mcsapi_nearest::Nearest as _;
 
 impl<S: Shell + 'static> Host<S> {
     /// Routes a key: shell shortcut, chrome, or the focused client.
@@ -31,7 +33,7 @@ impl<S: Shell + 'static> Host<S> {
             let raw = modified.raw();
             if (first..first + 12).contains(&raw) {
                 if pressed {
-                    k.change_vt((raw - first + 1) as i32);
+                    k.change_vt((raw - first + 1).nearest());
                 }
                 return FilterResult::Intercept(());
             }
@@ -50,12 +52,7 @@ impl<S: Shell + 'static> Host<S> {
             sym,
             text,
             pressed,
-            mods: Modifiers {
-                logo: modifiers.logo,
-                shift: modifiers.shift,
-                ctrl: modifiers.ctrl,
-                alt: modifiers.alt,
-            },
+            mods: modifiers.into(),
         };
         if self.skydive_takes_key(&key, keycode) {
             return FilterResult::Intercept(());
@@ -125,7 +122,7 @@ mod tests {
     use mcsapi::WindowId;
 
     use super::*;
-    use mcsapi_shell::Placement;
+    use mcsapi_shell::{Modifiers, Placement};
 
     struct TestShell {
         keys: Vec<bool>,

@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     output::Mode as OutputMode,
     reexports::calloop::{
@@ -10,6 +11,8 @@ use smithay::{
     },
 };
 
+#[cfg(feature = "kms")]
+use super::backend::Backend;
 use super::{Host, Result};
 use crate::frames::FrameStats;
 use mcsapi_shell::{OutputTiming, Shell};
@@ -63,8 +66,8 @@ fn next_tick(deadline: Instant, interval: Duration, now: Instant) -> Instant {
     if behind > Duration::from_secs(1) {
         return now + interval;
     }
-    let missed = behind.as_nanos() / interval.as_nanos().max(1);
-    deadline + interval * (missed as u32 + 1)
+    let missed: u32 = (behind.as_nanos() / interval.as_nanos().max(1)).nearest();
+    deadline + interval * (missed + 1)
 }
 
 impl<S: Shell> Host<S> {
@@ -86,15 +89,17 @@ impl<S: Shell> Host<S> {
             return;
         }
         self.timing_checked = Some(Instant::now());
-        // On the bare seat the mode is the refresh rate, set when it opened.
-        let Some(refresh) = self.backend.monitor_refresh() else {
+        // The bare seat's output says itself when its rate changes.
+        #[cfg(feature = "kms")]
+        if let Backend::Kms(_) = self.backend {
             return;
-        };
+        }
+        let refresh = self.backend.monitor_refresh();
         if refresh != self.refresh_mhz {
             self.refresh_mhz = refresh;
             if let Some(mode) = self.output.current_mode() {
                 let mode = OutputMode {
-                    refresh: refresh as i32,
+                    refresh: refresh.nearest(),
                     ..mode
                 };
                 self.output

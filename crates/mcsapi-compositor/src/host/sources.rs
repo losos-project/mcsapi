@@ -71,7 +71,7 @@ pub(super) fn watch_screen_readers<S: Shell + 'static>(
     handle.insert_source(requests, |event, (), host| {
         if let channel::Event::Msg(request) = event {
             host.redraw.dirty = true;
-            host.atspi_request(request);
+            host.atspi_request(&request);
             host.run_commands();
         }
     })?;

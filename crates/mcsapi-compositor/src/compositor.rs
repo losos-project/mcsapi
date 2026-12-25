@@ -128,9 +128,10 @@ impl<S: Shell + 'static> Compositor<S> {
     }
 
     /// Runs the session until its window closes or the shell quits.
-    ///
     /// With the `hotpatch` feature in a debug build, this also listens for
     /// patches from `dx serve --hot-patch`; see [`Hot`](crate::Hot).
+    /// # Errors
+    /// When the display, the socket or the event loop cannot be opened.
     pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {
         hot::connect();
         host::run(self)

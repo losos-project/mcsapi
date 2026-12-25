@@ -22,7 +22,7 @@ use mcsapi_a11y as a11y;
 use mcsapi_shell::{Keysym, Modifiers, Shell};
 
 #[cfg(feature = "gpui")]
-use mcsapi_shell::GpuiApp;
+use super::gpui::Layer;
 
 #[cfg(feature = "kms")]
 use super::bare_seat;
@@ -30,14 +30,11 @@ use super::bare_seat;
 /// What a session has before its host is made.
 pub(super) struct Setup<S: Shell + 'static> {
     pub(super) shell: S,
-    /// The size asked for, which GPUI's windows start at.
-    #[cfg(feature = "gpui")]
-    pub(super) size: (i32, i32),
     pub(super) vrr: bool,
     #[cfg(feature = "gpui")]
-    pub(super) gpui: Option<GpuiApp>,
+    pub(super) gpui: Option<Layer>,
     #[cfg(feature = "gpui")]
-    pub(super) skydive_overlay: Option<GpuiApp>,
+    pub(super) skydive_overlay: Option<Layer>,
     pub(super) skydive_hotkey: Option<(Keysym, Modifiers)>,
     pub(super) merger: a11y::Merger,
     pub(super) socket_name: OsString,
@@ -101,13 +98,16 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
 
     let setup = Setup {
         shell,
-        #[cfg(feature = "gpui")]
-        size,
         vrr,
+        // The size asked for is what GPUI's windows start at.
         #[cfg(feature = "gpui")]
-        gpui,
+        gpui: gpui
+            .map(|app| Layer::start(app, size, &handle))
+            .transpose()?,
         #[cfg(feature = "gpui")]
-        skydive_overlay,
+        skydive_overlay: skydive_overlay
+            .map(|app| Layer::start(app, size, &handle))
+            .transpose()?,
         skydive_hotkey,
         merger,
         socket_name,
@@ -118,7 +118,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         backend,
         refresh_mhz,
     };
-    let mut host = Host::new(setup, &dh, &handle, event_loop.get_signal())?;
+    let mut host = Host::new(setup, &dh, &handle, event_loop.get_signal());
     #[cfg(feature = "atspi")]
     {
         host.access.atspi = Some(sources::watch_screen_readers(&handle)?);
@@ -148,14 +148,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         host.clipboard_owner_check();
         let _ = host.display.flush_clients();
     });
-    for child in host
-        .children
-        .iter_mut()
-        .chain(host.panels.runtime.iter_mut().map(|r| &mut r.child))
-    {
-        let _ = child.kill();
-        let _ = child.wait();
-    }
+    host.end_children();
     run_result?;
     Ok(())
 }

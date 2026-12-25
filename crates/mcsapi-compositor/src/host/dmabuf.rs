@@ -52,7 +52,7 @@ pub(super) fn offer<S: Shell + 'static>(
                 .map(|device| DrmSyncobjState::new::<Host<S>>(dh, device));
             (global, syncobj)
         }
-        _ => (None, None),
+        Backend::Winit(_) => (None, None),
     }
 }
 

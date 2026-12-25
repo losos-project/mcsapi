@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use super::super::Host;
 #[cfg(feature = "gpui")]
 use mcsapi_canvas::Vec2;
-use mcsapi_shell::{KeyInput, Keysym, Shell};
+use mcsapi_shell::{KeyInput, Keysym, Modifier, Shell};
 #[cfg(feature = "gpui")]
 use smithay_gpui::{Input, Request};
 
@@ -38,7 +38,7 @@ impl Pill {
         if !key.pressed {
             return self.held.remove(&keycode);
         }
-        let takes = self.typing && !key.mods.logo && !key.sym.is_modifier_key();
+        let takes = self.typing && !key.mods.holds(Modifier::Logo) && !key.sym.is_modifier_key();
         if takes {
             self.held.insert(keycode);
         }
@@ -113,16 +113,18 @@ impl<S: Shell> Host<S> {
 #[cfg(test)]
 mod tests {
     use super::Pill;
-    use mcsapi_shell::{KeyInput, Keysym, Modifiers};
+    use mcsapi_shell::{KeyInput, Keysym, Modifier, Modifiers};
 
     fn key(sym: Keysym, pressed: bool, logo: bool) -> KeyInput {
+        let none = Modifiers::default();
         KeyInput {
             sym,
             text: sym.key_char(),
             pressed,
-            mods: Modifiers {
-                logo,
-                ..Modifiers::default()
+            mods: if logo {
+                none.with(Modifier::Logo)
+            } else {
+                none
             },
         }
     }

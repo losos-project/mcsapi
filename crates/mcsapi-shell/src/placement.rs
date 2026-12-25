@@ -1,6 +1,9 @@
 //! Where windows are drawn.
 
 use mcsapi::{Geometry, WindowId};
+use mcsapi_nearest::Nearest;
+
+use crate::Edge;
 
 /// Where a window is drawn this frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -70,55 +73,65 @@ impl Motion {
     #[must_use]
     pub fn map(&self, frame: Geometry, (x, y): (f32, f32)) -> (f32, f32) {
         let (sx, sy) = self.stretch(frame);
-        (
-            self.shown.loc.x as f32 + (x - frame.loc.x as f32) * sx,
-            self.shown.loc.y as f32 + (y - frame.loc.y as f32) * sy,
-        )
+        let [to_x, to_y] = [self.shown.loc.x, self.shown.loc.y].map(Nearest::<f32>::nearest);
+        let [from_x, from_y] = [frame.loc.x, frame.loc.y].map(Nearest::<f32>::nearest);
+        (to_x + (x - from_x) * sx, to_y + (y - from_y) * sy)
     }
 
     /// How much `frame` is stretched across, and down.
     #[must_use]
     pub fn stretch(&self, frame: Geometry) -> (f32, f32) {
-        (
-            self.shown.size.w as f32 / frame.size.w.max(1) as f32,
-            self.shown.size.h as f32 / frame.size.h.max(1) as f32,
-        )
+        let [to_w, to_h] = [self.shown.size.w, self.shown.size.h].map(Nearest::<f32>::nearest);
+        let [from_w, from_h] =
+            [frame.size.w.max(1), frame.size.h.max(1)].map(Nearest::<f32>::nearest);
+        (to_w / from_w, to_h / from_h)
     }
 }
 
 /// A set of window edges.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Edges {
-    /// Left edge.
-    pub left: bool,
-    /// Right edge.
-    pub right: bool,
-    /// Top edge.
-    pub top: bool,
-    /// Bottom edge.
-    pub bottom: bool,
-}
+pub struct Edges(u8);
 
 impl Edges {
     /// No edges (a floating window).
-    pub const NONE: Self = Self {
-        left: false,
-        right: false,
-        top: false,
-        bottom: false,
-    };
+    pub const NONE: Self = Self(0);
     /// All edges (a tiled window).
-    pub const ALL: Self = Self {
-        left: true,
-        right: true,
-        top: true,
-        bottom: true,
-    };
+    pub const ALL: Self = Self::NONE
+        .with(Edge::Left)
+        .with(Edge::Right)
+        .with(Edge::Top)
+        .with(Edge::Bottom);
+
+    /// These edges, and `edge` too.
+    #[must_use]
+    pub const fn with(self, edge: Edge) -> Self {
+        Self(self.0 | (1 << edge as u8))
+    }
+
+    /// Whether `edge` is one of them.
+    #[must_use]
+    pub const fn has(self, edge: Edge) -> bool {
+        self.0 & (1 << edge as u8) != 0
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn edges_are_told_apart() {
+        let edges = [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom];
+        for edge in edges {
+            let only = Edges::NONE.with(edge);
+            assert!(
+                edges
+                    .iter()
+                    .all(|&other| only.has(other) == (other == edge))
+            );
+            assert!(Edges::ALL.has(edge) && !Edges::NONE.has(edge));
+        }
+    }
 
     #[test]
     fn only_a_refused_window_lets_the_session_sleep() {

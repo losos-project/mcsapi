@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 
+use mcsapi_nearest::Nearest as _;
 use smithay::input::keyboard::XkbConfig;
 use tracing::warn;
 
@@ -68,9 +69,6 @@ impl<S: Shell + 'static> Host<S> {
                     command @ (Command::Act { .. } | Command::Input(_)) => {
                         self.agent.queue.push_back(command);
                     }
-                    // Commands added later are ignored until handled.
-                    #[allow(unreachable_patterns)]
-                    _ => {}
                 }
             }
         }
@@ -126,7 +124,7 @@ impl<S: Shell + 'static> Host<S> {
                 value,
             }) => {
                 self.set_synthetic(true);
-                self.act(accesskit::NodeId(element), action, value);
+                self.act(accesskit::NodeId(element), action, value.as_deref());
                 self.agent.settle = 2;
             }
             Some(Command::Input(input)) => {
@@ -146,7 +144,9 @@ impl<S: Shell + 'static> Host<S> {
         }
     }
 
+    /// Milliseconds since the session began, as events carry them: after
+    /// some 49 days they start again from 0.
     pub(super) fn now_ms(&self) -> u32 {
-        self.start.elapsed().as_millis() as u32
+        (self.start.elapsed().as_millis() & u128::from(u32::MAX)).nearest()
     }
 }

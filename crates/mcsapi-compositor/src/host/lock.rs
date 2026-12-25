@@ -12,6 +12,7 @@
 
 use std::time::Duration;
 
+use mcsapi_nearest::Nearest;
 use smithay::{
     backend::renderer::{
         element::{
@@ -123,7 +124,8 @@ impl Lock {
         let Some(surface) = &self.surface else {
             return;
         };
-        let size = (size.0.max(1) as u32, size.1.max(1) as u32).into();
+        let [width, height] = [size.0.max(1), size.1.max(1)].map(Nearest::<u32>::nearest);
+        let size = (width, height).into();
         let changed = surface.with_pending_state(|state| state.size.replace(size) != Some(size));
         if changed {
             surface.send_configure();

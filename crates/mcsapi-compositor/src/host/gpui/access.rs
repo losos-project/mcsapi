@@ -5,6 +5,7 @@ use std::{borrow::Cow, collections::HashMap};
 
 use accesskit::{NodeId, TreeId, TreeInfo, TreeUpdate};
 use mcsapi_canvas::{Clipped, Pos2, Rect, Shape, TextureId, Vec2};
+use mcsapi_nearest::Nearest;
 use smithay_gpui::{WindowId, gpui::accesskit as theirs};
 
 use super::{Layer, place::Place, told::Told};
@@ -51,8 +52,8 @@ impl Access {
 
     /// Keeps the size of its picture.
     pub(super) fn sized(&mut self, window: WindowId, pixels: [u32; 2]) {
-        let size = Vec2::new(pixels[0] as f32, pixels[1] as f32);
-        self.sizes.insert(window, size);
+        let [width, height] = pixels.map(Nearest::nearest);
+        self.sizes.insert(window, Vec2::new(width, height));
     }
 
     /// Forgets a closed window.
@@ -123,8 +124,9 @@ impl Access {
                 continue;
             };
             let part = node.bounds().map_or(clip, |b| {
-                let at = |x, y| Pos2::new(x as f32 / size.x, y as f32 / size.y);
-                Rect::from_min_max(at(b.x0, b.y0), at(b.x1, b.y1)).intersect(clip)
+                let [x0, y0, x1, y1] = [b.x0, b.y0, b.x1, b.y1].map(Nearest::<f32>::nearest);
+                let at = |x, y| Pos2::new(x / size.x, y / size.y);
+                Rect::from_min_max(at(x0, y0), at(x1, y1)).intersect(clip)
             });
             let clip = match node.role() {
                 theirs::Role::List | theirs::Role::ListBox | theirs::Role::ScrollView => part,

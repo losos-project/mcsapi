@@ -65,7 +65,7 @@ impl<S: Shell + 'static> Host<S> {
         if self
             .output
             .current_mode()
-            .is_none_or(|m| m.size != size || m.refresh != refresh as i32)
+            .is_none_or(|m| m.size != size || i32::try_from(refresh) != Ok(m.refresh))
         {
             self.resize_output(size);
         }

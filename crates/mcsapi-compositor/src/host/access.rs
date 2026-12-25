@@ -40,7 +40,11 @@ impl<S: Shell> Host<S> {
             .collect();
         let canvas = self.access.chrome.as_ref().map(Cow::Borrowed);
         let canvas = canvas.map(|tree| (None, tree));
-        let chrome: Vec<a11y::Chrome<'_>> = self.views().into_iter().chain(canvas).collect();
+        #[cfg(feature = "gpui")]
+        let views = self.views().into_iter();
+        #[cfg(not(feature = "gpui"))]
+        let views = std::iter::empty();
+        let chrome: Vec<a11y::Chrome<'_>> = views.chain(canvas).collect();
         self.access.merger.build(&chrome, &windows, &subtrees)
     }
 
@@ -52,25 +56,20 @@ impl<S: Shell> Host<S> {
         layer.map(super::gpui::Layer::views).unwrap_or_default()
     }
 
-    #[cfg(not(feature = "gpui"))]
-    fn views(&self) -> [a11y::Chrome<'static>; 0] {
-        []
-    }
-
     /// An action from an AT-SPI client (a screen reader, or an agent
     /// driving the desktop through AT-SPI).
     #[cfg(feature = "atspi")]
-    pub(super) fn atspi_request(&mut self, request: accesskit::ActionRequest) {
+    pub(super) fn atspi_request(&mut self, request: &accesskit::ActionRequest) {
         self.set_synthetic(true);
         let value = match &request.data {
-            Some(accesskit::ActionData::Value(v)) => Some(v.to_string()),
+            Some(accesskit::ActionData::Value(v)) => Some(v.as_ref()),
             _ => None,
         };
         self.act(request.target_node, request.action, value);
     }
 
     /// Performs an accessibility action on a node of the merged tree.
-    pub(super) fn act(&mut self, node: NodeId, action: Action, value: Option<String>) {
+    pub(super) fn act(&mut self, node: NodeId, action: Action, value: Option<&str>) {
         // What the lock hides cannot be acted on either.
         if self.lock.locked {
             return;
@@ -82,7 +81,6 @@ impl<S: Shell> Host<S> {
                 }
             }
             Some(a11y::Source::Shell(window, node, _)) => {
-                let value = value.as_deref();
                 self.shell.access_action(window, node, action, value);
             }
             // Everything named on the canvas is there to be clicked.
@@ -102,32 +100,28 @@ impl<S: Shell> Host<S> {
     /// an agent's hand to the shell, and never confirms what only a person
     /// may, and it does nothing the person could not see happen.
     #[cfg(feature = "gpui")]
-    fn act_in_view(&mut self, view: u64, node: NodeId, action: Action, value: Option<String>) {
-        use mcsapi_shell::{Command, Input, Keysym, Modifiers, MouseButton};
+    fn act_in_view(&mut self, view: u64, node: NodeId, action: Action, value: Option<&str>) {
+        use mcsapi_nearest::Nearest as _;
+        use mcsapi_shell::{Command, Input, Keysym, Modifier, Modifiers, MouseButton};
 
         let point = self.gpui.as_ref().and_then(|layer| layer.point(view, node));
         let Some(at) = point.filter(|_| matches!(action, Action::Click | Action::SetValue)) else {
             return;
         };
         let click = Input::Click {
-            x: at.x as i32,
-            y: at.y as i32,
+            x: at.x.nearest(),
+            y: at.y.nearest(),
             button: MouseButton::Left,
         };
         let typed = value.filter(|_| action == Action::SetValue).map(|text| {
-            let key = |sym, ctrl| Input::Key {
-                sym,
-                mods: Modifiers {
-                    ctrl,
-                    ..Modifiers::default()
-                },
-            };
+            let bare = Modifiers::default();
+            let key = |sym, mods| Input::Key { sym, mods };
             let text = if text.is_empty() {
-                key(Keysym::BackSpace, false)
+                key(Keysym::BackSpace, bare)
             } else {
-                Input::Text(text)
+                Input::Text(text.to_owned())
             };
-            [key(Keysym::a, true), text]
+            [key(Keysym::a, bare.with(Modifier::Control)), text]
         });
         // Before anything asked for later.
         let inputs: Vec<_> = std::iter::once(click)

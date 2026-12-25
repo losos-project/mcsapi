@@ -53,15 +53,12 @@ impl<S: Shell + 'static> Dispatch<ZwlrVirtualPointerManagerV1, ()> for Host<S> {
         data_init: &mut DataInit<'_, Self>,
     ) {
         // There is one seat and one output, whichever the tool names.
-        match request {
-            zwlr_virtual_pointer_manager_v1::Request::CreateVirtualPointer { id, .. }
-            | zwlr_virtual_pointer_manager_v1::Request::CreateVirtualPointerWithOutput {
-                id, ..
-            } => {
-                data_init.init(id, VirtualPointer::default());
-            }
-            zwlr_virtual_pointer_manager_v1::Request::Destroy => {}
-            _ => {}
+        // Destroying the manager needs nothing.
+        use zwlr_virtual_pointer_manager_v1::Request;
+        if let Request::CreateVirtualPointer { id, .. }
+        | Request::CreateVirtualPointerWithOutput { id, .. } = request
+        {
+            data_init.init(id, VirtualPointer::default());
         }
     }
 }
@@ -150,7 +147,7 @@ impl<S: Shell + 'static> Dispatch<ZwlrVirtualPointerV1, VirtualPointer> for Host
             Request::Frame => {
                 *data.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
             }
-            Request::Destroy => {}
+            // Destroying it needs nothing.
             _ => {}
         }
     }
