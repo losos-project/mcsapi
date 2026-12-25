@@ -40,8 +40,8 @@ pub(crate) fn pressable(
     }
 }
 
-/// shadcn's Button, 36 px high with 16 px
-/// of padding at the default size, whatever the variant.
+/// shadcn's Button, 36 px high with 16 px of padding at the default size,
+/// whatever the variant. A label wider than its place ends in "…".
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Button {
@@ -126,16 +126,16 @@ impl RenderOnce for Button {
         let t = Tokens::get(cx);
         let (fill, text, hover) = palette(self.variant, &t);
         let (height, padding) = (self.size.height(), self.size.padding_x());
-        let outline = self.variant == ButtonVariant::Outline;
         let link = self.variant == ButtonVariant::Link;
         let mut element = pressable(self.id, self.disabled, self.on_click, &t)
             .role(Role::Button)
             .aria_label(self.label.clone())
+            .max_w_full()
             .h(px(height))
             .px(px(padding))
             .rounded(t.radius)
             .border_1()
-            .border_color(if outline {
+            .border_color(if self.variant == ButtonVariant::Outline {
                 t.border
             } else {
                 gpui::transparent_black()
@@ -144,7 +144,7 @@ impl RenderOnce for Button {
             .text_color(text)
             .text_size(px(14.0))
             .font_weight(FontWeight::MEDIUM)
-            .child(self.label);
+            .child(div().min_w_0().truncate().child(self.label));
         if self.size == ButtonSize::Icon {
             element = element.w(px(height));
         }

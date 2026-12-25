@@ -201,7 +201,7 @@ impl RenderOnce for Collapsible {
         .font_weight(FontWeight::MEDIUM)
         .text_color(t.foreground)
         .hover(|style| style.underline())
-        .child(self.title)
+        .child(div().min_w_0().truncate().child(self.title))
         .child(
             div()
                 .text_color(t.muted_foreground)

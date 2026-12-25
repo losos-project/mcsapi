@@ -49,6 +49,8 @@ mod badge;
 #[cfg(feature = "gpui")]
 mod checkbox;
 #[cfg(feature = "gpui")]
+mod dialog_height;
+#[cfg(feature = "gpui")]
 mod display;
 #[cfg(feature = "gpui")]
 mod fields;

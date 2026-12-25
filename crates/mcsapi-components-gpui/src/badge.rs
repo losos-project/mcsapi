@@ -44,6 +44,7 @@ impl RenderOnce for Badge {
         };
         div()
             .flex_none()
+            .max_w_full()
             .flex()
             .items_center()
             .px(px(8.0))
@@ -55,7 +56,7 @@ impl RenderOnce for Badge {
             .text_size(px(12.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(text)
-            .child(self.text)
+            .child(div().min_w_0().truncate().child(self.text))
     }
 }
 

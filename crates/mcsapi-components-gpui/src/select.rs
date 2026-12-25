@@ -108,6 +108,7 @@ impl RenderOnce for Select {
         .aria_expanded(is_open)
         .when_some(self.label, |trigger, label| trigger.aria_label(label))
         .w(px(self.width))
+        .max_w_full()
         .h(px(36.0))
         .px(px(12.0))
         .justify_between()
@@ -116,7 +117,7 @@ impl RenderOnce for Select {
         .rounded(t.radius)
         .text_size(px(14.0))
         .text_color(color)
-        .child(text)
+        .child(div().min_w_0().truncate().child(text))
         .child(div().text_color(t.muted_foreground).child("⌄"));
 
         let room = f32::from(window.viewport_size().height);
@@ -138,7 +139,7 @@ impl RenderOnce for Select {
                     .rounded(px(4.0))
                     .cursor_pointer()
                     .hover(move |style| style.bg(hover))
-                    .child(option.clone())
+                    .child(div().min_w_0().child(option.clone()))
                     .children(chosen.then_some("✓"))
                     .on_click(move |_, window, cx| {
                         open.update(cx, |open, cx| {
@@ -190,6 +191,7 @@ impl RenderOnce for Select {
             .flex()
             .flex_col()
             .flex_none()
+            .max_w_full()
             .child(trigger)
             .children(list.into_iter().flatten())
     }
