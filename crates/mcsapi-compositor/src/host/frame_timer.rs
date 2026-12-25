@@ -67,7 +67,7 @@ fn next_tick(deadline: Instant, interval: Duration, now: Instant) -> Instant {
         return now + interval;
     }
     let missed: u32 = (behind.as_nanos() / interval.as_nanos().max(1)).nearest();
-    deadline + interval * (missed + 1)
+    deadline + interval * missed.saturating_add(1)
 }
 
 impl<S: Shell> Host<S> {
