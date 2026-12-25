@@ -41,7 +41,7 @@ impl Brush {
     /// What is inside `outline`, fading out over `soft` around its edge.
     pub(super) fn fill(&self, outline: &Outline, soft: f32) -> Mesh {
         let mut mesh = self.mesh();
-        let count = outline.len() as u32;
+        let count = outline.len();
         if count < 3 {
             return mesh;
         }
@@ -92,19 +92,20 @@ impl Brush {
         outline: &Outline,
         edges: [(f32, Color32); N],
     ) {
-        let count = outline.len() as u32;
+        let count = outline.len();
         for (out, color) in edges {
             let ring = outline.out(out).map(|at| self.vertex(at, color));
             mesh.vertices.extend(ring);
         }
         let joints = if outline.closed { count } else { count - 1 };
-        for ring in 0..N as u32 - 1 {
+        let mut ring = 0;
+        for _ in 1..N {
             for i in 0..joints {
-                let next = (i + 1) % count;
-                let (a, b) = (ring * count + i, ring * count + next);
+                let (a, b) = (ring + i, ring + (i + 1) % count);
                 mesh.add_triangle(a, b, a + count);
                 mesh.add_triangle(b, a + count, b + count);
             }
+            ring += count;
         }
     }
 
@@ -112,15 +113,21 @@ impl Brush {
     fn caps(mesh: &mut Mesh, outline: &Outline, outer: f32, soft: f32) {
         let count = outline.len();
         let longer = outline.longer(soft);
-        let last = count as u32 - 1;
-        for end in [0, last] {
-            let corner = |out: f32| longer.out(out).nth(end as usize);
+        for end in [0, count - 1] {
+            let corner = |out: f32| {
+                let mut points = longer.out(out);
+                if end == 0 {
+                    points.next()
+                } else {
+                    points.last()
+                }
+            };
             let (Some(left), Some(right)) = (corner(outer), corner(-outer)) else {
                 return;
             };
             let left = mesh.colored_vertex(left, Color32::TRANSPARENT);
             let right = mesh.colored_vertex(right, Color32::TRANSPARENT);
-            let ring = |n: u32| n * count as u32 + end;
+            let ring = |n: u32| n * count + end;
             mesh.add_triangle(left, ring(0), ring(1));
             mesh.add_triangle(left, ring(1), ring(2));
             mesh.add_triangle(left, ring(2), right);

@@ -28,8 +28,9 @@ impl Mesh {
     /// Adds a corner without a picture, and returns its number.
     pub fn colored_vertex(&mut self, pos: Pos2, color: Color32) -> u32 {
         let uv = Pos2::ZERO;
+        let number = u32::try_from(self.vertices.len()).unwrap_or(u32::MAX);
         self.vertices.push(Vertex { pos, uv, color });
-        self.vertices.len() as u32 - 1
+        number
     }
 
     /// Adds a triangle between three corners.

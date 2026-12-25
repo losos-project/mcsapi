@@ -4143,6 +4143,7 @@ name = "mcsapi-canvas"
 version = "0.1.0"
 dependencies = [
  "accesskit 0.25.2",
+ "mcsapi-nearest",
  "mcsapi-theme",
 ]
 

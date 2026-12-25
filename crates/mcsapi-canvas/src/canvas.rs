@@ -8,6 +8,7 @@ use std::{
 };
 
 use accesskit::Role;
+use mcsapi_nearest::Nearest;
 
 use crate::{
     Clipped, Drawn, Event, Filter, Frame, Id, Image, Input, Order, Painter, Pos2, Rect, Shape,
@@ -86,7 +87,7 @@ impl Canvas {
             // More of the same frame.
             before.step
         } else if std::mem::take(&mut state.moving) {
-            (input.time - before.input.time) as f32
+            (input.time - before.input.time).nearest()
         } else {
             Self::STEP
         };

@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 # What a screen reader is told of the chrome.
 accesskit.workspace = true
+mcsapi-nearest.workspace = true
 mcsapi-theme.workspace = true
 
 [lints]
