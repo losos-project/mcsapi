@@ -29,9 +29,9 @@ unexpected_cfgs = { level = "allow" }
 all = "allow"
 
 [lints.clippy]
-all = { level = "warn", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-perf = { level = "warn", priority = -1 }
-too_many_lines = "warn"
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"
 dbg_macro = "deny"
 todo = "deny"

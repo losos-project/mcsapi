@@ -80,6 +80,8 @@ impl Kms {
 
     /// Whether a buffer a client just made can be drawn. The renderer keeps
     /// what it imports for when it is.
+    /// # Errors
+    /// When neither the renderer nor the copier can import it.
     pub fn check_dmabuf(&mut self, buffer: &Dmabuf) -> Result {
         match &mut self.copier {
             Some(copier) => copier.check(buffer),
