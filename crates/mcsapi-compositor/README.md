@@ -30,12 +30,19 @@ By default the bare seat draws on the processor, with Mesa's llvmpipe, and the
 card only scans out what it drew (`GBM_ALWAYS_SOFTWARE`, set for the one
 moment Mesa loads and put back, so clients choose their own drivers). The
 GPU's 3D engine stays free for a virtual machine, a game or an idle clock.
-Clients then draw into shared memory: no `zwp_linux_dmabuf_v1` is offered,
-since a client's GPU drawing would only be read back by the processor.
+
+Clients still draw on the GPU. They hand over dma-bufs as they would to a
+compositor that draws on it, and once the GPU has finished one, it copies what
+changed to memory, where the processor takes it from. The GPU works for no
+longer than clients draw, and only its render node is used for this. Where
+there is no GPU that draws (a virtual machine's plain card, a firmware's
+framebuffer, a card that a virtual machine was given), no
+`zwp_linux_dmabuf_v1` is offered and clients draw into shared memory.
 `MCSAPI_RENDERER=gpu` or `Compositor::renderer(Renderer::Gpu)` (which wins over the
-variable) draws on the GPU instead and offers dma-bufs; a Mesa
+variable) draws the frame on the GPU too; a Mesa
 without llvmpipe falls back to it by itself, with a warning. The log names
-what drew (`drawing renderer=… rendering=…`).
+what drew (`drawing renderer=… rendering=…`), and what clients may draw on
+(`clients may draw on the GPU gpu=…`).
 
 Drawing only what changed: nothing is drawn while nothing on screen changes,
 and the cursor is drawn over the offscreen frame as it is copied, not into it.

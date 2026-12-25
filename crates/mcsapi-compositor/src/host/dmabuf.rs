@@ -3,10 +3,7 @@
 use std::io;
 
 use smithay::{
-    backend::{
-        allocator::{Buffer as _, dmabuf::Dmabuf},
-        renderer::ImportDma,
-    },
+    backend::allocator::{Buffer as _, dmabuf::Dmabuf},
     delegate_dmabuf, delegate_drm_syncobj,
     reexports::{
         calloop::{EventSource, Interest},
@@ -20,10 +17,13 @@ use smithay::{
         drm_syncobj::{DrmSyncobjCachedState, DrmSyncobjHandler, DrmSyncobjState},
     },
 };
-use tracing::warn;
+use tracing::{info, warn};
 
 use super::{Host, backend::Backend};
+use copied::Copying;
 use mcsapi_shell::Shell;
+
+mod copied;
 
 /// Offers buffers from the GPU, and explicit fences for them, on the bare
 /// seat only: the feedback names the DRM device clients should allocate on,
@@ -41,7 +41,7 @@ pub(super) fn offer<S: Shell + 'static>(
                 }
                 // Clients still draw into shared memory, in software.
                 Err(e) => {
-                    warn!(error = %e, "cannot offer dma-buf buffers");
+                    info!(reason = %e, "no dma-buf buffers offered");
                     None
                 }
             };
@@ -53,6 +53,19 @@ pub(super) fn offer<S: Shell + 'static>(
             (global, syncobj)
         }
         _ => (None, None),
+    }
+}
+
+impl<S: Shell> Host<S> {
+    /// Copies, for the frame that is drawn now, what clients drew on the GPU
+    /// after their first drawing since the last one.
+    pub(super) fn copy_the_rest(&mut self) {
+        if let Backend::Kms(kms) = &mut self.backend
+            && let Some(copier) = &mut kms.copier
+        {
+            let renderer = &mut kms.renderer;
+            Copying { renderer, copier }.rest();
+        }
     }
 }
 
@@ -106,6 +119,26 @@ impl<S: Shell + 'static> Host<S> {
         }
     }
 
+    /// Brings what `surface` drew on the GPU to a renderer that is the
+    /// processor. Now, when the client's GPU has finished it, rather than in
+    /// a frame, which would wait for each window's copy in turn.
+    pub(super) fn copy_from_the_gpu(&mut self, surface: &WlSurface) {
+        if let Backend::Kms(kms) = &mut self.backend
+            && let Some(copier) = &mut kms.copier
+        {
+            let renderer = &mut kms.renderer;
+            Copying { renderer, copier }.tree(surface);
+        }
+    }
+
+    /// Whether something drawn on the GPU is only copied in the next frame.
+    pub(super) fn copies_wait(&self) -> bool {
+        let Backend::Kms(kms) = &self.backend else {
+            return false;
+        };
+        kms.copier.as_ref().is_some_and(|c| c.late.waits())
+    }
+
     /// Re-evaluates `client`'s blocked commits once `source` fires; false
     /// if the source could not be put on the loop.
     fn unblock_when<Src>(&self, source: Src, client: Client) -> bool
@@ -130,18 +163,21 @@ impl<S: Shell + 'static> DmabufHandler for Host<S> {
         &mut self.dmabuf_state
     }
 
-    /// Imports the buffer into the renderer as it is created, so a client
-    /// whose buffer the GPU cannot sample learns now (and can try another
-    /// format or modifier) rather than showing nothing later. The renderer
-    /// keeps the import for when the buffer is drawn.
+    /// Imports the buffer as it is created, so a client whose buffer cannot
+    /// be drawn learns now (and can try another format or modifier) rather
+    /// than showing nothing later.
     fn dmabuf_imported(
         &mut self,
         _global: &DmabufGlobal,
         dmabuf: Dmabuf,
         notifier: ImportNotifier,
     ) {
-        match self.backend.renderer().import_dmabuf(&dmabuf, None) {
-            Ok(_) => {
+        // The nested window never offered the global.
+        let Backend::Kms(kms) = &mut self.backend else {
+            return notifier.failed();
+        };
+        match kms.check_dmabuf(&dmabuf) {
+            Ok(()) => {
                 let _ = notifier.successful::<Self>();
             }
             Err(e) => {
