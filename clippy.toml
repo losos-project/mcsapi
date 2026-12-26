@@ -1,0 +1,15 @@
+# Product names that are written as names in doc comments, not as code.
+# `..` keeps clippy's own list.
+doc-valid-idents = [
+    "..",
+    "AppCompat",
+    "CodeLens",
+    "DevTools",
+    "FreeRDP",
+    "GrapheneOS",
+    "LosOS",
+    "OKLab",
+    "OKLCh",
+    "PipeWire",
+    "XCursor",
+]

@@ -33,7 +33,7 @@ impl RenderOnce for UpdateButton {
         } else {
             let icon = Icon::new(self.icon)
                 .size(IconSize::XSmall)
-                .when_some(self.icon_color, |this, color| this.color(color));
+                .when_some(self.icon_color, Icon::color);
             if self.icon_animate {
                 icon.with_rotate_animation(2).into_any_element()
             } else {

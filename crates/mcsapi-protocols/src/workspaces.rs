@@ -5,6 +5,7 @@
 //! `Shell::activate_workspace` when it commits; it cannot create, remove or
 //! move workspaces. Sandboxed clients do not see the global.
 
+use mcsapi_nearest::Nearest;
 use smithay::reexports::{
     wayland_protocols::ext::workspace::v1::server::{
         ext_workspace_group_handle_v1::ExtWorkspaceGroupHandleV1,
@@ -54,6 +55,7 @@ pub struct Workspaces {
 
 impl Workspaces {
     /// Offers the global.
+    #[must_use]
     pub fn new<D: WorkspacesHandler>(dh: &DisplayHandle) -> Self {
         dh.create_global::<D, ExtWorkspaceManagerV1, ()>(1, ());
         Self::default()
@@ -130,7 +132,8 @@ fn announce<D: WorkspacesHandler>(
     pager.manager.workspace(&handle);
     handle.id(info.id.clone());
     handle.name(info.name.clone());
-    handle.coordinates((index as u32).to_ne_bytes().to_vec());
+    let coordinate: u32 = index.nearest();
+    handle.coordinates(coordinate.to_ne_bytes().to_vec());
     handle.state(state(info));
     handle.capabilities(WorkspaceCapabilities::Activate);
     pager.group.workspace_enter(&handle);

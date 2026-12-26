@@ -11,15 +11,12 @@ fn skydive_compositor_commands_and_kill_switch_api() {
     use mcsapi::Geometry;
     use mcsapi_compositor::{
         AgentCursorState, CaptureRequest, Command, Compositor, HitRegions, Keysym, KillSwitch,
-        KillSwitchAction, Modifiers, StopReason, canvas::Pos2,
+        KillSwitchAction, Modifier, Modifiers, StopReason, canvas::Pos2,
     };
 
-    let hotkey_mods = Modifiers {
-        logo: true,
-        shift: true,
-        ctrl: false,
-        alt: false,
-    };
+    let hotkey_mods = Modifiers::default()
+        .with(Modifier::Logo)
+        .with(Modifier::Shift);
     let compositor = Compositor::new(Empty).skydive_hotkey(Keysym::space, hotkey_mods);
     drop(compositor);
 

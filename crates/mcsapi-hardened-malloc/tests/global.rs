@@ -52,7 +52,7 @@ fn over_aligned() {
     struct Line([u8; 8]);
 
     let p = Box::new(Page([1; 4096]));
-    assert_eq!((&*p as *const Page as usize) % 4096, 0);
+    assert_eq!((&raw const *p as usize) % 4096, 0);
     assert_eq!(p.last(), 1);
 
     let mut lines = vec![Line([2; 8]); 3];
@@ -92,7 +92,7 @@ fn threads() {
 }
 
 /// Freeing with a length from the wrong size class is what `free_sized` adds
-/// over `free`: hardened_malloc aborts the process. Run in a child so the
+/// over `free`: `hardened_malloc` aborts the process. Run in a child so the
 /// abort is observable.
 #[test]
 fn wrong_size_free_aborts() {

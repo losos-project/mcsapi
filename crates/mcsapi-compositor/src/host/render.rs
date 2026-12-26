@@ -4,9 +4,14 @@
 use std::time::Duration;
 
 use mcsapi_canvas::{Pos2, Rect, Vec2};
+use mcsapi_nearest::Nearest as _;
 use smithay::desktop::utils::send_frames_surface_tree;
 
-use super::{Host, frame_timer::Tick, scene::Scene};
+use super::{
+    Host,
+    frame_timer::Tick,
+    scene::{Extent, Scene},
+};
 use mcsapi_protocols::capture::CaptureHandler as _;
 use mcsapi_scene::cursor;
 use mcsapi_shell::Shell;
@@ -38,7 +43,7 @@ impl<S: Shell> Host<S> {
         #[cfg(feature = "kms")]
         self.copy_the_rest();
         let size = self.backend.size();
-        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.w as f32, size.h as f32));
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.w.nearest(), size.h.nearest()));
         let painted = self.paint_frame(screen);
         let on_client = self
             .seat
@@ -62,12 +67,14 @@ impl<S: Shell> Host<S> {
         // where surfaces changed or the meshes differ from the scene
         // already drawn, and copied to the screen only there and where the
         // cursor moved.
-        let partial = match (&fingerprint, &self.last_frame.fingerprint) {
-            (Some(now), Some(before)) if !forced => now.changed_since(before),
-            _ => None,
+        let extent = match (&fingerprint, &self.last_frame.fingerprint) {
+            (Some(now), Some(before)) if !forced => now
+                .changed_since(before)
+                .map_or(Extent::Everything, Extent::Changes),
+            _ => Extent::Everything,
         };
         self.take_presentation_feedback();
-        let drawn = self.draw(size, painted, cursor_drawn, in_scene, partial);
+        let drawn = self.draw(size, painted, cursor_drawn, in_scene, extent);
         self.last_frame.fingerprint = fingerprint.filter(|_| drawn.is_ok());
         let outcome = drawn.as_ref().map_or(Scene::Drawn, |(_, outcome)| *outcome);
         if outcome == Scene::Unchanged {

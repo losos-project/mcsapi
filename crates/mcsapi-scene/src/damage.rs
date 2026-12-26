@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    hash::{Hash, Hasher},
+    hash::{BuildHasher, Hash, Hasher},
 };
 
 use smithay::{
@@ -30,13 +30,13 @@ pub struct Seen {
 /// brought up to date: the damage each surface reported since the commit
 /// last drawn, all of a surface that is new, moved, resized or changed where
 /// it is opaque, and where a surface no longer drawn was.
-pub fn surface_damage<'a>(
-    seen: &mut HashMap<Id, Seen>,
+pub fn surface_damage<'a, S: BuildHasher + Default>(
+    seen: &mut HashMap<Id, Seen, S>,
     elements: impl IntoIterator<Item = &'a dyn Element>,
     scale: Scale<f64>,
 ) -> Vec<Rectangle<i32, Physical>> {
     let mut damage = Vec::new();
-    let mut now = HashMap::with_capacity(seen.len());
+    let mut now = HashMap::with_capacity_and_hasher(seen.len(), S::default());
     for element in elements {
         let geometry = element.geometry(scale);
         let opaque = {

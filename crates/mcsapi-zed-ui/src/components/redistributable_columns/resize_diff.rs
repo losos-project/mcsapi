@@ -7,7 +7,7 @@ impl RedistributableColumnsState {
     pub(crate) fn reset_to_initial_size(
         col_idx: usize,
         mut widths: TableRow<f32>,
-        initial_sizes: TableRow<f32>,
+        initial_sizes: &TableRow<f32>,
         resize_behavior: &TableRow<TableResizeBehavior>,
     ) -> TableRow<f32> {
         let diff = initial_sizes[col_idx] - widths[col_idx];
@@ -23,20 +23,7 @@ impl RedistributableColumnsState {
             left_diff < right_diff
         };
 
-        if !go_left_first {
-            let diff_remaining =
-                Self::propagate_resize_diff(diff, col_idx, &mut widths, resize_behavior, 1);
-
-            if diff_remaining != 0.0 && col_idx > 0 {
-                Self::propagate_resize_diff(
-                    diff_remaining,
-                    col_idx,
-                    &mut widths,
-                    resize_behavior,
-                    -1,
-                );
-            }
-        } else {
+        if go_left_first {
             let diff_remaining =
                 Self::propagate_resize_diff(diff, col_idx, &mut widths, resize_behavior, -1);
 
@@ -47,6 +34,19 @@ impl RedistributableColumnsState {
                     &mut widths,
                     resize_behavior,
                     1,
+                );
+            }
+        } else {
+            let diff_remaining =
+                Self::propagate_resize_diff(diff, col_idx, &mut widths, resize_behavior, 1);
+
+            if diff_remaining != 0.0 && col_idx > 0 {
+                Self::propagate_resize_diff(
+                    diff_remaining,
+                    col_idx,
+                    &mut widths,
+                    resize_behavior,
+                    -1,
                 );
             }
         }
@@ -79,15 +79,7 @@ impl RedistributableColumnsState {
             return diff;
         }
 
-        let step_right;
-        let step_left;
-        if direction < 0 {
-            step_right = 0;
-            step_left = 1;
-        } else {
-            step_right = 1;
-            step_left = 0;
-        }
+        let (step_right, step_left) = if direction < 0 { (0, 1) } else { (1, 0) };
         if col_idx == 0 && direction < 0 {
             return diff;
         }
@@ -119,7 +111,7 @@ impl RedistributableColumnsState {
             curr_column -= step_left;
             curr_column += step_right;
         }
-        widths[col_idx] = widths[col_idx] + (diff - diff_remaining);
+        widths[col_idx] += diff - diff_remaining;
 
         diff_remaining
     }

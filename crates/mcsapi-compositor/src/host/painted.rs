@@ -55,12 +55,12 @@ impl<S: Shell> Host<S> {
         let blurs = self.shell.blur_regions();
         let placements = self.shell.placements();
         let background = self.paint_only(screen, time, |shell, painter| {
-            shell.paint_background(painter, screen)
+            shell.paint_background(painter, screen);
         });
         let mut decorations = Vec::with_capacity(placements.len());
         for p in &placements {
             decorations.push(self.paint_only(screen, time, |shell, painter| {
-                shell.paint_decoration(painter, p)
+                shell.paint_decoration(painter, p);
             }));
         }
         Painted {

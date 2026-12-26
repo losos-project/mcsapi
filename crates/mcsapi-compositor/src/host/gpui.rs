@@ -14,6 +14,7 @@ use tracing::warn;
 use self::access::Access;
 use super::Host;
 use mcsapi_canvas::{TextureId, Vec2};
+use mcsapi_nearest::Nearest;
 use mcsapi_scene::{
     paint::Painter,
     textures::{Pixels, Textures},
@@ -47,7 +48,7 @@ impl Layer {
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let (ping, source) = ping::make_ping()?;
         events.insert_source(source, |(), (), host| host.redraw.dirty = true)?;
-        let mut config = Config::new(size.0 as f32, size.1 as f32).wake(move || ping.ping());
+        let mut config = Config::new(size.0.nearest(), size.1.nearest()).wake(move || ping.ping());
         if let Some(assets) = app.assets {
             config = config.assets(assets);
         }
@@ -140,7 +141,7 @@ impl Layer {
                     self.copied = Some(text);
                     changed = true;
                 }
-                _ => {}
+                Event::Cursor(_) => {}
             }
         }
         if tick {
@@ -159,7 +160,8 @@ impl Layer {
     ) -> bool {
         let pixels = [frame.width, frame.height];
         self.access.sized(window, pixels);
-        let size = Vec2::new(frame.width as f32, frame.height as f32) / frame.scale;
+        let [width, height] = pixels.map(Nearest::nearest);
+        let size = Vec2::new(width, height) / frame.scale;
         let shown = Pixels {
             size: pixels,
             rgba: &frame.rgba,

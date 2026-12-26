@@ -6,11 +6,13 @@ use gpui::{AnyElement, App, prelude::*};
 use std::rc::Rc;
 
 impl ContextMenu {
+    #[must_use]
     pub fn header(mut self, title: impl Into<SharedString>) -> Self {
         self.items.push(ContextMenuItem::Header(title.into()));
         self
     }
 
+    #[must_use]
     pub fn header_with_link(
         mut self,
         title: impl Into<SharedString>,
@@ -25,16 +27,19 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn separator(mut self) -> Self {
         self.items.push(ContextMenuItem::Separator);
         self
     }
 
+    #[must_use]
     pub fn extend<I: Into<ContextMenuItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
         self.items.extend(items.into_iter().map(Into::into));
         self
     }
 
+    #[must_use]
     pub fn item(mut self, item: impl Into<ContextMenuItem>) -> Self {
         self.items.push(item.into());
         self
@@ -44,6 +49,7 @@ impl ContextMenu {
         self.items.push(item.into());
     }
 
+    #[must_use]
     pub fn custom_row(
         mut self,
         entry_render: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
@@ -57,6 +63,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn custom_entry(
         mut self,
         entry_render: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
@@ -71,6 +78,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn custom_entry_with_docs(
         mut self,
         entry_render: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
@@ -86,6 +94,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn selectable(mut self, selectable: bool) -> Self {
         if let Some(ContextMenuItem::CustomEntry {
             selectable: entry_selectable,
@@ -97,11 +106,13 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.items.push(ContextMenuItem::Label(label.into()));
         self
     }
 
+    #[must_use]
     pub fn submenu(
         mut self,
         label: impl Into<SharedString>,
@@ -116,6 +127,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn submenu_with_icon(
         mut self,
         label: impl Into<SharedString>,
@@ -131,6 +143,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn submenu_with_colored_icon(
         mut self,
         label: impl Into<SharedString>,

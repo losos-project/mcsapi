@@ -1,5 +1,6 @@
 //! Copying the frame drawn offscreen onto the displays.
 
+use mcsapi_nearest::Nearest;
 use smithay::{
     backend::renderer::{
         Bind, Color32F, Frame, Renderer, Texture,
@@ -11,21 +12,18 @@ use smithay::{
 };
 use tracing::warn;
 
-use super::{Display, Kms, QUEUED_FRAMES, Queued, Result};
+use super::{
+    Kms, QUEUED_FRAMES, Result,
+    displays::{Display, Queued},
+};
 use mcsapi_scene::{cursor::Drawn, held::Held, surfaces::draw_cursor};
 
 impl Kms {
-    /// Copies the frame drawn offscreen, `scene`, to every display, turned
-    /// by `transform` (see `present` in the compositor), with the feedback for
-    /// when the output's display shows it. A display that cannot take
-    /// another frame yet skips this one, and one that fails to is let be;
-    /// only the output's failing is an error.
-    ///
-    /// The output's buffer is copied only where `damage` says it needs
-    /// (given the buffer's age: the frames since it was last shown), so a
-    /// moved pointer or a changed line costs a few small copies rather than
-    /// the screen's worth of pixels, which is what a frame costs where the
-    /// processor does the copying. The other displays get the whole frame.
+    /// Copies `scene`, the frame drawn offscreen, to every display, turned by
+    /// `transform`, with the feedback for when the output shows it. `damage`
+    /// says where a buffer needs it, given how many frames old the buffer is.
+    /// # Errors
+    /// When the output's own display fails; the others are let be.
     pub fn present(
         &mut self,
         scene: &GlesTexture,
@@ -34,10 +32,15 @@ impl Kms {
         cursor: Option<Drawn>,
         damage: &dyn Fn(usize) -> Vec<Rectangle<i32, Physical>>,
     ) -> Result {
+        // The output's buffer is copied only where `damage` says, so a moved
+        // pointer or a changed line costs a few small copies rather than the
+        // screen's worth of pixels, which is what a frame costs where the
+        // processor does the copying. The other displays get the whole frame.
         let mut feedback = feedback;
         let mut cursor = cursor;
         for (i, display) in self.displays.iter_mut().enumerate() {
             let output = i == 0;
+            // One that cannot take another frame yet skips this one.
             if !output && display.queued.len() >= QUEUED_FRAMES {
                 continue;
             }
@@ -145,10 +148,8 @@ fn fit(frame: (i32, i32), screen: (i32, i32)) -> Rectangle<i32, Physical> {
     } else {
         (sh * fw / fh, sh)
     };
-    Rectangle::new(
-        (((sw - w) / 2) as i32, ((sh - h) / 2) as i32).into(),
-        (w as i32, h as i32).into(),
-    )
+    let [x, y, w, h] = [(sw - w) / 2, (sh - h) / 2, w, h].map(Nearest::<i32>::nearest);
+    Rectangle::new((x, y).into(), (w, h).into())
 }
 
 #[cfg(test)]

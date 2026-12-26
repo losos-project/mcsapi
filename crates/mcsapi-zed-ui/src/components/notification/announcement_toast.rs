@@ -1,5 +1,7 @@
-use crate::{ListBulletItem, prelude::*};
-use component::{Component, ComponentScope, example_group, single_example};
+mod preview;
+
+use crate::handlers::ClickHandler;
+use crate::prelude::*;
 use gpui::{AnyElement, ClickEvent, IntoElement, ParentElement, SharedString};
 use smallvec::SmallVec;
 
@@ -10,13 +12,20 @@ pub struct AnnouncementToast {
     description: Option<SharedString>,
     bullet_items: SmallVec<[AnyElement; 6]>,
     primary_action_label: SharedString,
-    primary_on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
+    primary_on_click: ClickHandler,
     secondary_action_label: SharedString,
-    secondary_on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
-    dismiss_on_click: Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
+    secondary_on_click: ClickHandler,
+    dismiss_on_click: ClickHandler,
+}
+
+impl Default for AnnouncementToast {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl AnnouncementToast {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             illustration: None,
@@ -31,37 +40,44 @@ impl AnnouncementToast {
         }
     }
 
+    #[must_use]
     pub fn illustration(mut self, illustration: impl IntoElement) -> Self {
         self.illustration = Some(illustration.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn heading(mut self, heading: impl Into<SharedString>) -> Self {
         self.heading = Some(heading.into());
         self
     }
 
+    #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
         self
     }
 
+    #[must_use]
     pub fn bullet_item(mut self, item: impl IntoElement) -> Self {
         self.bullet_items.push(item.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn bullet_items(mut self, items: impl IntoIterator<Item = impl IntoElement>) -> Self {
         self.bullet_items
             .extend(items.into_iter().map(IntoElement::into_any_element));
         self
     }
 
+    #[must_use]
     pub fn primary_action_label(mut self, primary_action_label: impl Into<SharedString>) -> Self {
         self.primary_action_label = primary_action_label.into();
         self
     }
 
+    #[must_use]
     pub fn primary_on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -70,6 +86,7 @@ impl AnnouncementToast {
         self
     }
 
+    #[must_use]
     pub fn secondary_action_label(
         mut self,
         secondary_action_label: impl Into<SharedString>,
@@ -78,6 +95,7 @@ impl AnnouncementToast {
         self
     }
 
+    #[must_use]
     pub fn secondary_on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -86,6 +104,7 @@ impl AnnouncementToast {
         self
     }
 
+    #[must_use]
     pub fn dismiss_on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -106,7 +125,7 @@ impl RenderOnce for AnnouncementToast {
             .relative()
             .w_full()
             .elevation_3(cx)
-            .when_some(illustration, |this, i| this.child(i))
+            .when_some(illustration, gpui::ParentElement::child)
             .child(
                 v_flex()
                     .p_4()
@@ -152,45 +171,5 @@ impl RenderOnce for AnnouncementToast {
                         .on_click(self.dismiss_on_click),
                 ),
             )
-    }
-}
-
-impl Component for AnnouncementToast {
-    fn scope() -> ComponentScope {
-        ComponentScope::Notification
-    }
-
-    fn description() -> &'static str {
-        "A special toast for announcing new and exciting features."
-    }
-
-    fn preview(_window: &mut Window, _cx: &mut App) -> AnyElement {
-        let examples = vec![single_example(
-            "Basic",
-            div()
-                .w_80()
-                .child(
-                    AnnouncementToast::new()
-                        .heading("Introducing Parallel Agents")
-                        .description("Run multiple agent threads simultaneously across projects.")
-                        .bullet_item(ListBulletItem::new(
-                            "Mix and match Zed's agent with any ACP-compatible agent",
-                        ))
-                        .bullet_item(ListBulletItem::new(
-                            "Optional worktree isolation keeps agents from conflicting",
-                        ))
-                        .bullet_item(ListBulletItem::new(
-                            "Updated workspace layout designed for agentic workflows",
-                        ))
-                        .primary_action_label("Try Now")
-                        .secondary_action_label("Learn More"),
-                )
-                .into_any_element(),
-        )];
-
-        v_flex()
-            .gap_6()
-            .child(example_group(examples).vertical())
-            .into_any_element()
     }
 }

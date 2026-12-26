@@ -2,6 +2,7 @@
 
 use mcsapi::WindowId;
 use mcsapi_canvas::{Event as Happened, Pos2, Vec2};
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     backend::input::{Axis, AxisSource},
     input::pointer::{AxisFrame, MotionEvent},
@@ -23,11 +24,11 @@ pub(super) enum Route {
 
 impl<S: Shell + 'static> Host<S> {
     pub(super) fn point(&self) -> (i32, i32) {
-        (self.pointer.x as i32, self.pointer.y as i32)
+        (self.pointer.x.nearest(), self.pointer.y.nearest())
     }
 
     pub(super) fn canvas_pos(&self) -> Pos2 {
-        Pos2::new(self.pointer.x as f32, self.pointer.y as f32)
+        Pos2::new(self.pointer.x.nearest(), self.pointer.y.nearest())
     }
 
     pub(super) fn chrome_wants_pointer(&self) -> bool {
@@ -125,8 +126,10 @@ impl<S: Shell + 'static> Host<S> {
         let stop = fingers && h == 0.0 && v == 0.0;
         self.skydive_scrolled();
         if self.chrome_scrolls() {
-            self.chrome_events
-                .push(Happened::Scrolled(Vec2::new(-h as f32, -v as f32)));
+            self.chrome_events.push(Happened::Scrolled(Vec2::new(
+                (-h).nearest(),
+                (-v).nearest(),
+            )));
             return;
         }
         let mut frame = AxisFrame::new(time).source(source);
@@ -136,7 +139,7 @@ impl<S: Shell + 'static> Host<S> {
             }
             // A wheel also turns in steps of 120, the part GPUI goes by.
             if units != 0.0 && source == AxisSource::Wheel {
-                frame = frame.v120(axis, (units * 120.0 / 15.0).round() as i32);
+                frame = frame.v120(axis, (units * 120.0 / 15.0).round().nearest());
             }
         }
         if stop {

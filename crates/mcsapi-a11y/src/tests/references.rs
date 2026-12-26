@@ -70,9 +70,9 @@ fn text_selections_follow_their_runs_or_go() {
         focus: NodeId(1),
     };
     let mut merger = Merger::new("desktop");
-    let merged = merger.build(&canvas(&update), &[], &[]);
+    let tree = merger.build(&canvas(&update), &[], &[]);
     let id = |src| *merger.ids.get(&Source::Chrome(None, NodeId(src))).unwrap();
-    let node = |n| &merged.nodes.iter().find(|(i, _)| *i == id(n)).unwrap().1;
+    let node = |n| &tree.nodes.iter().find(|(i, _)| *i == id(n)).unwrap().1;
     let selection = node(2).text_selection().unwrap();
     assert_eq!(selection.anchor.node, id(3));
     assert_eq!(selection.focus.character_index, 1);

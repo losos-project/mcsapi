@@ -10,6 +10,7 @@ impl Theme {
     /// near-black navy page, slightly lighter cards with a low-contrast
     /// border, slate text and a teal accent. Desktop and web look alike
     /// because both start from these values.
+    #[must_use]
     pub fn dark() -> Self {
         Self {
             name: "Derisk Dark".to_owned(),
@@ -31,6 +32,7 @@ impl Theme {
     }
 
     /// The default light theme, with the same accent darkened for contrast.
+    #[must_use]
     pub fn light() -> Self {
         Self {
             name: "Derisk Light".to_owned(),
@@ -57,6 +59,7 @@ impl Theme {
     }
 
     /// Black and white with a yellow accent, for low vision.
+    #[must_use]
     pub fn high_contrast() -> Self {
         Self {
             name: "Derisk High Contrast".to_owned(),
@@ -74,6 +77,7 @@ impl Theme {
     }
 
     /// One of the built-in themes by ID (see [`Theme::BUILTIN`]).
+    #[must_use]
     pub fn builtin(id: &str) -> Option<Self> {
         match id {
             "derisk-dark" => Some(Self::dark()),

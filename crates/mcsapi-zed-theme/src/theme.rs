@@ -91,49 +91,57 @@ pub struct Theme {
 
 impl Theme {
     /// Returns the [`SystemColors`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn system(&self) -> &SystemColors {
         &self.styles.system
     }
 
     /// Returns the [`AccentColors`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn accents(&self) -> &AccentColors {
         &self.styles.accents
     }
 
     /// Returns the [`PlayerColors`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn players(&self) -> &PlayerColors {
         &self.styles.player
     }
 
     /// Returns the [`ThemeColors`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn colors(&self) -> &ThemeColors {
         &self.styles.colors
     }
 
     /// Returns the [`SyntaxTheme`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn syntax(&self) -> &Arc<SyntaxTheme> {
         &self.styles.syntax
     }
 
     /// Returns the [`StatusColors`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn status(&self) -> &StatusColors {
         &self.styles.status
     }
 
     /// Returns the [`Appearance`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn appearance(&self) -> Appearance {
         self.appearance
     }
 
     /// Returns the [`WindowBackgroundAppearance`] for the theme.
-    #[inline(always)]
+    #[inline]
+    #[must_use]
     pub fn window_background_appearance(&self) -> WindowBackgroundAppearance {
         self.styles.window_background_appearance
     }
@@ -144,6 +152,7 @@ impl Theme {
     /// The first value darkens light appearance mode, the second darkens appearance dark mode.
     ///
     /// Note: This is a tentative solution and may be replaced with a more robust color system.
+    #[must_use]
     pub fn darken(&self, color: Hsla, light_amount: f32, dark_amount: f32) -> Hsla {
         let amount = match self.appearance {
             Appearance::Light => light_amount,

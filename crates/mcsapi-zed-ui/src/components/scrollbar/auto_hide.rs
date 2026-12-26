@@ -25,8 +25,8 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
 
     /// Schedules a scrollbar auto hide if no auto hide is currently in progress yet.
     pub(super) fn schedule_auto_hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self._auto_hide_task.is_none() {
-            self._auto_hide_task = (self.visible() && self.show_behavior == ShowBehavior::Autohide)
+        if self.auto_hide_task.is_none() {
+            self.auto_hide_task = (self.visible() && self.show_behavior == ShowBehavior::Autohide)
                 .then(|| {
                     cx.spawn_in(window, async move |scrollbar_state, cx| {
                         cx.background_executor()
@@ -37,7 +37,7 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
                                 if state.thumb_state == ThumbState::Inactive {
                                     state.set_visibility(VisibilityState::for_autohide(), cx);
                                 }
-                                state._auto_hide_task.take();
+                                state.auto_hide_task.take();
                             })
                             .log_err();
                     })
@@ -48,7 +48,7 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
     pub(super) fn show_scrollbars(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let visibility = self.show_state.toggle_visible(self.show_behavior);
         self.set_visibility(visibility, cx);
-        self._auto_hide_task.take();
+        self.auto_hide_task.take();
         self.schedule_auto_hide(window, cx);
     }
 

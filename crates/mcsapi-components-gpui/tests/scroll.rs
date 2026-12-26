@@ -12,7 +12,7 @@ use mcsapi_components_gpui::ScrollArea;
 /// A list in a page, and a row of tabs, each larger than its room.
 #[derive(Clone, Default)]
 struct Page {
-    page: ScrollHandle,
+    column: ScrollHandle,
     list: ScrollHandle,
     tabs: ScrollHandle,
 }
@@ -31,7 +31,7 @@ impl Render for Page {
             )
             .child(
                 ScrollArea::down("page")
-                    .track(&self.page)
+                    .track(&self.column)
                     .child(
                         ScrollArea::down("list")
                             .track(&self.list)
@@ -77,17 +77,17 @@ fn a_list_keeps_the_wheel_until_its_end(cx: &mut TestAppContext) {
     let on_list = point(px(50.0), px(80.0));
     Page::wheel(cx, on_list, 30.0);
     assert_eq!(
-        (page.list.offset().y, page.page.offset().y),
+        (page.list.offset().y, page.column.offset().y),
         (px(-30.0), px(0.0))
     );
     Page::wheel(cx, on_list, 40.0);
     assert_eq!(
-        (page.list.offset().y, page.page.offset().y),
+        (page.list.offset().y, page.column.offset().y),
         (px(-50.0), px(0.0))
     );
     Page::wheel(cx, on_list, 20.0);
     assert_eq!(
-        (page.list.offset().y, page.page.offset().y),
+        (page.list.offset().y, page.column.offset().y),
         (px(-50.0), px(-20.0))
     );
 }
@@ -109,5 +109,5 @@ fn the_bar_can_be_dragged(cx: &mut TestAppContext) {
         Modifiers::default(),
     );
     cx.run_until_parked();
-    assert_eq!(page.page.offset().y, -page.page.max_offset().y);
+    assert_eq!(page.column.offset().y, -page.column.max_offset().y);
 }

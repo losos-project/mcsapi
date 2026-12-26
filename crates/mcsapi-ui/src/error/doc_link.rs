@@ -54,11 +54,13 @@ impl DocLink {
     }
 
     /// The page.
+    #[must_use]
     pub fn page(&self) -> &str {
         &self.page
     }
 
     /// The heading on the page, if one is named.
+    #[must_use]
     pub fn heading(&self) -> Option<&str> {
         self.section.as_deref()
     }

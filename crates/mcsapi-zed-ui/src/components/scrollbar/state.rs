@@ -8,8 +8,8 @@ use gpui::{
 };
 
 use super::{
-    Handle, ScrollableHandle, ScrollbarElement, ScrollbarPrepaintState, ScrollbarRevealPolicy,
-    ScrollbarStyle, Scrollbars,
+    Handle, NotifiedView, ScrollableHandle, ScrollbarElement, ScrollbarPrepaintState,
+    ScrollbarRevealPolicy, ScrollbarStyle, Scrollbars,
     options::ReservedSpace,
     pointer::ThumbState,
     visibility::{ShowBehavior, VisibilityState},
@@ -51,7 +51,7 @@ pub(super) struct ScrollbarState<T: ScrollableHandle = ScrollHandle> {
     pub(super) style: ScrollbarStyle,
     pub(super) mouse_in_parent: bool,
     pub(super) last_prepaint_state: Option<ScrollbarPrepaintState>,
-    pub(super) _auto_hide_task: Option<Task<()>>,
+    pub(super) auto_hide_task: Option<Task<()>>,
 }
 
 impl<T: ScrollableHandle> ScrollbarState<T> {
@@ -67,8 +67,12 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
 
         let show_behavior = ShowBehavior::from_setting((config.get_visibility)(cx), cx);
         ScrollbarState {
-            thumb_state: Default::default(),
-            notify_id: config.tracked_entity.map(|id| id.unwrap_or(parent_id)),
+            thumb_state: ThumbState::default(),
+            notify_id: match config.notified_view {
+                NotifiedView::Nobody => None,
+                NotifiedView::Parent => Some(parent_id),
+                NotifiedView::Entity(entity_id) => Some(entity_id),
+            },
             manually_added,
             scroll_handle,
             visibility: config.visibility,
@@ -83,7 +87,7 @@ impl<T: ScrollableHandle> ScrollbarState<T> {
             show_state: VisibilityState::from_behavior(show_behavior),
             mouse_in_parent: true,
             last_prepaint_state: None,
-            _auto_hide_task: None,
+            auto_hide_task: None,
         }
     }
 
@@ -130,7 +134,7 @@ impl<T: ScrollableHandle> Render for ScrollbarState<T> {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ScrollbarElement {
             state: cx.entity(),
-            origin: Default::default(),
+            origin: Point::default(),
         }
     }
 }

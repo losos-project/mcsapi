@@ -38,7 +38,7 @@ impl Render for SampleDialog {
             );
         let focus = self.focus.clone();
         NativeDialog::frame(window, cx, &focus, content, |window, _| {
-            window.remove_window()
+            window.remove_window();
         })
     }
 }

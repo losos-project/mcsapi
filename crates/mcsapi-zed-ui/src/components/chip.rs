@@ -1,3 +1,4 @@
+use crate::handlers::TooltipBuilder;
 use crate::prelude::*;
 use gpui::{AnyElement, AnyView, Hsla, IntoElement, ParentElement, Styled};
 
@@ -21,7 +22,7 @@ pub struct Chip {
     border_color: Option<Hsla>,
     height: Option<Pixels>,
     truncate: bool,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
+    tooltip: Option<TooltipBuilder>,
 }
 
 impl Chip {
@@ -42,53 +43,62 @@ impl Chip {
     }
 
     /// Sets the color of the label.
+    #[must_use]
     pub fn label_color(mut self, color: Color) -> Self {
         self.label_color = color;
         self
     }
 
     /// Sets the size of the label.
+    #[must_use]
     pub fn label_size(mut self, size: LabelSize) -> Self {
         self.label_size = size;
         self
     }
 
     /// Sets an icon to display before the label.
+    #[must_use]
     pub fn icon(mut self, icon: IconName) -> Self {
         self.icon = Some(icon);
         self
     }
 
     /// Sets the color of the icon.
+    #[must_use]
     pub fn icon_color(mut self, color: Color) -> Self {
         self.icon_color = color;
         self
     }
 
     /// Sets a custom background color for the callout content.
+    #[must_use]
     pub fn bg_color(mut self, color: Hsla) -> Self {
         self.bg_color = Some(color);
         self
     }
 
     /// Sets a custom border color for the chip.
+    #[must_use]
     pub fn border_color(mut self, color: Hsla) -> Self {
         self.border_color = Some(color);
         self
     }
 
     /// Sets a custom height for the chip.
+    #[must_use]
     pub fn height(mut self, height: Pixels) -> Self {
         self.height = Some(height);
         self
     }
 
     /// Allows the chip to shrink and truncate its label when space is limited.
+    #[must_use]
     pub fn truncate(mut self) -> Self {
         self.truncate = true;
         self
     }
 
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Box::new(tooltip));
         self
@@ -104,9 +114,9 @@ impl RenderOnce for Chip {
         let border_color = self.border_color.unwrap_or(cx.theme().colors().border);
 
         h_flex()
-            .when_some(self.height, |this, h| this.h(h))
-            .when(self.truncate, |this| this.min_w_0())
-            .when(!self.truncate, |this| this.flex_none())
+            .when_some(self.height, gpui::Styled::h)
+            .when(self.truncate, gpui::Styled::min_w_0)
+            .when(!self.truncate, gpui::Styled::flex_none)
             .gap_0p5()
             .px_1()
             .border_1()

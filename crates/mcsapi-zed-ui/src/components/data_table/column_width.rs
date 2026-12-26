@@ -26,7 +26,7 @@ pub enum ColumnWidthConfig {
 }
 
 pub enum StaticColumnWidths {
-    /// All columns share space equally (flex-1 / Length::Auto).
+    /// All columns share space equally (flex-1 / `Length::Auto`).
     Auto,
     /// Each column has a specific width.
     Explicit(TableRow<DefiniteLength>),
@@ -34,6 +34,7 @@ pub enum StaticColumnWidths {
 
 impl ColumnWidthConfig {
     /// Auto-width columns, auto-size table.
+    #[must_use]
     pub fn auto() -> Self {
         ColumnWidthConfig::Static {
             widths: StaticColumnWidths::Auto,
@@ -42,6 +43,7 @@ impl ColumnWidthConfig {
     }
 
     /// Redistributable columns with no fixed table width.
+    #[must_use]
     pub fn redistributable(columns_state: Entity<RedistributableColumnsState>) -> Self {
         ColumnWidthConfig::Redistributable {
             columns_state,
@@ -98,6 +100,14 @@ impl ColumnWidthConfig {
         }
     }
 
+    /// The columns that each have their own width, if this table has such columns.
+    pub(super) fn resizable_columns(&self) -> Option<&Entity<ResizableColumnsState>> {
+        match self {
+            ColumnWidthConfig::Resizable(columns) => Some(columns),
+            ColumnWidthConfig::Static { .. } | ColumnWidthConfig::Redistributable { .. } => None,
+        }
+    }
+
     /// Table-level width.
     pub fn table_width(&self, window: &Window, cx: &App) -> Option<Length> {
         match self {
@@ -121,7 +131,7 @@ impl ColumnWidthConfig {
         }
     }
 
-    /// ListHorizontalSizingBehavior for uniform_list.
+    /// `ListHorizontalSizingBehavior` for `uniform_list`.
     pub fn list_horizontal_sizing(
         &self,
         window: &Window,

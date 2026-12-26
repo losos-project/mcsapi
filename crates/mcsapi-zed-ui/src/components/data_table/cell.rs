@@ -10,8 +10,8 @@ use gpui::{Length, Stateful};
 fn base_cell_style(width: Option<Length>) -> Div {
     div()
         .px_1p5()
-        .when_some(width, |this, width| this.w(width))
-        .when(width.is_none(), |this| this.flex_1())
+        .when_some(width, gpui::Styled::w)
+        .when(width.is_none(), gpui::Styled::flex_1)
         .whitespace_nowrap()
         .text_ellipsis()
         .overflow_hidden()
@@ -29,8 +29,8 @@ pub(super) fn render_cell(
 ) -> Div {
     if ctx.disable_base_cell_style {
         div()
-            .when_some(width, |this, width| this.w(width))
-            .when(width.is_none(), |this| this.flex_1())
+            .when_some(width, gpui::Styled::w)
+            .when(width.is_none(), gpui::Styled::flex_1)
             .overflow_hidden()
             .child(cell)
     } else {

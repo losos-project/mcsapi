@@ -4,6 +4,9 @@ use crate::Keysym;
 
 #[cfg(feature = "gpui")]
 mod gpui;
+mod modifiers;
+
+pub use modifiers::{Modifier, Modifiers};
 
 /// What a primary-button press handled by [`Shell::pointer_down`](crate::Shell::pointer_down) did.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -13,19 +16,6 @@ pub enum Press {
     /// The shell took it, for example a title-bar button or a window drag;
     /// motion goes to [`Shell::pointer_motion`](crate::Shell::pointer_motion) until release.
     Handled,
-}
-
-/// Modifier state.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Modifiers {
-    /// Super (logo) key.
-    pub logo: bool,
-    /// Shift.
-    pub shift: bool,
-    /// Control.
-    pub ctrl: bool,
-    /// Alt.
-    pub alt: bool,
 }
 
 /// A key press or release, offered to [`Shell::key`](crate::Shell::key) before anyone else.
@@ -59,8 +49,8 @@ impl KeyInput {
     /// of its own.
     #[must_use]
     pub fn pastes(&self) -> bool {
-        let mods = self.mods;
-        let (ctrl, shift) = (mods.ctrl && !mods.alt, mods.shift && !mods.alt);
+        let holds = |modifier| self.mods.holds(modifier) && !self.mods.holds(Modifier::Alt);
+        let (ctrl, shift) = (holds(Modifier::Control), holds(Modifier::Shift));
         self.pressed
             && match self.sym {
                 Keysym::v | Keysym::V => ctrl && !shift,
@@ -77,24 +67,23 @@ mod tests {
 
     #[test]
     fn ctrl_v_and_shift_insert_paste() {
-        let key = |sym, ctrl, shift| KeyInput {
+        let none = Modifiers::default();
+        let (ctrl, shift) = (none.with(Modifier::Control), none.with(Modifier::Shift));
+        let key = |sym, mods| KeyInput {
             sym,
             text: None,
             pressed: true,
-            mods: Modifiers {
-                ctrl,
-                shift,
-                ..Default::default()
-            },
+            mods,
         };
-        assert!(key(Keysym::v, true, false).pastes());
-        assert!(key(Keysym::Insert, false, true).pastes());
-        assert!(!key(Keysym::v, false, false).pastes());
+        assert!(key(Keysym::v, ctrl).pastes());
+        assert!(key(Keysym::Insert, shift).pastes());
+        assert!(!key(Keysym::v, none).pastes());
+        assert!(!key(Keysym::v, ctrl.with(Modifier::Alt)).pastes());
         // A terminal's own, which it keeps.
-        assert!(!key(Keysym::V, true, true).pastes());
+        assert!(!key(Keysym::V, ctrl.with(Modifier::Shift)).pastes());
         let released = KeyInput {
             pressed: false,
-            ..key(Keysym::v, true, false)
+            ..key(Keysym::v, ctrl)
         };
         assert!(!released.pastes());
     }

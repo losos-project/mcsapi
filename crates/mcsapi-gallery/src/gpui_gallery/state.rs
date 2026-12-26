@@ -4,7 +4,7 @@ use gpui::{App, Context, Entity, Window, prelude::*};
 use mcsapi_components_gpui::{TextInput, Tokens};
 use mcsapi_ui::theme::Theme;
 
-use super::{GalleryView, Options, shell::sample_desktop};
+use super::{Agreed, GalleryView, Network, Options, TextStyle, shell::sample_desktop};
 use crate::{PRESETS, find};
 
 fn text(
@@ -38,9 +38,7 @@ impl GalleryView {
             search: text(cx, |input| {
                 input.placeholder("Search widgets").with_text(search_text)
             }),
-            bold: false,
-            italic: false,
-            underline: false,
+            text_style: TextStyle::default(),
             align: None,
             view: Some(1),
             name: text(cx, |input| input.placeholder("Your name")),
@@ -53,10 +51,14 @@ impl GalleryView {
             }),
             read_only_area,
             email: text(cx, |input| input.placeholder("m@example.com")),
-            terms: false,
-            updates: true,
-            airplane: false,
-            wifi: true,
+            agreed: Agreed {
+                terms: false,
+                updates: true,
+            },
+            network: Network {
+                airplane: false,
+                wifi: true,
+            },
             density: 1,
             volume: 0.6,
             step: 40.0,
@@ -66,10 +68,8 @@ impl GalleryView {
             crumb: None,
             short: 0,
             long: 0,
-            profile_open: false,
+            open_dialog: None,
             profile_name: text(cx, |input| input.with_text("Pedro Duarte")),
-            delete_open: false,
-            publish_open: false,
             answer: None,
             desktop: sample_desktop(4),
         };

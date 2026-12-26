@@ -108,9 +108,9 @@ fn arc(bounds: Bounds<Pixels>, start: f32, sweep: f32, width: f32) -> Option<gpu
     let mut path = PathBuilder::stroke(px(width));
     path.move_to(at(start));
     // Short line segments keep the arc smooth at any size.
-    let steps = 24;
+    let steps = 24_u8;
     for step in 1..=steps {
-        path.line_to(at(start + sweep * step as f32 / steps as f32));
+        path.line_to(at(start + sweep * f32::from(step) / f32::from(steps)));
     }
     path.build().ok()
 }
@@ -122,7 +122,7 @@ impl RenderOnce for Spinner {
         let width = (self.size / 8.0).max(1.5);
         canvas(
             |_, _, _| {},
-            move |bounds, _, window, _| {
+            move |bounds, (), window, _| {
                 let turns = EPOCH.get_or_init(Instant::now).elapsed().as_secs_f32() / 0.9;
                 let start = turns.fract() * std::f32::consts::TAU;
                 if let Some(path) = arc(bounds, start, 4.5, width) {

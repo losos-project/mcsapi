@@ -14,7 +14,7 @@ use smithay::{
 use smithay::wayland::dmabuf::DmabufState;
 
 use super::{
-    Host, Result,
+    Host,
     access::Access,
     automation, clipboard,
     commands::AgentWork,
@@ -41,9 +41,6 @@ use mcsapi_shell::{
     skydive::{AgentCursorState, HitRegions, KillSwitch},
 };
 
-#[cfg(feature = "gpui")]
-use super::gpui;
-
 #[cfg(feature = "kms")]
 use super::dmabuf;
 
@@ -55,7 +52,7 @@ impl<S: Shell + 'static> Host<S> {
         dh: &DisplayHandle,
         handle: &LoopHandle<'static, Self>,
         signal: LoopSignal,
-    ) -> Result<Self> {
+    ) -> Self {
         #[cfg(feature = "kms")]
         let mut dmabuf_state = DmabufState::new();
         #[cfg(feature = "kms")]
@@ -64,7 +61,7 @@ impl<S: Shell + 'static> Host<S> {
 
         let globals = Globals::new(dh, setup.seat_state);
         let canvases = Repaint::default();
-        Ok(Self {
+        Self {
             start: Instant::now(),
             display: dh.clone(),
             signal,
@@ -108,16 +105,10 @@ impl<S: Shell + 'static> Host<S> {
             last_frame: LastFrame::default(),
             graphics: Graphics::default(),
             #[cfg(feature = "gpui")]
-            gpui: setup
-                .gpui
-                .map(|main| gpui::Layer::start(main, setup.size, handle))
-                .transpose()?,
+            gpui: setup.gpui,
             skydive: skydive::Session {
                 #[cfg(feature = "gpui")]
-                overlay: setup
-                    .skydive_overlay
-                    .map(|app| gpui::Layer::start(app, setup.size, handle))
-                    .transpose()?,
+                overlay: setup.skydive_overlay,
                 active: false,
                 hit_regions: HitRegions::default(),
                 pill: skydive::Pill::default(),
@@ -154,6 +145,6 @@ impl<S: Shell + 'static> Host<S> {
             children: Vec::new(),
             panels: Panels::default(),
             keyboard_surface: None,
-        })
+        }
     }
 }

@@ -12,6 +12,7 @@ pub struct IconWithIndicator {
 }
 
 impl IconWithIndicator {
+    #[must_use]
     pub fn new(icon: Icon, indicator: Option<Indicator>) -> Self {
         Self {
             icon,
@@ -20,11 +21,13 @@ impl IconWithIndicator {
         }
     }
 
+    #[must_use]
     pub fn indicator(mut self, indicator: Option<Indicator>) -> Self {
         self.indicator = indicator;
         self
     }
 
+    #[must_use]
     pub fn indicator_color(mut self, color: Color) -> Self {
         if let Some(indicator) = self.indicator.as_mut() {
             indicator.color = color;
@@ -32,6 +35,7 @@ impl IconWithIndicator {
         self
     }
 
+    #[must_use]
     pub fn indicator_border_color(mut self, color: Option<Hsla>) -> Self {
         self.indicator_border_color = color;
         self

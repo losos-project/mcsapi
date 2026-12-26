@@ -62,9 +62,14 @@ impl<S: Shell + 'static> Host<S> {
         }
         let floats = self.chrome.wants_pointer(self.canvas_pos());
         match self.layer_hit() {
-            Some(Hit::InputPopup) => true,
-            Some(Hit::Runtime(layer)) if layer.role == Role::Overlay => true,
-            Some(Hit::Wlr(_, WlrLayer::Overlay)) => true,
+            Some(
+                Hit::InputPopup
+                | Hit::Runtime(Layer {
+                    role: Role::Overlay,
+                    ..
+                })
+                | Hit::Wlr(_, WlrLayer::Overlay),
+            ) => true,
             // Under what floats over the chrome, as a menu does.
             Some(Hit::Runtime(_) | Hit::Wlr(_, WlrLayer::Top)) => !floats,
             // Under the windows: where neither one nor the chrome is.

@@ -5,6 +5,7 @@ use smallvec::SmallVec;
 
 use super::{ScrollbarRevealPolicy, options::ReservedSpace, state::TrackColors};
 
+#[derive(Clone, Copy)]
 pub(super) enum ScrollbarMouseEvent {
     TrackClick,
     ThumbDrag(Pixels),
@@ -80,18 +81,18 @@ pub struct ScrollbarPrepaintState {
 }
 
 impl ScrollbarPrepaintState {
-    pub(super) fn thumb_for_position(&self, position: &Point<Pixels>) -> Option<&ScrollbarLayout> {
+    pub(super) fn thumb_for_position(&self, position: Point<Pixels>) -> Option<&ScrollbarLayout> {
         self.thumbs
             .iter()
-            .find(|info| info.thumb_bounds.contains(position))
+            .find(|info| info.thumb_bounds.contains(&position))
     }
 
-    pub(super) fn hit_for_position(&self, position: &Point<Pixels>) -> Option<&ScrollbarLayout> {
+    pub(super) fn hit_for_position(&self, position: Point<Pixels>) -> Option<&ScrollbarLayout> {
         self.thumbs.iter().find(|info| {
             if info.reserved_space.needs_scroll_track() {
-                info.track_bounds.contains(position)
+                info.track_bounds.contains(&position)
             } else {
-                info.thumb_bounds.contains(position)
+                info.thumb_bounds.contains(&position)
             }
         })
     }

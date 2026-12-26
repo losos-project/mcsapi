@@ -16,6 +16,7 @@ pub struct GradientFade {
 }
 
 impl GradientFade {
+    #[must_use]
     pub fn new(base_bg: Hsla, hover_bg: Hsla, active_bg: Hsla) -> Self {
         Self {
             base_bg,
@@ -29,26 +30,31 @@ impl GradientFade {
         }
     }
 
+    #[must_use]
     pub fn width(mut self, width: Pixels) -> Self {
         self.width = width;
         self
     }
 
+    #[must_use]
     pub fn width_hovered(mut self, width: Pixels) -> Self {
         self.width_hovered = Some(width);
         self
     }
 
+    #[must_use]
     pub fn right(mut self, right: Pixels) -> Self {
         self.right = right;
         self
     }
 
+    #[must_use]
     pub fn gradient_stop(mut self, stop: f32) -> Self {
         self.gradient_stop = stop;
         self
     }
 
+    #[must_use]
     pub fn group_name(mut self, name: impl Into<SharedString>) -> Self {
         self.group_name = Some(name.into());
         self

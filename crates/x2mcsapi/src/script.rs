@@ -34,6 +34,7 @@ fn js_string(text: &str) -> String {
 /// later page styles do not override it, and also styles open shadow roots
 /// that support constructable stylesheets. Running it again replaces the
 /// earlier style instead of stacking copies.
+#[must_use]
 pub fn inject_script(style: &Style) -> String {
     format!(
         r#"(() => {{
@@ -83,6 +84,7 @@ pub fn inject_script(style: &Style) -> String {
 
 /// [`inject_script`] wrapped as a userscript that runs on every page at
 /// document start.
+#[must_use]
 pub fn userscript(style: &Style) -> String {
     format!(
         "// ==UserScript==\n\

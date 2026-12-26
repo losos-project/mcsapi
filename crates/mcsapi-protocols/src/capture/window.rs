@@ -2,6 +2,7 @@
 
 use super::CaptureHandler;
 use mcsapi::WindowId;
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -73,7 +74,7 @@ impl Captures {
                     rect,
                     elements,
                     Turn::Flipped180,
-                    |_| read_frame(gl, [size.0 as u32, size.1 as u32]),
+                    |_| read_frame(gl, [size.0.nearest(), size.1.nearest()]),
                 )
             })
             .map(|picture| pending.alone = Some(picture)),

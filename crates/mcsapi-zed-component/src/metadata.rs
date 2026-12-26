@@ -19,30 +19,37 @@ pub struct ComponentMetadata {
 }
 
 impl ComponentMetadata {
+    #[must_use]
     pub fn id(&self) -> ComponentId {
         self.id.clone()
     }
 
+    #[must_use]
     pub fn description(&self) -> SharedString {
         self.description.clone()
     }
 
+    #[must_use]
     pub fn name(&self) -> SharedString {
         self.name.clone()
     }
 
+    #[must_use]
     pub fn preview(&self) -> fn(&mut Window, &mut App) -> AnyElement {
         self.preview
     }
 
+    #[must_use]
     pub fn scope(&self) -> ComponentScope {
         self.scope.clone()
     }
 
+    #[must_use]
     pub fn sort_name(&self) -> SharedString {
         self.sort_name.clone()
     }
 
+    #[must_use]
     pub fn scopeless_name(&self) -> SharedString {
         self.name
             .clone()
@@ -53,6 +60,7 @@ impl ComponentMetadata {
             .into()
     }
 
+    #[must_use]
     pub fn status(&self) -> ComponentStatus {
         self.status.clone()
     }

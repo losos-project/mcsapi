@@ -22,11 +22,13 @@ impl DiffStat {
         }
     }
 
+    #[must_use]
     pub fn label_size(mut self, label_size: LabelSize) -> Self {
         self.label_size = label_size;
         self
     }
 
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Into<SharedString>) -> Self {
         self.tooltip = Some(tooltip.into());
         self

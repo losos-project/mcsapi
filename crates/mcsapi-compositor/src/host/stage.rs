@@ -12,30 +12,76 @@ use super::{
     Result,
     blurs::{blur_behind, blur_rect},
     elements::ClientElements,
+    graphics::Graphics,
 };
 use crate::frames::Laps;
+pub(super) use layers::{Layers, reset_gl};
 use mcsapi_scene::{
     blurrer, paint,
     pass::Pass,
+    pictures::{Pictures, copy_windows},
     surfaces::{draw_moved_surfaces, draw_surfaces},
 };
 use mcsapi_shell::{Blur, Placement};
+
+mod layers;
 
 /// Everything a frame's layers are drawn with, bottom to top, while the
 /// frame itself has the renderer.
 pub(super) struct Stage<'a> {
     pub(super) layers: Layers<'a>,
     pub(super) painter: &'a mut paint::Painter,
-    pub(super) blurrer: &'a mut Option<blurrer::Blurrer>,
-    pub(super) blur_unavailable: &'a mut bool,
-    pub(super) scale: Scale<f64>,
-    pub(super) laps: Laps,
+    blurrer: &'a mut Option<blurrer::Blurrer>,
+    blur_unavailable: &'a mut bool,
+    /// Where the windows are copied for the shell, and whether it asked.
+    pictures: &'a mut Option<Pictures>,
+    wants_pictures: bool,
+    scale: Scale<f64>,
+    laps: Laps,
 }
 
-impl Stage<'_> {
+impl<'a> Stage<'a> {
+    /// A stage of `screen` pixels, drawn only within `area`, when given.
+    pub(super) fn new(
+        gl: &'a glow::Context,
+        screen: [u32; 2],
+        area: Option<Rectangle<i32, Physical>>,
+        graphics: &'a mut Graphics,
+    ) -> Self {
+        Self {
+            layers: Layers { gl, screen, area },
+            painter: graphics.painter.as_mut().expect("made by update_painter"),
+            blurrer: &mut graphics.blurrer,
+            blur_unavailable: &mut graphics.blur_unavailable,
+            pictures: &mut graphics.pictures,
+            wants_pictures: graphics.wants_pictures,
+            scale: Scale::from(1.0),
+            laps: Laps::start(gl),
+        }
+    }
+
+    /// Copies the windows as they are now, if the shell asked for them, and
+    /// lets go of the copy if it no longer does.
+    pub(super) fn copy_windows(&mut self) -> Result {
+        if self.wants_pictures {
+            let Layers { gl, screen, .. } = self.layers;
+            copy_windows(gl, self.painter, self.pictures, screen)?;
+        } else if let Some(pictures) = self.pictures.take() {
+            self.painter.free(pictures.id);
+        }
+        Ok(())
+    }
+
     /// Notes the time the pass named `name` took.
     pub(super) fn lap(&mut self, name: &'static str) {
         self.laps.lap(self.layers.gl, name);
+    }
+
+    /// Logs the time each pass took, for a frame that drew `clip`.
+    pub(super) fn end(mut self, clip: Rectangle<i32, Physical>) {
+        self.lap("end");
+        self.laps
+            .log(i64::from(clip.size.w) * i64::from(clip.size.h));
     }
 
     pub(super) fn paint(&self, pass: &mut Pass) {
@@ -140,40 +186,5 @@ impl Stage<'_> {
         }
         // An input method's candidates go over everything but the lock.
         self.surfaces(frame, &elements.input_popups)
-    }
-}
-
-/// How the layers of a frame are drawn into it.
-pub(super) struct Layers<'a> {
-    pub(super) gl: &'a glow::Context,
-    pub(super) screen: [u32; 2],
-    /// Only within this, when given.
-    pub(super) area: Option<Rectangle<i32, Physical>>,
-}
-
-impl Layers<'_> {
-    /// Draws one, then restores the GL state Smithay's renderer relies on.
-    pub(super) fn draw(&self, painter: &paint::Painter, pass: &mut Pass) {
-        if let Some(area) = self.area {
-            pass.keep(&[area]);
-        }
-        painter.draw(self.screen, pass);
-        reset_gl(self.gl, self.screen);
-    }
-}
-
-pub(super) fn reset_gl(gl: &glow::Context, screen: [u32; 2]) {
-    use glow::HasContext as _;
-    // SAFETY: plain state resets on the current context.
-    unsafe {
-        gl.disable(glow::SCISSOR_TEST);
-        gl.enable(glow::BLEND);
-        gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
-        gl.bind_vertex_array(None);
-        gl.bind_buffer(glow::ARRAY_BUFFER, None);
-        gl.use_program(None);
-        gl.active_texture(glow::TEXTURE0);
-        gl.bind_texture(glow::TEXTURE_2D, None);
-        gl.viewport(0, 0, screen[0] as i32, screen[1] as i32);
     }
 }

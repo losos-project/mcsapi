@@ -1,6 +1,7 @@
 //! Gallery examples of a thread with several worktrees or with project details.
 
-use super::super::{ThreadItem, ThreadItemWorktreeInfo, WorktreeKind};
+use super::super::ThreadItem;
+use super::linked_worktree;
 use crate::prelude::*;
 use component::ComponentExample;
 use std::{path::PathBuf, sync::Arc};
@@ -14,20 +15,8 @@ pub(super) fn project_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExam
                     ThreadItem::new("ti-5h", "Thread spanning multiple worktrees")
                         .icon(IconName::AiClaude)
                         .worktrees(vec![
-                            ThreadItemWorktreeInfo {
-                                worktree_name: Some("jade-glen".into()),
-                                full_path: "/worktrees/jade-glen/zed".into(),
-                                highlight_positions: Vec::new(),
-                                kind: WorktreeKind::Linked,
-                                branch_name: None,
-                            },
-                            ThreadItemWorktreeInfo {
-                                worktree_name: Some("fawn-otter".into()),
-                                full_path: "/worktrees/fawn-otter/zed-slides".into(),
-                                highlight_positions: Vec::new(),
-                                kind: WorktreeKind::Linked,
-                                branch_name: None,
-                            },
+                            linked_worktree("jade-glen", "/worktrees/jade-glen/zed", None),
+                            linked_worktree("fawn-otter", "/worktrees/fawn-otter/zed-slides", None),
                         ])
                         .timestamp("2h"),
                 )
@@ -40,20 +29,12 @@ pub(super) fn project_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExam
                     ThreadItem::new("ti-5i", "Multi-root with per-worktree branches")
                         .icon(IconName::ZedAgent)
                         .worktrees(vec![
-                            ThreadItemWorktreeInfo {
-                                worktree_name: Some("jade-glen".into()),
-                                full_path: "/worktrees/jade-glen/zed".into(),
-                                highlight_positions: Vec::new(),
-                                kind: WorktreeKind::Linked,
-                                branch_name: Some("fix".into()),
-                            },
-                            ThreadItemWorktreeInfo {
-                                worktree_name: Some("fawn-otter".into()),
-                                full_path: "/worktrees/fawn-otter/zed-slides".into(),
-                                highlight_positions: Vec::new(),
-                                kind: WorktreeKind::Linked,
-                                branch_name: Some("main".into()),
-                            },
+                            linked_worktree("jade-glen", "/worktrees/jade-glen/zed", Some("fix")),
+                            linked_worktree(
+                                "fawn-otter",
+                                "/worktrees/fawn-otter/zed-slides",
+                                Some("main"),
+                            ),
                         ])
                         .timestamp("15m"),
                 )
@@ -66,13 +47,11 @@ pub(super) fn project_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExam
                     ThreadItem::new("ti-5j", "Thread with project context")
                         .icon(IconName::AiClaude)
                         .project_name("my-remote-server")
-                        .worktrees(vec![ThreadItemWorktreeInfo {
-                            worktree_name: Some("jade-glen".into()),
-                            full_path: "/worktrees/jade-glen/zed".into(),
-                            highlight_positions: Vec::new(),
-                            kind: WorktreeKind::Linked,
-                            branch_name: Some("feature-branch".into()),
-                        }])
+                        .worktrees(vec![linked_worktree(
+                            "jade-glen",
+                            "/worktrees/jade-glen/zed",
+                            Some("feature-branch"),
+                        )])
                         .timestamp("1d"),
                 )
                 .into_any_element(),
@@ -87,13 +66,11 @@ pub(super) fn project_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExam
                             PathBuf::from("/projects/zed"),
                             PathBuf::from("/projects/zed-slides"),
                         ]))
-                        .worktrees(vec![ThreadItemWorktreeInfo {
-                            worktree_name: Some("jade-glen".into()),
-                            full_path: "/worktrees/jade-glen/zed".into(),
-                            highlight_positions: Vec::new(),
-                            kind: WorktreeKind::Linked,
-                            branch_name: Some("feature".into()),
-                        }])
+                        .worktrees(vec![linked_worktree(
+                            "jade-glen",
+                            "/worktrees/jade-glen/zed",
+                            Some("feature"),
+                        )])
                         .timestamp("2mo"),
                 )
                 .into_any_element(),
@@ -105,13 +82,11 @@ pub(super) fn project_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExam
                     ThreadItem::new("ti-5l", "Thread with every metadata field populated")
                         .icon(IconName::ZedAgent)
                         .project_name("remote-dev")
-                        .worktrees(vec![ThreadItemWorktreeInfo {
-                            worktree_name: Some("my-worktree".into()),
-                            full_path: "/worktrees/my-worktree/zed".into(),
-                            highlight_positions: Vec::new(),
-                            kind: WorktreeKind::Linked,
-                            branch_name: Some("main".into()),
-                        }])
+                        .worktrees(vec![linked_worktree(
+                            "my-worktree",
+                            "/worktrees/my-worktree/zed",
+                            Some("main"),
+                        )])
                         .added(15)
                         .removed(4)
                         .timestamp("8h"),

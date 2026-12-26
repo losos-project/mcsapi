@@ -42,6 +42,7 @@ impl Clone for Source {
 }
 
 impl KeyBinding {
+    #[must_use]
     pub fn has_binding(&self, window: &Window) -> bool {
         match &self.source {
             Source::Action {
@@ -89,7 +90,7 @@ impl KeyBinding {
             .iter()
             .map(|keystroke| {
                 keystroke_text(
-                    keystroke.modifiers(),
+                    *keystroke.modifiers(),
                     keystroke.key(),
                     self.platform_style,
                     self.vim_mode,

@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 use tracing::warn;
-use tungstenite::Message;
+use tungstenite::{Error, Message};
 
 /// How long to wait for the app to print its DevTools address.
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -41,21 +41,23 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
 /// Starts `command`, built with [`command`], and injects `script` into all of
 /// its web content for as long as it runs.
 ///
-/// The app's standard output and error are captured to find the DevTools
-/// address and forwarded to this process's. Injection runs on a background
-/// thread; failures there are logged as `tracing` warnings and leave the app
-/// running unstyled.
+/// # Errors
+/// When the app does not start; injection that fails later is a log warning.
 pub fn spawn(mut command: Command, script: String) -> io::Result<Child> {
+    // The DevTools address is on one of the app's outputs, which are passed on
+    // to this process's.
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
-    let stdout = child.stdout.take().expect("stdout is piped");
-    let stderr = child.stderr.take().expect("stderr is piped");
-    let (address_tx, address_rx) = mpsc::channel();
-    let stdout_tx = address_tx.clone();
-    thread::spawn(move || forward(stdout, io::stdout(), stdout_tx));
-    thread::spawn(move || forward(stderr, io::stderr(), address_tx));
+    let (stderr_tx, address_rx) = mpsc::channel();
+    let stdout_tx = stderr_tx.clone();
+    if let Some(stdout) = child.stdout.take() {
+        thread::spawn(move || forward(stdout, io::stdout(), &stdout_tx));
+    }
+    if let Some(stderr) = child.stderr.take() {
+        thread::spawn(move || forward(stderr, io::stderr(), &stderr_tx));
+    }
     thread::spawn(move || {
         let Ok(address) = address_rx.recv_timeout(STARTUP_TIMEOUT) else {
             warn!("the app did not report a DevTools address; content stays unstyled");
@@ -71,7 +73,7 @@ pub fn spawn(mut command: Command, script: String) -> io::Result<Child> {
 /// Echoes one of the app's output streams and sends the first DevTools
 /// address seen on it. Chromium prints the address on standard error, but
 /// wrappers such as `xvfb-run` can move it to standard output.
-fn forward(input: impl io::Read, mut out: impl io::Write, address: mpsc::Sender<String>) {
+fn forward(input: impl io::Read, mut out: impl io::Write, address: &mpsc::Sender<String>) {
     let mut sent = false;
     for line in BufReader::new(input).lines() {
         let Ok(line) = line else { break };
@@ -89,9 +91,11 @@ pub fn devtools_address(line: &str) -> Option<&str> {
         .filter(|url| url.starts_with("ws://"))
 }
 
-/// Attaches to every content target behind the browser endpoint `address` and
-/// runs `script` in it now and on each new document. Returns when the app
-/// closes the connection.
+/// Runs `script` in every window and webview behind the browser endpoint
+/// `address`, now and on each new document, until the app closes the connection.
+///
+/// # Errors
+/// When the endpoint cannot be reached, or a message cannot be sent or read.
 pub fn inject(address: &str, script: &str) -> io::Result<()> {
     let mut socket = connect(address)?;
     let mut next_id = 0_u64;
@@ -111,13 +115,12 @@ pub fn inject(address: &str, script: &str) -> io::Result<()> {
     loop {
         let text = match socket.read() {
             Ok(Message::Text(text)) => text,
-            Ok(Message::Close(_)) => return Ok(()),
-            Ok(_) => continue,
-            Err(tungstenite::Error::ConnectionClosed | tungstenite::Error::AlreadyClosed) => {
-                return Ok(());
-            }
             // The app exiting drops the connection without a close frame.
-            Err(tungstenite::Error::Io(_) | tungstenite::Error::Protocol(_)) => return Ok(()),
+            Ok(Message::Close(_))
+            | Err(
+                Error::ConnectionClosed | Error::AlreadyClosed | Error::Io(_) | Error::Protocol(_),
+            ) => return Ok(()),
+            Ok(_) => continue,
             Err(error) => return Err(io::Error::other(error)),
         };
         let Ok(event) = serde_json::from_str::<Value>(&text) else {

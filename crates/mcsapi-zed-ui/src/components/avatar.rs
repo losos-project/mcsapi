@@ -48,6 +48,7 @@ impl Avatar {
     ///
     /// let avatar = Avatar::new("path/to/image.png").grayscale(true);
     /// ```
+    #[must_use]
     pub fn grayscale(mut self, grayscale: bool) -> Self {
         self.image = self.image.grayscale(grayscale);
         self
@@ -58,18 +59,21 @@ impl Avatar {
     /// This might be used to match the border to the background color of
     /// the parent element to create the illusion of cropping another
     /// shape underneath (for example in face piles.)
+    #[must_use]
     pub fn border_color(mut self, color: impl Into<Hsla>) -> Self {
         self.border_color = Some(color.into());
         self
     }
 
     /// Size overrides the avatar size. By default they are 1rem.
+    #[must_use]
     pub fn size<L: Into<AbsoluteLength>>(mut self, size: impl Into<Option<L>>) -> Self {
         self.size = size.into().map(Into::into);
         self
     }
 
     /// Sets the current indicator to be displayed on the avatar, if any.
+    #[must_use]
     pub fn indicator<E: IntoElement>(mut self, indicator: impl Into<Option<E>>) -> Self {
         self.indicator = indicator.into().map(IntoElement::into_any_element);
         self

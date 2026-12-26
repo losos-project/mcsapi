@@ -3,12 +3,12 @@
 use super::super::{ContextMenu, ContextMenuEntry};
 use crate::prelude::*;
 use gpui::{Entity, Focusable, prelude::*};
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::{TestAppContext, VisualTestContext, WindowOptions};
 use menu::{SelectNext, SelectPrevious};
 use std::{cell::Cell, rc::Rc};
 
 fn focus_menu(menu: &Entity<ContextMenu>, cx: &mut VisualTestContext) {
-    cx.update(|window, cx| window.blur(cx));
+    cx.update(gpui::Window::blur);
     cx.run_until_parked();
     cx.update(|window, cx| window.focus(&menu.focus_handle(cx), cx));
     cx.run_until_parked();
@@ -24,7 +24,7 @@ fn assert_focus_selection(cx: &mut TestAppContext, persistent: bool, a11y_enable
 
     let window = cx
         .update(|cx| {
-            cx.open_window(Default::default(), |window, cx| {
+            cx.open_window(WindowOptions::default(), |window, cx| {
                 let build_menu = |menu: ContextMenu,
                                   _: &mut Window,
                                   _: &mut Context<ContextMenu>| {

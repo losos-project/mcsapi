@@ -42,7 +42,7 @@ impl Render for PreviewLikeButtons {
 }
 
 #[gpui::test]
-async fn test_downloading_tooltip_shows_in_preview_like_layout(cx: &mut TestAppContext) {
+fn test_downloading_tooltip_shows_in_preview_like_layout(cx: &mut TestAppContext) {
     cx.update(|cx| {
         theme::init(theme::LoadThemes::JustBase, cx);
     });

@@ -34,8 +34,9 @@ pub enum Layout {
 impl Layout {
     /// Returns lazy placements with no intermediate collection or allocation.
     ///
-    /// Bounds must be positive, edges must fit in `i32`, and every tile must
-    /// receive at least one logical pixel. Validation precedes iteration.
+    /// # Errors
+    /// When the bounds are not positive or their edges do not fit in `i32`, or
+    /// when a tile of [`Layout::Tall`] would not get a logical pixel.
     pub fn arrange<I>(self, bounds: Geometry, windows: I) -> Result<Placements<I::IntoIter>, Error>
     where
         I: IntoIterator<Item = WindowId>,
@@ -51,7 +52,8 @@ impl Layout {
             return Err(Error::InvalidGeometry);
         }
         let count = windows.len();
-        if self == Self::Tall && count > 1 && (width < 2 || count - 1 > height as usize) {
+        let stack_fits = || i32::try_from(count - 1).is_ok_and(|stacked| stacked <= height);
+        if self == Self::Tall && count > 1 && (width < 2 || !stack_fits()) {
             return Err(Error::InsufficientSpace);
         }
         // Spiral can produce sub-pixel-sized tiles with many windows; the host
@@ -82,31 +84,8 @@ impl<I: ExactSizeIterator<Item = WindowId>> Iterator for Placements<I> {
     fn next(&mut self) -> Option<Self::Item> {
         let window = self.windows.next()?;
         let geometry = match self.layout {
-            Layout::Monocle | Layout::Tall if self.count <= 1 => self.bounds,
             Layout::Monocle => self.bounds,
-            Layout::Tall => {
-                let main_width = self.bounds.size.w / 2;
-                if self.index == 0 {
-                    Geometry::new(self.bounds.loc, (main_width, self.bounds.size.h).into())
-                } else {
-                    let count = (self.count - 1) as i32;
-                    let index = (self.index - 1) as i32;
-                    let height = self.bounds.size.h / count;
-                    let remainder = self.bounds.size.h % count;
-                    Geometry::new(
-                        (
-                            self.bounds.loc.x + main_width,
-                            self.bounds.loc.y + index * height + index.min(remainder),
-                        )
-                            .into(),
-                        (
-                            self.bounds.size.w - main_width,
-                            height + i32::from(index < remainder),
-                        )
-                            .into(),
-                    )
-                }
-            }
+            Layout::Tall => tall_geometry(self.bounds, self.count, self.index),
             Layout::Spiral => spiral_geometry(self.bounds, self.count, self.index),
         };
         self.index += 1;
@@ -116,6 +95,35 @@ impl<I: ExactSizeIterator<Item = WindowId>> Iterator for Placements<I> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.windows.size_hint()
     }
+}
+
+/// Computes the geometry of the `index`-th window in a tall layout: the main
+/// window, then the stack from the top, whose first windows are a pixel higher
+/// where the height does not divide evenly.
+fn tall_geometry(bounds: Geometry, count: usize, index: usize) -> Geometry {
+    if count <= 1 {
+        return bounds;
+    }
+    let main_width = bounds.size.w / 2;
+    if index == 0 {
+        return Geometry::new(bounds.loc, (main_width, bounds.size.h).into());
+    }
+    // `arrange` has checked that there are no more windows than pixels.
+    let stacked = i32::try_from(count - 1).unwrap_or(i32::MAX);
+    let row = i32::try_from(index - 1).unwrap_or(i32::MAX);
+    let (height, remainder) = (bounds.size.h / stacked, bounds.size.h % stacked);
+    Geometry::new(
+        (
+            bounds.loc.x + main_width,
+            bounds.loc.y + row * height + row.min(remainder),
+        )
+            .into(),
+        (
+            bounds.size.w - main_width,
+            height + i32::from(row < remainder),
+        )
+            .into(),
+    )
 }
 
 /// Compute the geometry of the `index`-th window in a spiral layout.

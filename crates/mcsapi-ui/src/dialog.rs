@@ -42,6 +42,7 @@ pub enum ParentWindow {
 
 impl ParentWindow {
     /// Whether there is a parent at all.
+    #[must_use]
     pub fn is_none(&self) -> bool {
         matches!(self, Self::None)
     }
@@ -122,12 +123,14 @@ impl DialogAction {
     }
 
     /// The index Enter answers with: the first [`ActionRole::Default`].
+    #[must_use]
     pub fn default_index(actions: &[Self]) -> Option<usize> {
         actions.iter().position(|a| a.role == ActionRole::Default)
     }
 
     /// The index Escape and closing answer with: the first
     /// [`ActionRole::Cancel`].
+    #[must_use]
     pub fn cancel_index(actions: &[Self]) -> Option<usize> {
         actions.iter().position(|a| a.role == ActionRole::Cancel)
     }

@@ -3,7 +3,7 @@
 use super::render::MenuStyle;
 use super::{ContextMenu, ContextMenuEntry, ContextMenuItem, HoverTarget, submenu::SubmenuState};
 use crate::{List, prelude::*, utils::WithRemSize};
-use gpui::{Focusable, MouseDownEvent, Role, canvas, prelude::*, px};
+use gpui::{Focusable, MouseDownEvent, Role, prelude::*, px};
 
 impl ContextMenu {
     pub(super) fn render_panel(
@@ -12,20 +12,6 @@ impl ContextMenu {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> WithRemSize {
-        let bounds_cell = self.main_menu_observed_bounds.clone();
-        let menu_bounds_measure = canvas(
-            {
-                move |bounds, _window, _cx| {
-                    bounds_cell.set(Some(bounds));
-                }
-            },
-            |_bounds, _state, _window, _cx| {},
-        )
-        .size_full()
-        .absolute()
-        .top_0()
-        .left_0();
-
         WithRemSize::new(style.font_size)
             .occlude()
             .font_family(style.font_family.clone())
@@ -40,7 +26,7 @@ impl ContextMenu {
                     .role(Role::Menu)
                     .max_h(vh(0.75, window))
                     .flex_shrink_0()
-                    .child(menu_bounds_measure)
+                    .child(self.measure_bounds())
                     .when_some(self.fixed_width, |this, width| {
                         this.w(width).overflow_x_hidden()
                     })
@@ -61,41 +47,15 @@ impl ContextMenu {
                     .on_action(cx.listener(ContextMenu::cancel))
                     .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
                         if *hovered {
-                            this.hover_target = HoverTarget::MainMenu;
-                            if let Some(parent) = &this.main_menu {
-                                parent.update(cx, |parent, _| {
-                                    parent.hover_target = HoverTarget::Submenu;
-                                });
-                            }
+                            this.take_hover(cx);
                         }
                     }))
-                    .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                        if matches!(&this.submenu_state, SubmenuState::Open(_)) {
-                            if let Some(padded_bounds) = this.padded_submenu_bounds() {
-                                if padded_bounds.contains(&event.position) {
-                                    return;
-                                }
-                            }
-                        }
-
-                        if let Some(parent) = &this.main_menu {
-                            let overridden_by_parent_trigger = parent
-                                .read(cx)
-                                .submenu_trigger_bounds
-                                .get()
-                                .is_some_and(|bounds| bounds.contains(&event.position));
-                            if overridden_by_parent_trigger {
-                                return;
-                            }
-                        }
-
-                        this.cancel(&menu::Cancel, window, cx)
-                    }))
+                    .on_mouse_down_out(cx.listener(Self::cancel_unless_in_submenu))
                     .when_some(self.end_slot_action.as_ref(), |el, action| {
                         el.on_boxed_action(&**action, cx.listener(ContextMenu::end_slot))
                     })
                     .when(!self.delayed, |mut el| {
-                        for item in self.items.iter() {
+                        for item in &self.items {
                             if let ContextMenuItem::Entry(ContextMenuEntry {
                                 action: Some(action),
                                 disabled: false,
@@ -119,5 +79,42 @@ impl ContextMenu {
                         ),
                     ),
             )
+    }
+
+    /// Notes that the pointer is over this menu, and so over the submenu of its main menu.
+    fn take_hover(&mut self, cx: &mut Context<Self>) {
+        self.hover_target = HoverTarget::MainMenu;
+        if let Some(parent) = &self.main_menu {
+            parent.update(cx, |parent, _| {
+                parent.hover_target = HoverTarget::Submenu;
+            });
+        }
+    }
+
+    /// Closes the menu for a press outside it, unless the press belongs to its submenu or to the
+    /// row that opened this menu.
+    fn cancel_unless_in_submenu(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let in_submenu = matches!(&self.submenu_state, SubmenuState::Open(_))
+            && self
+                .padded_submenu_bounds()
+                .is_some_and(|bounds| bounds.contains(&event.position));
+        if in_submenu {
+            return;
+        }
+
+        let on_parent_trigger = self.main_menu.as_ref().is_some_and(|parent| {
+            let trigger_bounds = parent.read(cx).submenu_trigger.bounds.get();
+            trigger_bounds.is_some_and(|bounds| bounds.contains(&event.position))
+        });
+        if on_parent_trigger {
+            return;
+        }
+
+        self.cancel(&menu::Cancel, window, cx);
     }
 }

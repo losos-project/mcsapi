@@ -64,7 +64,7 @@ fn app_content_follows_the_theme() {
             std::thread::spawn(move || serve(stream, &tx));
         }
     });
-    let request = rx.recv_timeout(Duration::from_secs(60));
+    let request = rx.recv_timeout(Duration::from_mins(1));
     let _ = child.kill();
     let _ = child.wait();
     let _ = std::fs::remove_dir_all(profile);

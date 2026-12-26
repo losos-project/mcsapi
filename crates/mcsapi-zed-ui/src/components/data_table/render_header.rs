@@ -6,11 +6,12 @@ use super::{
     render_context::{column_is_visible, is_pinned_layout},
 };
 use crate::{
-    ActiveTheme as _, AnyElement, App, HeaderResizeInfo, InteractiveElement, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, h_flex,
+    ActiveTheme as _, AnyElement, App, Div, FluentBuilder as _, HeaderResizeInfo,
+    InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, div, h_flex,
     table_row::{IntoTableRow as _, TableRow},
 };
-use gpui::{EntityId, Length};
+use gpui::{EntityId, Length, Stateful};
 
 pub fn render_table_header(
     headers: TableRow<impl IntoElement>,
@@ -30,8 +31,13 @@ pub fn render_table_header(
         .map(|entity| entity.to_string())
         .unwrap_or_default();
 
-    let shared_element_id: SharedString = format!("table-{}", element_id).into();
+    let cells = HeaderCells {
+        shared_element_id: format!("table-{element_id}").into(),
+        resize_info,
+        use_ui_font: table_context.use_ui_font,
+    };
     let pinned_cols = table_context.pinned_cols;
+    let column_filter = table_context.column_filter.as_ref();
 
     let outer = h_flex()
         .py_1()
@@ -39,100 +45,78 @@ pub fn render_table_header(
         .border_b_1()
         .border_color(cx.theme().colors().border_variant);
 
-    let use_ui_font = table_context.use_ui_font;
-    let resize_info_ref = resize_info.as_ref();
-    let column_filter = &table_context.column_filter;
+    // Keep the original column index alongside each visible header so that resize info
+    // (which is indexed by original column position) stays correct after filtering.
+    let mut visible: Vec<HeaderCell> = headers
+        .into_vec()
+        .into_iter()
+        .zip(column_widths.into_vec())
+        .enumerate()
+        .filter(|(idx, _)| column_is_visible(column_filter, *idx))
+        .map(|(idx, (header, width))| (idx, header.into_any_element(), width))
+        .collect();
 
-    if is_pinned_layout(pinned_cols, cols) {
-        let headers_vec: Vec<AnyElement> = headers
-            .into_vec()
-            .into_iter()
-            .map(IntoElement::into_any_element)
-            .collect();
-        let widths_vec: Vec<Option<Length>> = column_widths.into_vec();
+    if !is_pinned_layout(pinned_cols, cols) {
+        return outer.children(cells.render(visible, cx)).into_any_element();
+    }
 
-        // Keep the original column index alongside each visible header so that resize info
-        // (which is indexed by original column position) stays correct after filtering.
-        let pinned_visible = (0..pinned_cols)
-            .filter(|&idx| column_is_visible(column_filter, idx))
-            .count();
-        let mut kept: Vec<(usize, AnyElement, Option<Length>)> = headers_vec
-            .into_iter()
-            .zip(widths_vec)
-            .enumerate()
-            .filter(|(idx, _)| column_is_visible(column_filter, *idx))
-            .map(|(idx, (h, width))| (idx, h, width))
-            .collect();
-        let scrollable: Vec<(usize, AnyElement, Option<Length>)> =
-            kept.drain(pinned_visible..).collect();
+    let pinned_visible = (0..pinned_cols)
+        .filter(|&idx| column_is_visible(column_filter, idx))
+        .count();
+    let scrollable = visible.split_off(pinned_visible);
 
-        let pinned_section =
+    let pinned_section = div()
+        .flex()
+        .flex_row()
+        .flex_shrink_0()
+        .children(cells.render(visible, cx));
+    let scrollable_section = div()
+        .id("table-header-scrollable")
+        .flex_grow_1()
+        .overflow_x_scroll()
+        .restrict_scroll_to_axis()
+        .flex()
+        .child(
             div()
                 .flex()
                 .flex_row()
-                .flex_shrink_0()
-                .children(kept.into_iter().map(|(header_idx, h, width)| {
-                    render_header_cell(
-                        h,
-                        width,
-                        header_idx,
-                        &shared_element_id,
-                        resize_info_ref,
-                        use_ui_font,
-                        cx,
-                    )
-                }));
+                .children(cells.render(scrollable, cx)),
+        )
+        .when_some(table_context.h_scroll_handle.as_ref(), |this, handle| {
+            this.track_scroll(handle)
+        });
 
-        let inner = div().flex().flex_row().children(scrollable.into_iter().map(
-            |(header_idx, h, width)| {
+    outer
+        .child(pinned_section)
+        .child(scrollable_section)
+        .into_any_element()
+}
+
+/// The column that a header is for, the header, and the width of the column.
+type HeaderCell = (usize, AnyElement, Option<Length>);
+
+/// What the cells of one header have in common.
+struct HeaderCells {
+    shared_element_id: SharedString,
+    resize_info: Option<HeaderResizeInfo>,
+    use_ui_font: bool,
+}
+
+impl HeaderCells {
+    fn render(&self, cells: Vec<HeaderCell>, cx: &App) -> Vec<Stateful<Div>> {
+        cells
+            .into_iter()
+            .map(|(header_idx, header, width)| {
                 render_header_cell(
-                    h,
+                    header,
                     width,
                     header_idx,
-                    &shared_element_id,
-                    resize_info_ref,
-                    use_ui_font,
+                    &self.shared_element_id,
+                    self.resize_info.as_ref(),
+                    self.use_ui_font,
                     cx,
                 )
-            },
-        ));
-        let mut scrollable_section = div()
-            .id("table-header-scrollable")
-            .flex_grow_1()
-            .overflow_x_scroll()
-            .restrict_scroll_to_axis()
-            .flex()
-            .child(inner);
-
-        if let Some(ref handle) = table_context.h_scroll_handle {
-            scrollable_section = scrollable_section.track_scroll(handle);
-        }
-
-        outer
-            .child(pinned_section)
-            .child(scrollable_section)
-            .into_any_element()
-    } else {
-        outer
-            .children(
-                headers
-                    .into_vec()
-                    .into_iter()
-                    .enumerate()
-                    .zip(column_widths.into_vec())
-                    .filter(|((idx, _), _)| column_is_visible(column_filter, *idx))
-                    .map(|((header_idx, h), width)| {
-                        render_header_cell(
-                            h.into_any_element(),
-                            width,
-                            header_idx,
-                            &shared_element_id,
-                            resize_info_ref,
-                            use_ui_font,
-                            cx,
-                        )
-                    }),
-            )
-            .into_any_element()
+            })
+            .collect()
     }
 }

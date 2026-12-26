@@ -8,7 +8,7 @@ pub use minimum_contrast::ensure_minimum_contrast;
 
 /// APCA (Accessible Perceptual Contrast Algorithm) constants
 /// Based on APCA 0.0.98G-4g W3 compatible constants
-/// https://github.com/Myndex/apca-w3
+/// <https://github.com/Myndex/apca-w3>
 struct APCAConstants {
     // Main TRC exponent for monitor perception
     main_trc: f32,
@@ -39,9 +39,9 @@ impl Default for APCAConstants {
     fn default() -> Self {
         Self {
             main_trc: 2.4,
-            s_rco: 0.2126729,
-            s_gco: 0.7151522,
-            s_bco: 0.0721750,
+            s_rco: 0.212_672_9,
+            s_gco: 0.715_152_2,
+            s_bco: 0.072_175_0,
             norm_bg: 0.56,
             norm_txt: 0.57,
             rev_txt: 0.62,
@@ -70,7 +70,7 @@ impl Default for APCAConstants {
 /// - Perceptually uniform across the range
 ///
 /// Common APCA Lc thresholds per ARC Bronze Simple Mode:
-/// https://readtech.org/ARC/tests/bronze-simple-mode/
+/// <https://readtech.org/ARC/tests/bronze-simple-mode>/
 /// - Lc 45: Minimum for large fluent text (36px+)
 /// - Lc 60: Minimum for other content text
 /// - Lc 75: Minimum for body text
@@ -78,7 +78,8 @@ impl Default for APCAConstants {
 ///
 /// Most terminal themes use colors with APCA values of 40-70.
 ///
-/// https://github.com/Myndex/apca-w3
+/// <https://github.com/Myndex/apca-w3>
+#[must_use]
 pub fn apca_contrast(text_color: Hsla, background_color: Hsla) -> f32 {
     let constants = APCAConstants::default();
 
@@ -103,31 +104,28 @@ pub fn apca_contrast(text_color: Hsla, background_color: Hsla) -> f32 {
         return 0.0;
     }
 
-    let sapc;
-    let output_contrast;
-
-    if bg_y_clamped > text_y_clamped {
+    let output_contrast = if bg_y_clamped > text_y_clamped {
         // Normal polarity: dark text on light background
-        sapc = (bg_y_clamped.powf(constants.norm_bg) - text_y_clamped.powf(constants.norm_txt))
+        let sapc = (bg_y_clamped.powf(constants.norm_bg) - text_y_clamped.powf(constants.norm_txt))
             * constants.scale_bow;
 
         // Low contrast smooth rollout to prevent polarity reversal
-        output_contrast = if sapc < constants.lo_clip {
+        if sapc < constants.lo_clip {
             0.0
         } else {
             sapc - constants.lo_bow_offset
-        };
+        }
     } else {
         // Reverse polarity: light text on dark background
-        sapc = (bg_y_clamped.powf(constants.rev_bg) - text_y_clamped.powf(constants.rev_txt))
+        let sapc = (bg_y_clamped.powf(constants.rev_bg) - text_y_clamped.powf(constants.rev_txt))
             * constants.scale_wob;
 
-        output_contrast = if sapc > -constants.lo_clip {
+        if sapc > -constants.lo_clip {
             0.0
         } else {
             sapc + constants.lo_wob_offset
-        };
-    }
+        }
+    };
 
     // Return Lc (lightness contrast) scaled to percentage
     output_contrast * 100.0

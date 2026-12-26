@@ -1,6 +1,9 @@
 //! The sections that make up the body of a modal.
 
-use gpui::{prelude::FluentBuilder, *};
+use gpui::{
+    AnyElement, App, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
+    Styled, Window, div, prelude::FluentBuilder,
+};
 use smallvec::SmallVec;
 use theme::ActiveTheme;
 
@@ -22,6 +25,7 @@ impl Default for Section {
 }
 
 impl Section {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             contained: false,
@@ -32,6 +36,7 @@ impl Section {
         }
     }
 
+    #[must_use]
     pub fn new_contained() -> Self {
         Self {
             contained: true,
@@ -42,20 +47,24 @@ impl Section {
         }
     }
 
+    #[must_use]
     pub fn contained(mut self, contained: bool) -> Self {
         self.contained = contained;
         self
     }
 
+    #[must_use]
     pub fn header(mut self, header: SectionHeader) -> Self {
         self.header = Some(header);
         self
     }
 
+    #[must_use]
     pub fn meta(mut self, meta: impl Into<SharedString>) -> Self {
         self.meta = Some(meta.into());
         self
     }
+    #[must_use]
     pub fn padded(mut self, padded: bool) -> Self {
         self.padded = padded;
         self
@@ -64,7 +73,7 @@ impl Section {
 
 impl ParentElement for Section {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
@@ -140,6 +149,7 @@ impl SectionHeader {
         }
     }
 
+    #[must_use]
     pub fn end_slot<E: IntoElement>(mut self, end_slot: impl Into<Option<E>>) -> Self {
         self.end_slot = end_slot.into().map(IntoElement::into_any_element);
         self

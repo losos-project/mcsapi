@@ -34,6 +34,8 @@
             fileset = lib.fileset.unions [
               ./Cargo.toml
               ./Cargo.lock
+              # The names clippy lets doc comments write without backticks.
+              ./clippy.toml
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./crates)
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./bindings/node)
               # mcsapi-zed-icons' build.rs embeds these SVGs.
@@ -156,8 +158,6 @@
             inherit pkgs craneLib commonArgs;
             deps = deps.gpui;
           };
-
-          formatter = import ./nix/formatter.nix { inherit pkgs; };
         };
 
       all = forAllSystems perSystem;
@@ -166,6 +166,5 @@
       packages = lib.mapAttrs (_: s: s.packages) all;
       checks = lib.mapAttrs (_: s: s.checks) all;
       devShells = lib.mapAttrs (_: s: s.devShells) all;
-      formatter = lib.mapAttrs (_: s: s.formatter) all;
     };
 }

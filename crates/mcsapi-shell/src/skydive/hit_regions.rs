@@ -3,6 +3,7 @@
 use mcsapi::Geometry;
 
 use mcsapi_canvas::{Pos2, Rect, Vec2};
+use mcsapi_nearest::Nearest;
 
 /// Interactive rectangles reported by the topmost Skydive overlay.
 ///
@@ -28,10 +29,8 @@ impl HitRegions {
             .iter()
             .filter(|g| g.size.w > 0 && g.size.h > 0)
             .map(|g| {
-                Rect::from_min_size(
-                    Pos2::new(g.loc.x as f32, g.loc.y as f32),
-                    Vec2::new(g.size.w as f32, g.size.h as f32),
-                )
+                let [x, y, w, h] = [g.loc.x, g.loc.y, g.size.w, g.size.h].map(Nearest::nearest);
+                Rect::from_min_size(Pos2::new(x, y), Vec2::new(w, h))
             })
             .collect();
         Self { rects }

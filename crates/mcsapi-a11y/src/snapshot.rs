@@ -2,8 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use accesskit::{Action, Node, NodeId, Role, Toggled, TreeUpdate};
+use accesskit::{Action, Node, NodeId, Rect, Role, Toggled, TreeUpdate};
 use mcsapi::{Geometry, WindowId};
+use mcsapi_nearest::Nearest;
 
 use super::{Element, Merger, Origin, Snapshot, Source};
 
@@ -57,16 +58,6 @@ pub fn snapshot(merger: &Merger, update: &TreeUpdate) -> Snapshot {
         let keep = id == root || !(structural && name.is_empty() && actions.is_empty());
         let mut next_parent = parent;
         if keep {
-            let bounds = node.bounds().map(|r| {
-                Geometry::new(
-                    (r.x0.round() as i32, r.y0.round() as i32).into(),
-                    (
-                        (r.x1 - r.x0).round().max(0.0) as i32,
-                        (r.y1 - r.y0).round().max(0.0) as i32,
-                    )
-                        .into(),
-                )
-            });
             let element = Element {
                 id: id.0,
                 parent,
@@ -74,7 +65,7 @@ pub fn snapshot(merger: &Merger, update: &TreeUpdate) -> Snapshot {
                 value: node.value().filter(|v| *v != name).map(str::to_owned),
                 name,
                 description: node.description().map(str::to_owned),
-                bounds,
+                bounds: node.bounds().map(whole_pixels),
                 window,
                 origin,
                 focused: update.focus == id,
@@ -101,6 +92,16 @@ pub fn snapshot(merger: &Merger, update: &TreeUpdate) -> Snapshot {
         }
     }
     snapshot
+}
+
+/// The box of a node, whose size is never negative.
+fn whole_pixels(rect: Rect) -> Geometry {
+    let origin: (i32, i32) = (rect.x0.round().nearest(), rect.y0.round().nearest());
+    let size: (i32, i32) = (
+        rect.width().round().max(0.0).nearest(),
+        rect.height().round().max(0.0).nearest(),
+    );
+    Geometry::new(origin.into(), size.into())
 }
 
 /// Actions worth telling agents about.
