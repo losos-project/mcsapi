@@ -15,7 +15,7 @@
 //! so a hidden window's FIFO swapchain keeps going at the refresh rate, and
 //! commit timers due by the next refresh fire.
 
-use std::time::Duration;
+use std::{sync::PoisonError, time::Duration};
 
 use smithay::{
     delegate_commit_timing, delegate_fifo, delegate_presentation,
@@ -30,6 +30,7 @@ use smithay::{
     utils::{Clock, ClockSource, Monotonic, Time},
     wayland::{
         commit_timing::{CommitTimerBarrierStateUserData, CommitTimingManagerState},
+        compositor::Barrier,
         fifo::{FifoBarrierCachedState, FifoManagerState},
         presentation::{PresentationState, Refresh},
     },
@@ -44,7 +45,7 @@ mod roots;
 pub(super) struct Timing {
     _presentation: PresentationState,
     _fifo: FifoManagerState,
-    _commit_timing: CommitTimingManagerState,
+    _commit_timers: CommitTimingManagerState,
     pub(super) clock: Clock<Monotonic>,
     /// The feedback of the frame being drawn, until it is handed on.
     pub(super) pending: Option<OutputPresentationFeedback>,
@@ -55,7 +56,7 @@ impl Timing {
         Self {
             _presentation: PresentationState::new::<Host<S>>(dh, Monotonic::ID as u32),
             _fifo: FifoManagerState::new::<Host<S>>(dh),
-            _commit_timing: CommitTimingManagerState::new::<Host<S>>(dh),
+            _commit_timers: CommitTimingManagerState::new::<Host<S>>(dh),
             clock: Clock::new(),
             pending: None,
         }
@@ -117,11 +118,11 @@ impl<S: Shell + 'static> Host<S> {
                     .current()
                     .barrier
                     .take();
-                let mut signalled = fifo.inspect(|b| b.signal()).is_some();
+                let mut signalled = fifo.inspect(Barrier::signal).is_some();
                 if let Some(timers) = states.data_map.get::<CommitTimerBarrierStateUserData>() {
                     signalled |= timers
                         .lock()
-                        .unwrap_or_else(|e| e.into_inner())
+                        .unwrap_or_else(PoisonError::into_inner)
                         .signal_until(next);
                 }
                 if signalled

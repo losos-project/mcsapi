@@ -40,9 +40,7 @@ fn drag_middle_column_right() {
 fn drag_does_not_affect_other_columns() {
     let mut s = state(&[100., 100., 100.], vec![TableResizeBehavior::None; 3]);
     s.drag_to(1, px(280.), px(REM));
-    let w = widths_px(&s);
-    assert_eq!(w[0], 100.);
-    assert_eq!(w[2], 100.);
+    assert_eq!(widths_px(&s), vec![100., 180., 100.]);
 }
 
 #[test]
@@ -70,6 +68,6 @@ fn drag_x_below_left_edge_clamps_via_min() {
 #[test]
 fn pinned_and_scrollable_width_split() {
     let s = state(&[100., 100., 100.], vec![TableResizeBehavior::None; 3]);
-    assert_eq!(f32::from(s.pinned_width(2, px(REM))), 200.);
-    assert_eq!(f32::from(s.scrollable_width(2, px(REM))), 100.);
+    assert_eq!(s.pinned_width(2, px(REM)), px(200.));
+    assert_eq!(s.scrollable_width(2, px(REM)), px(100.));
 }

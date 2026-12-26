@@ -48,7 +48,7 @@ impl EntityInputHandler for TextInput {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.disabled {
+        if self.mode.disabled {
             return;
         }
         let range = range_utf16
@@ -71,7 +71,7 @@ impl EntityInputHandler for TextInput {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.disabled {
+        if self.mode.disabled {
             return;
         }
         let range = range_utf16
@@ -85,8 +85,10 @@ impl EntityInputHandler for TextInput {
         self.selected_range = new_selected_range_utf16
             .as_ref()
             .map(|range_utf16| self.range_from_utf16(range_utf16))
-            .map(|new_range| new_range.start + range.start..new_range.end + range.start)
-            .unwrap_or_else(|| range.start + new_text.len()..range.start + new_text.len());
+            .map_or_else(
+                || range.start + new_text.len()..range.start + new_text.len(),
+                |new_range| new_range.start + range.start..new_range.end + range.start,
+            );
         cx.notify();
     }
 
@@ -101,7 +103,7 @@ impl EntityInputHandler for TextInput {
         let row = self.line_index(range.start)?;
         let (start, line) = self.lines.get(row)?;
         let base = self.to_display(*start);
-        let top = bounds.top() + self.line_height * row as f32;
+        let top = bounds.top() + self.line_height * row;
         Some(Bounds::from_corners(
             point(
                 bounds.left() + line.x_for_index(self.to_display(range.start) - base),

@@ -1,5 +1,5 @@
 use mcsapi_theme::Color;
-use x2mcsapi::{Style, Theme};
+use x2mcsapi::{Geometry, Style, Theme};
 
 #[test]
 fn every_target_uses_the_shell_theme() {
@@ -31,17 +31,24 @@ fn style_is_read_from_the_components() {
     let style = Style::default();
     assert_eq!(style.tokens, Theme::dark().tokens());
     // The sizes mcsapi-components-gpui's button, field and card have.
-    let g = style.geometry;
-    assert_eq!((g.control_height, g.control_padding_x), (36.0, 16.0));
-    assert_eq!((g.small_control_height, g.small_padding_x), (32.0, 12.0));
-    assert_eq!((g.input_padding_x, g.input_padding_y), (12.0, 8.0));
-    assert_eq!(g.card_padding, 16.0);
-    assert_eq!((g.control_radius, g.card_radius), (6.0, 8.0));
-    assert_eq!((g.border_width, g.ring_width), (1.0, 2.0));
+    let sizes = Geometry {
+        control_height: 36.0,
+        control_padding_x: 16.0,
+        small_control_height: 32.0,
+        small_padding_x: 12.0,
+        input_padding_x: 12.0,
+        input_padding_y: 8.0,
+        card_padding: 16.0,
+        control_radius: 6.0,
+        card_radius: 8.0,
+        border_width: 1.0,
+        ring_width: 2.0,
+    };
+    assert_eq!(style.geometry, sizes);
     assert_eq!(style.fonts.proportional[0], "Inter");
     assert_eq!(style.fonts.weight, 400);
     assert_eq!(style.fonts.monospace[0], "Hack");
-    assert_eq!(style.fonts.body_size, 14.0);
+    assert!((style.fonts.body_size - 14.0).abs() < f32::EPSILON);
     assert!(style.fonts.proportional.contains(&"Noto Emoji".to_owned()));
     assert_eq!(style.fonts.proportional.last().unwrap(), "sans-serif");
 }
@@ -52,7 +59,7 @@ fn a_token_change_reaches_every_target() {
         radius: 9,
         ..Theme::dark()
     });
-    assert_eq!(style.geometry.card_radius, 11.0);
+    assert!((style.geometry.card_radius - 11.0).abs() < f32::EPSILON);
     assert!(x2mcsapi::web_css(&style).contains("--x2mcsapi-radius: 9px;"));
     assert!(x2mcsapi::gtk_css(&style).contains("border-radius: 9px;"));
     assert!(x2mcsapi::qt_stylesheet(&style).contains("border-radius: 9px;"));
@@ -82,7 +89,10 @@ fn userscript_runs_at_document_start() {
 fn css_braces_balance() {
     let style = Style::default();
     for (path, text) in x2mcsapi::targets(&style) {
-        if path.ends_with(".js") {
+        if std::path::Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension == "js")
+        {
             continue;
         }
         let open = text.matches('{').count();

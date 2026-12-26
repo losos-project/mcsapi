@@ -149,7 +149,7 @@ impl<S: Shell + 'static> SecurityContextHandler for Host<S> {
         let inserted = self
             .security
             .handle
-            .insert_source(source, move |stream, _, host| {
+            .insert_source(source, move |stream, (), host| {
                 let state = ClientState {
                     sandbox: Some(sandbox.clone()),
                     ..ClientState::default()

@@ -63,6 +63,7 @@ impl NativeDialog {
     }
 
     /// The window [`NativeDialog::parent`] named.
+    #[must_use]
     pub fn parent_window(&self) -> &ParentWindow {
         &self.parent
     }
@@ -96,7 +97,7 @@ impl NativeDialog {
             row = row.child(
                 canvas(
                     |_, _, _| {},
-                    move |_, _, window, _| {
+                    move |_, (), window, _| {
                         let on_action = on_action.clone();
                         window.on_key_event(move |event: &KeyDownEvent, phase, window, cx| {
                             if phase.bubble() && event.keystroke.key == "enter" {
@@ -112,8 +113,10 @@ impl NativeDialog {
     }
 
     /// Opens the window with the view `build` makes. It starts with a guess
-    /// at its height, which [`NativeDialog::frame`] corrects on the first
-    /// frame.
+    /// at its height, which [`NativeDialog::frame`] corrects on the first frame.
+    ///
+    /// # Errors
+    /// When the platform cannot open a window.
     pub fn open<V: Render + 'static>(
         self,
         cx: &mut App,
@@ -161,7 +164,7 @@ impl NativeDialog {
                         window.resize(gpui::size(width, wanted));
                     }
                 },
-                |_, _, _, _| {},
+                |_, (), _, _| {},
             )
             .absolute()
             .size_full(),

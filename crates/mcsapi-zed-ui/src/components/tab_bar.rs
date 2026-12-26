@@ -25,6 +25,7 @@ impl TabBar {
         }
     }
 
+    #[must_use]
     pub fn track_scroll(mut self, scroll_handle: &ScrollHandle) -> Self {
         self.scroll_handle = Some(scroll_handle.clone());
         self
@@ -34,6 +35,7 @@ impl TabBar {
         &mut self.start_children
     }
 
+    #[must_use]
     pub fn start_child(mut self, start_child: impl IntoElement) -> Self
     where
         Self: Sized,
@@ -43,6 +45,7 @@ impl TabBar {
         self
     }
 
+    #[must_use]
     pub fn start_children(
         mut self,
         start_children: impl IntoIterator<Item = impl IntoElement>,
@@ -53,7 +56,7 @@ impl TabBar {
         self.start_children_mut().extend(
             start_children
                 .into_iter()
-                .map(|child| child.into_any_element()),
+                .map(gpui::IntoElement::into_any_element),
         );
         self
     }
@@ -62,6 +65,7 @@ impl TabBar {
         &mut self.end_children
     }
 
+    #[must_use]
     pub fn end_child(mut self, end_child: impl IntoElement) -> Self
     where
         Self: Sized,
@@ -71,6 +75,7 @@ impl TabBar {
         self
     }
 
+    #[must_use]
     pub fn end_children(mut self, end_children: impl IntoIterator<Item = impl IntoElement>) -> Self
     where
         Self: Sized,
@@ -78,7 +83,7 @@ impl TabBar {
         self.end_children_mut().extend(
             end_children
                 .into_iter()
-                .map(|child| child.into_any_element()),
+                .map(gpui::IntoElement::into_any_element),
         );
         self
     }
@@ -86,7 +91,7 @@ impl TabBar {
 
 impl ParentElement for TabBar {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 

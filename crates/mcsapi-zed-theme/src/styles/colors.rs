@@ -6,6 +6,7 @@ use refineable::Refineable;
 
 mod field;
 mod lookup;
+mod overlay;
 #[cfg(test)]
 mod tests;
 mod theme_styles;
@@ -14,7 +15,7 @@ pub use field::{ThemeColorField, ThemeColorFieldIter};
 pub use lookup::all_theme_colors;
 pub use theme_styles::{ThemeStyles, ThemeStylesRefinement};
 
-#[derive(Refineable, Clone, Debug, PartialEq)]
+#[derive(Refineable, Clone, Debug, Default, PartialEq)]
 #[refineable(Debug, serde::Deserialize)]
 pub struct ThemeColors {
     /// Border color. Used for most borders, is usually a high contrast color.
@@ -347,14 +348,4 @@ pub struct ThemeColors {
     pub version_control_conflict_marker_ours: Hsla,
     /// Represents the "theirs" region of a merge conflict.
     pub version_control_conflict_marker_theirs: Hsla,
-}
-
-impl ThemeColors {
-    pub fn surface_overlay_background(&self) -> Hsla {
-        if self.background.a >= 1.0 || self.surface_background.a >= 1.0 {
-            self.background.blend(self.surface_background)
-        } else {
-            self.panel_overlay_background
-        }
-    }
 }

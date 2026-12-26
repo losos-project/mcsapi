@@ -56,12 +56,14 @@ impl RuntimeClient {
     }
 
     /// Sets whether it is started again when it exits.
+    #[must_use]
     pub fn restart(mut self, restart: bool) -> Self {
         self.restart = restart;
         self
     }
 
     /// Whether a client started at `started` and exited at `now` comes back.
+    #[must_use]
     pub fn restarts_after(&self, started: Instant, now: Instant) -> bool {
         self.restart && now.duration_since(started) >= Self::MIN_UPTIME
     }

@@ -59,6 +59,7 @@ impl FromIterator<Hsla> for ColorScale {
 impl ColorScale {
     /// Returns the specified step in the [`ColorScale`].
     #[inline]
+    #[must_use]
     pub fn step(&self, step: ColorScaleStep) -> Hsla {
         // Steps are one-based, so we need convert to the zero-based vec index.
         self.0[step.0 - 1]
@@ -69,6 +70,7 @@ impl ColorScale {
     /// This step provides a neutral base for any overlaying components, ideal for applications' main backdrop or empty spaces such as canvas areas.
     ///
     #[inline]
+    #[must_use]
     pub fn step_1(&self) -> Hsla {
         self.step(ColorScaleStep::ONE)
     }
@@ -77,6 +79,7 @@ impl ColorScale {
     ///
     /// Like `Step 1`, this step allows variations in background styles, from striped tables, sidebar backgrounds, to card backgrounds.
     #[inline]
+    #[must_use]
     pub fn step_2(&self) -> Hsla {
         self.step(ColorScaleStep::TWO)
     }
@@ -85,6 +88,7 @@ impl ColorScale {
     ///
     /// This step maintains accessibility by guaranteeing a contrast ratio of 4.5:1 with steps 11 and 12 for text. It could also suit hover states for transparent components.
     #[inline]
+    #[must_use]
     pub fn step_3(&self) -> Hsla {
         self.step(ColorScaleStep::THREE)
     }
@@ -93,12 +97,14 @@ impl ColorScale {
     ///
     /// Also suited for pressed or selected states of components with a transparent background.
     #[inline]
+    #[must_use]
     pub fn step_4(&self) -> Hsla {
         self.step(ColorScaleStep::FOUR)
     }
 
     /// `Step 5` - Used for UI component backgrounds in their pressed or selected states.
     #[inline]
+    #[must_use]
     pub fn step_5(&self) -> Hsla {
         self.step(ColorScaleStep::FIVE)
     }
@@ -107,6 +113,7 @@ impl ColorScale {
     ///
     /// Its usage spans from sidebars' borders, headers' dividers, cards' outlines, to alerts' edges and separators.
     #[inline]
+    #[must_use]
     pub fn step_6(&self) -> Hsla {
         self.step(ColorScaleStep::SIX)
     }
@@ -115,6 +122,7 @@ impl ColorScale {
     ///
     /// This step subtly delineates the boundary of elements users interact with.
     #[inline]
+    #[must_use]
     pub fn step_7(&self) -> Hsla {
         self.step(ColorScaleStep::SEVEN)
     }
@@ -123,6 +131,7 @@ impl ColorScale {
     ///
     /// It strengthens the visibility and accessibility of active elements and their focus states.
     #[inline]
+    #[must_use]
     pub fn step_8(&self) -> Hsla {
         self.step(ColorScaleStep::EIGHT)
     }
@@ -134,6 +143,7 @@ impl ColorScale {
     /// Due to its high chroma, `Step 9` is versatile and particularly useful for semantic colors such as
     /// error, warning, and success indicators.
     #[inline]
+    #[must_use]
     pub fn step_9(&self) -> Hsla {
         self.step(ColorScaleStep::NINE)
     }
@@ -142,18 +152,21 @@ impl ColorScale {
     ///
     /// May also be used for extremely low contrast text. This should be used sparingly, as it may be difficult to read.
     #[inline]
+    #[must_use]
     pub fn step_10(&self) -> Hsla {
         self.step(ColorScaleStep::TEN)
     }
 
     /// `Step 11` - Used for text and icons requiring low contrast or less emphasis.
     #[inline]
+    #[must_use]
     pub fn step_11(&self) -> Hsla {
         self.step(ColorScaleStep::ELEVEN)
     }
 
     /// `Step 12` - Used for text and icons requiring high contrast or prominence.
     #[inline]
+    #[must_use]
     pub fn step_12(&self) -> Hsla {
         self.step(ColorScaleStep::TWELVE)
     }

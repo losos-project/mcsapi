@@ -54,7 +54,7 @@ impl<S: Shell + 'static> Host<S> {
             .values()
             .chain(&self.unmanaged)
             .chain(self.waiting.iter().map(Waiting::window))
-            .chain(self.layers.iter().map(|l| &l.window))
+            .chain(self.panels.layers.iter().map(|l| &l.window))
             .filter_map(|w| Some(w.toplevel()?.wl_surface().clone()));
         let layers = layer_map_for_output(&self.output)
             .layers()

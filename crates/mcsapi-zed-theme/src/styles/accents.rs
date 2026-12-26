@@ -22,6 +22,7 @@ impl Default for AccentColors {
 
 impl AccentColors {
     /// Returns the set of dark accent colors.
+    #[must_use]
     pub fn dark() -> Self {
         Self(Arc::from(vec![
             blue().dark().step_9(),
@@ -41,6 +42,7 @@ impl AccentColors {
     }
 
     /// Returns the set of light accent colors.
+    #[must_use]
     pub fn light() -> Self {
         Self(Arc::from(vec![
             blue().light().step_9(),
@@ -62,6 +64,7 @@ impl AccentColors {
 
 impl AccentColors {
     /// Returns the color for the given index.
+    #[must_use]
     pub fn color_for_index(&self, index: u32) -> Hsla {
         self.0[index as usize % self.0.len()]
     }

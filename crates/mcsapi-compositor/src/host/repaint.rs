@@ -11,6 +11,27 @@ use mcsapi_canvas::Canvas;
 #[derive(Clone, Debug, Default)]
 pub(super) struct Repaint(Arc<Mutex<Option<Instant>>>);
 
+/// What asks for the next frame.
+#[derive(Default)]
+pub(super) struct Redraw {
+    /// Where both canvases ask for one.
+    pub(super) canvases: Repaint,
+    /// Something on screen may have changed since the last frame: input
+    /// arrived, a client sent a request, a job or command ran. A tick draws
+    /// only when this holds, a canvas asked for a frame, or the shell needs
+    /// one (`Shell::needs_frame`).
+    pub(super) dirty: bool,
+    /// The pointer moved since the last frame. Unlike `dirty` it does not by
+    /// itself redraw the scene: the frame is built, and drawn only if the
+    /// chrome shows something different for the move, such as a highlight.
+    pub(super) moved: bool,
+    /// A client sent a request since the last frame, such as a commit. Like
+    /// `moved` it builds a frame without redrawing all of the scene: the
+    /// surfaces are redrawn where their damage says, with whatever is above
+    /// and below them there.
+    pub(super) requested: bool,
+}
+
 impl Repaint {
     /// A canvas that asks here.
     pub(super) fn canvas(&self) -> Canvas {
@@ -43,7 +64,7 @@ mod tests {
     fn requests_come_due_once() {
         let repaint = Repaint::default();
         let canvas = repaint.canvas();
-        assert!(!repaint.take_due(Instant::now() + Duration::from_secs(3600)));
+        assert!(!repaint.take_due(Instant::now() + Duration::from_hours(1)));
         canvas.request_repaint_after(Duration::from_secs(10));
         assert!(!repaint.take_due(Instant::now() + Duration::from_secs(5)));
         assert!(repaint.take_due(Instant::now() + Duration::from_secs(11)));

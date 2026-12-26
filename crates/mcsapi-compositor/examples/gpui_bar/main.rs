@@ -15,6 +15,7 @@ use mcsapi::{Geometry, WindowId};
 use mcsapi_compositor::canvas::{self, Canvas, Color32, Order, Pos2, Rect};
 use mcsapi_compositor::smithay_gpui::{Button, Handle, Input, Request};
 use mcsapi_compositor::{Compositor, Edges, GpuiPicture, GpuiPictures, Placement, Shell};
+use mcsapi_nearest::Nearest as _;
 
 mod bar;
 
@@ -46,7 +47,7 @@ impl Shell for Shelf {
         if let Some((picture, handle)) = &self.bar {
             handle.send(Request::Resize {
                 window: picture.window,
-                width: size.0 as f32,
+                width: size.0.nearest(),
                 height: Bar::height(),
                 scale: 1.0,
             });
@@ -58,7 +59,7 @@ impl Shell for Shelf {
     }
 
     fn placements(&self) -> Vec<Placement> {
-        let count = self.windows.len().max(1) as i32;
+        let count: i32 = self.windows.len().max(1).nearest();
         let width = self.size.0 / count;
         self.windows
             .keys()
@@ -96,9 +97,9 @@ impl Shell for Shelf {
     }
 
     fn chrome_wants_pointer(&self, at: (i32, i32)) -> bool {
-        self.bar
-            .as_ref()
-            .is_some_and(|(picture, _)| at.0 >= 0 && at.1 >= 0 && (at.1 as f32) < picture.size.y)
+        self.bar.as_ref().is_some_and(|(picture, _)| {
+            at.0 >= 0 && at.1 >= 0 && f64::from(at.1) < f64::from(picture.size.y)
+        })
     }
 
     fn chrome(&mut self, canvas: &Canvas, _elapsed_ms: u32) {

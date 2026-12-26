@@ -96,6 +96,7 @@ pub const ACCENTS: [(&str, Color); 6] = [
 ];
 
 /// Looks up one of [`ACCENTS`] by name.
+#[must_use]
 pub fn accent(name: &str) -> Option<Color> {
     ACCENTS.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
 }
@@ -107,18 +108,23 @@ const ACCENT_CONTRAST: f32 = 3.0;
 impl Theme {
     /// This theme with `accent` as its accent color, moved toward black or
     /// white just far enough to keep 3:1 contrast against the background.
+    #[must_use]
     pub fn with_accent(mut self, accent: Color) -> Self {
         self.palette.accent = accent.legible_on(self.palette.background, ACCENT_CONTRAST);
         self
     }
 
     /// The semantic colors components draw with.
+    #[must_use]
     pub fn tokens(&self) -> Tokens {
         Tokens::derive(&self.palette, self.radius)
     }
 
     /// Parses a theme file. `resolve` supplies the theme named by `inherits`,
     /// usually [`Theme::builtin`] or a [`Library`] lookup.
+    ///
+    /// # Errors
+    /// At a line that is malformed, or a value that a known key cannot have.
     pub fn parse(
         text: &str,
         resolve: impl FnMut(&str) -> Option<Theme>,
@@ -127,6 +133,7 @@ impl Theme {
     }
 
     /// Writes this theme as a complete theme file, without `inherits`.
+    #[must_use]
     pub fn to_text(&self) -> String {
         file::write(self)
     }

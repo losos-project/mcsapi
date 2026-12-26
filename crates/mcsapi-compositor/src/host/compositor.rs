@@ -31,7 +31,7 @@ impl<S: Shell> BufferHandler for Host<S> {
 
 impl<S: Shell + 'static> CompositorHandler for Host<S> {
     fn compositor_state(&mut self) -> &mut CompositorState {
-        &mut self.compositor_state
+        &mut self.globals.compositor
     }
 
     fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {
@@ -54,7 +54,7 @@ impl<S: Shell + 'static> CompositorHandler for Host<S> {
     fn commit(&mut self, surface: &WlSurface) {
         // Also reached outside a client's dispatch, when a commit that
         // waited on its buffer's fences or a commit timer is applied.
-        self.requested = true;
+        self.redraw.requested = true;
         on_commit_buffer_handler::<Self>(surface);
         #[cfg(feature = "kms")]
         if !is_sync_subsurface(surface) {
@@ -68,6 +68,7 @@ impl<S: Shell + 'static> CompositorHandler for Host<S> {
             if let Some((_, window)) = self.wayland_window_of(&root) {
                 window.on_commit();
             } else if let Some(layer) = self
+                .panels
                 .layers
                 .iter()
                 .find(|l| l.window.toplevel().is_some_and(|t| t.wl_surface() == &root))
@@ -93,7 +94,7 @@ impl<S: Shell + 'static> CompositorHandler for Host<S> {
 
 impl<S: Shell> ShmHandler for Host<S> {
     fn shm_state(&self) -> &ShmState {
-        &self.shm_state
+        &self.globals.shm
     }
 }
 

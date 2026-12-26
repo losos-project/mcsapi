@@ -14,6 +14,7 @@ pub enum Appearance {
 
 impl Appearance {
     /// Returns whether the appearance is light.
+    #[must_use]
     pub fn is_light(&self) -> bool {
         match self {
             Self::Light => true,

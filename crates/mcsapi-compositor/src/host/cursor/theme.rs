@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use mcsapi_nearest::Nearest;
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -11,7 +12,7 @@ use smithay::{
         },
     },
     input::pointer::CursorIcon,
-    utils::{Logical, Point, Size},
+    utils::{Logical, Point, Size, Transform},
 };
 use tracing::warn;
 
@@ -55,12 +56,16 @@ impl Cursors {
                 let frames: Vec<Image> = images
                     .into_iter()
                     .filter(|i| i.size == nominal)
-                    .map(|i| Image {
-                        size: (i.width as i32, i.height as i32).into(),
-                        hotspot: (i.xhot as i32, i.yhot as i32).into(),
-                        delay: Duration::from_millis(u64::from(i.delay)),
-                        rgba: i.pixels_rgba,
-                        texture: None,
+                    .map(|i| {
+                        let [w, h, x, y] =
+                            [i.width, i.height, i.xhot, i.yhot].map(Nearest::<i32>::nearest);
+                        Image {
+                            size: (w, h).into(),
+                            hotspot: (x, y).into(),
+                            delay: Duration::from_millis(u64::from(i.delay)),
+                            rgba: i.pixels_rgba,
+                            texture: None,
+                        }
                     })
                     .collect();
                 (!frames.is_empty()).then_some(frames)
@@ -84,7 +89,7 @@ impl Cursors {
         let index = if total.is_zero() || frames.len() == 1 {
             0
         } else {
-            let mut t = Duration::from_nanos((elapsed.as_nanos() % total.as_nanos()) as u64);
+            let mut t = Duration::from_nanos((elapsed.as_nanos() % total.as_nanos()).nearest());
             frames
                 .iter()
                 .position(|f| {
@@ -100,7 +105,7 @@ impl Cursors {
             match renderer.import_memory(
                 &frame.rgba,
                 Fourcc::Abgr8888,
-                frame.size.to_buffer(1, Default::default()),
+                frame.size.to_buffer(1, Transform::default()),
                 false,
             ) {
                 Ok(texture) => frame.texture = Some(texture),

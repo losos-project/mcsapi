@@ -7,6 +7,7 @@ use gpui::{Hsla, Rgba};
 ///
 /// Returns a float representing the contrast ratio. A higher value indicates more contrast.
 /// The range of the returned value is 1 to 21 (commonly written as 1:1 to 21:1).
+#[must_use]
 pub fn calculate_contrast_ratio(fg: Hsla, bg: Hsla) -> f32 {
     let l1 = relative_luminance(fg);
     let l2 = relative_luminance(bg);

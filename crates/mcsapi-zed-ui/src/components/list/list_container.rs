@@ -26,6 +26,7 @@ impl Default for List {
 }
 
 impl List {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             empty_message: EmptyMessage::Text("No items".into()),
@@ -35,16 +36,19 @@ impl List {
         }
     }
 
+    #[must_use]
     pub fn empty_message(mut self, message: impl Into<EmptyMessage>) -> Self {
         self.empty_message = message.into();
         self
     }
 
+    #[must_use]
     pub fn header(mut self, header: impl Into<Option<ListHeader>>) -> Self {
         self.header = header.into();
         self
     }
 
+    #[must_use]
     pub fn toggle(mut self, toggle: impl Into<Option<bool>>) -> Self {
         self.toggle = toggle.into();
         self
@@ -53,7 +57,7 @@ impl List {
 
 impl ParentElement for List {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 

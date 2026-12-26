@@ -12,6 +12,7 @@ pub enum BufferLineHeight {
 
 impl BufferLineHeight {
     /// Returns the value of the line height.
+    #[must_use]
     pub fn value(&self) -> f32 {
         match self {
             BufferLineHeight::Comfortable => 1.618,

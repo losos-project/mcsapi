@@ -8,6 +8,7 @@ use std::{
 };
 
 use accesskit::Role;
+use mcsapi_nearest::Nearest;
 
 use crate::{
     Clipped, Drawn, Event, Filter, Frame, Id, Image, Input, Order, Painter, Pos2, Rect, Shape,
@@ -86,7 +87,7 @@ impl Canvas {
             // More of the same frame.
             before.step
         } else if std::mem::take(&mut state.moving) {
-            (input.time - before.input.time) as f32
+            (input.time - before.input.time).nearest()
         } else {
             Self::STEP
         };
@@ -130,6 +131,7 @@ impl Canvas {
 
     /// What the pointer does to `rect` in the layer `order`. It also keeps
     /// the pointer from what is under it.
+    #[must_use]
     pub fn sense(&self, id: Id, order: Order, rect: Rect) -> Touch {
         self.state().senses.sense(id, order, rect)
     }

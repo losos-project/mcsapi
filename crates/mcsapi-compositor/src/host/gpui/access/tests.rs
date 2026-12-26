@@ -100,7 +100,7 @@ fn an_element_is_where_its_picture_was_painted() {
 #[test]
 fn what_is_not_painted_is_not_there() {
     let access = painted(|_, _| {});
-    assert!(access.views().is_empty());
+    assert_eq!(access.views(), []);
     assert_eq!(access.point(LIST, NodeId(2)), None);
 }
 

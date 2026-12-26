@@ -100,6 +100,7 @@ pub struct OutputConfig {
 
 impl OutputConfig {
     /// Offers the globals.
+    #[must_use]
     pub fn new<D: OutputConfigHandler>(dh: &DisplayHandle) -> Self {
         dh.create_global::<D, ZwlrOutputManagerV1, ()>(4, ());
         dh.create_global::<D, ZwlrOutputPowerManagerV1, ()>(1, ());

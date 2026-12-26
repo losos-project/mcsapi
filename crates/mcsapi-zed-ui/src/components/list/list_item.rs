@@ -2,11 +2,15 @@ mod aria;
 mod builder;
 mod preview;
 mod render;
+mod slots;
 
-use std::sync::Arc;
-
-use gpui::{AnyElement, AnyView, ClickEvent, MouseDownEvent, Pixels, Role, px};
+use crate::handlers::{
+    ClickHandler, HoverHandler, MouseDownHandler, SharedClickHandler, TooltipBuilder,
+};
+use gpui::{AnyElement, Pixels, px};
 use smallvec::SmallVec;
+
+use aria::AriaProperties;
 
 use crate::prelude::*;
 
@@ -36,8 +40,8 @@ enum EndSlotVisibility {
 pub struct ListItem {
     id: ElementId,
     group_name: Option<SharedString>,
-    disabled: bool,
-    selected: bool,
+    state: ItemState,
+    shape: ItemShape,
     spacing: ListItemSpacing,
     indent_level: usize,
     indent_step_size: Pixels,
@@ -48,26 +52,35 @@ pub struct ListItem {
     end_slot: Option<AnyElement>,
     end_slot_visibility: EndSlotVisibility,
     toggle: Option<bool>,
-    inset: bool,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    on_hover: Option<Box<dyn Fn(&bool, &mut Window, &mut App) + 'static>>,
-    on_toggle: Option<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    tooltip: Option<Box<dyn Fn(&mut Window, &mut App) -> AnyView + 'static>>,
-    on_secondary_mouse_down: Option<Box<dyn Fn(&MouseDownEvent, &mut Window, &mut App) + 'static>>,
+    on_click: Option<ClickHandler>,
+    on_hover: Option<HoverHandler>,
+    on_toggle: Option<SharedClickHandler>,
+    tooltip: Option<TooltipBuilder>,
+    on_secondary_mouse_down: Option<MouseDownHandler>,
     children: SmallVec<[AnyElement; 2]>,
-    selectable: bool,
     always_show_disclosure_icon: bool,
-    outlined: bool,
-    rounded: bool,
     overflow_x: bool,
     focused: Option<bool>,
     dock: Option<DockSide>,
     height: Option<DefiniteLength>,
-    aria_role: Option<Role>,
-    aria_label: Option<SharedString>,
-    aria_keyshortcuts: Option<SharedString>,
-    aria_checked: Option<bool>,
-    aria_active_descendant: bool,
+    aria: AriaProperties,
+}
+
+/// What the person can do with an item, and has done.
+struct ItemState {
+    disabled: bool,
+    selected: bool,
+    /// Whether the item changes its background under the pointer and when it is selected.
+    selectable: bool,
+}
+
+/// The outline of an item.
+#[derive(Default)]
+struct ItemShape {
+    /// Whether the indent is a margin around the item, not a part of it.
+    inset: bool,
+    outlined: bool,
+    rounded: bool,
 }
 
 impl ListItem {
@@ -75,8 +88,12 @@ impl ListItem {
         Self {
             id: id.into(),
             group_name: None,
-            disabled: false,
-            selected: false,
+            state: ItemState {
+                disabled: false,
+                selected: false,
+                selectable: true,
+            },
+            shape: ItemShape::default(),
             spacing: ListItemSpacing::Dense,
             indent_level: 0,
             indent_step_size: px(12.),
@@ -84,26 +101,18 @@ impl ListItem {
             end_slot: None,
             end_slot_visibility: EndSlotVisibility::default(),
             toggle: None,
-            inset: false,
             on_click: None,
             on_secondary_mouse_down: None,
             on_toggle: None,
             on_hover: None,
             tooltip: None,
             children: SmallVec::new(),
-            selectable: true,
             always_show_disclosure_icon: false,
-            outlined: false,
-            rounded: false,
             overflow_x: false,
             focused: None,
             dock: None,
             height: None,
-            aria_role: None,
-            aria_label: None,
-            aria_keyshortcuts: None,
-            aria_checked: None,
-            aria_active_descendant: false,
+            aria: AriaProperties::default(),
         }
     }
 }

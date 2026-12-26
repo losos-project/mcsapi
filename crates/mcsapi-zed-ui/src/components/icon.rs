@@ -24,6 +24,7 @@ impl From<IconName> for Icon {
     }
 }
 
+#[must_use]
 pub fn git_hosting_provider_icon(provider_name: &str) -> IconName {
     match provider_name {
         "Bitbucket" => IconName::Bitbucket,
@@ -62,6 +63,7 @@ pub struct Icon {
 }
 
 impl Icon {
+    #[must_use]
     pub fn new(icon: IconName) -> Self {
         Self {
             source: IconSource::Embedded(icon.path().into()),
@@ -89,6 +91,7 @@ impl Icon {
         }
     }
 
+    #[must_use]
     pub fn from_external_svg(svg: SharedString) -> Self {
         Self {
             source: IconSource::ExternalSvg(svg),
@@ -98,11 +101,13 @@ impl Icon {
         }
     }
 
+    #[must_use]
     pub fn color(mut self, color: Color) -> Self {
         self.color = color;
         self
     }
 
+    #[must_use]
     pub fn size(mut self, size: IconSize) -> Self {
         self.size = size.rems();
         self

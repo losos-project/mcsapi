@@ -20,6 +20,7 @@ impl Renderer {
     /// What `MCSAPI_RENDERER` says: `gpu` (or `hardware`, `hw`), or
     /// `software` (or `cpu`, `llvmpipe`); `None` when it is not set or says
     /// neither.
+    #[must_use]
     pub fn from_env() -> Option<Self> {
         Self::parse(std::env::var("MCSAPI_RENDERER").ok().as_deref())
     }

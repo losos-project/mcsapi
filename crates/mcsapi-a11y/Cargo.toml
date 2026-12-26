@@ -13,9 +13,13 @@ accesskit = { workspace = true, features = ["enumn"] }
 # Publishes the accessibility tree over AT-SPI (D-Bus) for screen readers.
 accesskit_unix = { version = "0.24.2", optional = true }
 mcsapi.workspace = true
+mcsapi-nearest.workspace = true
 smithay = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
 
 [features]
 # Publish the tree over AT-SPI (D-Bus) for screen readers.
 atspi = ["dep:accesskit_unix", "dep:smithay", "dep:tracing"]
+
+[lints]
+workspace = true

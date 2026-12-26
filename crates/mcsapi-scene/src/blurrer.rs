@@ -47,41 +47,35 @@ pub struct Blurrer {
 
 impl Blurrer {
     /// # Safety
-    ///
     /// A GL context must be current.
+    /// # Errors
+    /// When the context cannot make one of the filter's objects.
     pub unsafe fn new(gl: &glow::Context) -> Result<Self, String> {
         // SAFETY: the caller guarantees a current context.
         unsafe {
-            let down = Program::new(gl, DOWN)?;
-            let up = match Program::new(gl, UP) {
-                Ok(up) => up,
-                Err(e) => {
-                    gl.delete_program(down.program);
-                    return Err(e);
+            // Only the processor's path uses the last three.
+            let programs =
+                [DOWN, UP, LAST, DOWN4, PLAIN].map(|fragment| Program::new(gl, fragment));
+            let [down, up, last, down4, plain] = match programs {
+                [Ok(down), Ok(up), Ok(last), Ok(down4), Ok(plain)] => {
+                    [down, up, last, down4, plain]
+                }
+                some_failed => {
+                    let mut first_error = String::new();
+                    for program in some_failed {
+                        match program {
+                            Ok(program) => gl.delete_program(program.linked),
+                            Err(e) if first_error.is_empty() => first_error = e,
+                            Err(_) => {}
+                        }
+                    }
+                    return Err(first_error);
                 }
             };
-            // The programs only the processor's path uses.
-            let mut extra = Vec::new();
-            for source in [LAST, DOWN4, PLAIN] {
-                match Program::new(gl, source) {
-                    Ok(program) => extra.push(program),
-                    Err(e) => {
-                        gl.delete_program(down.program);
-                        gl.delete_program(up.program);
-                        for program in extra {
-                            gl.delete_program(program.program);
-                        }
-                        return Err(e);
-                    }
-                }
-            }
-            let [last, down4, plain]: [Program; 3] = extra.try_into().ok().expect("three programs");
             let fail = |e: String, quad: Option<glow::Buffer>| {
-                gl.delete_program(down.program);
-                gl.delete_program(up.program);
-                gl.delete_program(last.program);
-                gl.delete_program(down4.program);
-                gl.delete_program(plain.program);
+                for program in [&down, &up, &last, &down4, &plain] {
+                    gl.delete_program(program.linked);
+                }
                 if let Some(quad) = quad {
                     gl.delete_buffer(quad);
                 }
@@ -121,10 +115,10 @@ impl Blurrer {
     }
 
     /// Blurs the framebuffer under each region, in order.
-    ///
     /// # Safety
-    ///
     /// A GL context must be current with the frame's framebuffer bound.
+    /// # Errors
+    /// When the context cannot make the textures the filter works in.
     pub unsafe fn apply(
         &mut self,
         gl: &glow::Context,

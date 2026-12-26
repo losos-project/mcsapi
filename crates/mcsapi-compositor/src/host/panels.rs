@@ -2,10 +2,13 @@
 
 use smithay::{
     desktop::Window,
-    reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State as ToplevelState,
+    reexports::{
+        wayland_protocols::xdg::shell::server::xdg_toplevel::State as ToplevelState,
+        wayland_server::protocol::wl_surface::WlSurface,
+    },
 };
 
-use super::Host;
+use super::{Host, launch::RuntimeChild};
 use mcsapi_shell::{Reserved, Role, Shell};
 
 /// A toplevel from a runtime client with a panel or overlay role, placed by
@@ -15,12 +18,24 @@ pub(super) struct Layer {
     pub(super) role: Role,
 }
 
+/// The runtime clients this compositor started, and what they show.
+#[derive(Default)]
+pub(super) struct Panels {
+    pub(super) runtime: Vec<RuntimeChild>,
+    /// Their mapped panels and overlays, bottom to top.
+    pub(super) layers: Vec<Layer>,
+    /// The panel a click gave the keyboard to ([`Role::Panel`] `keyboard`).
+    pub(super) focus: Option<WlSurface>,
+    /// What the shell was last told panels cover.
+    pub(super) reserved: Reserved,
+}
+
 impl<S: Shell + 'static> Host<S> {
     /// Places panels and overlays on the output and tells the shell what
     /// panels cover.
     pub(super) fn arrange_layers(&mut self) {
         let size = self.backend.size();
-        for layer in &self.layers {
+        for layer in &self.panels.layers {
             let Some(g) = layer.role.geometry((size.w, size.h)) else {
                 continue;
             };
@@ -40,7 +55,7 @@ impl<S: Shell + 'static> Host<S> {
         }
         // Runtime panels and layer-shell surfaces both start from the
         // output's edges, so the larger of the two covers each edge.
-        let panels = Reserved::of(self.layers.iter().map(|l| l.role));
+        let panels = Reserved::of(self.panels.layers.iter().map(|l| l.role));
         let wlr = self.arrange_wlr_layers();
         self.lock
             .resize((self.backend.size().w, self.backend.size().h));
@@ -50,8 +65,8 @@ impl<S: Shell + 'static> Host<S> {
             left: panels.left.max(wlr.left),
             right: panels.right.max(wlr.right),
         };
-        if reserved != self.reserved {
-            self.reserved = reserved;
+        if reserved != self.panels.reserved {
+            self.panels.reserved = reserved;
             self.shell.set_reserved(reserved);
         }
     }
@@ -60,7 +75,7 @@ impl<S: Shell + 'static> Host<S> {
     pub(super) fn layer_under(&self) -> Option<&Layer> {
         let size = self.backend.size();
         let (x, y) = self.point();
-        self.layers.iter().rev().find(|layer| {
+        self.panels.layers.iter().rev().find(|layer| {
             layer.role.geometry((size.w, size.h)).is_some_and(|g| {
                 x >= g.loc.x && y >= g.loc.y && x < g.loc.x + g.size.w && y < g.loc.y + g.size.h
             })
@@ -69,6 +84,10 @@ impl<S: Shell + 'static> Host<S> {
 
     /// The overlay that has the keyboard, if one is mapped.
     pub(super) fn overlay(&self) -> Option<&Layer> {
-        self.layers.iter().rev().find(|l| l.role == Role::Overlay)
+        self.panels
+            .layers
+            .iter()
+            .rev()
+            .find(|l| l.role == Role::Overlay)
     }
 }

@@ -37,6 +37,7 @@ pub enum Drawn {
 impl Drawn {
     /// Where on screen it is drawn, if it is drawn over the scene rather
     /// than in it; `None` when hidden or painted by the host.
+    #[must_use]
     pub fn area(&self) -> Option<Rectangle<i32, Physical>> {
         match self {
             Self::Hidden | Self::Painted => None,
@@ -45,13 +46,14 @@ impl Drawn {
                 elements
                     .iter()
                     .map(|e| e.geometry(Scale::from(1.0)))
-                    .reduce(|a, b| a.merge(b))
+                    .reduce(mcsapi::Rectangle::merge)
             }
             Self::Image { at, size, .. } => Some(Rectangle::new(*at, *size)),
         }
     }
 
     /// What it shows: the same where only its position changed.
+    #[must_use]
     pub fn id(&self) -> u64 {
         match self {
             Self::Hidden => 0,

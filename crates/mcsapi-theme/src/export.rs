@@ -41,6 +41,7 @@ pub struct Portal {
 }
 
 /// The freedesktop appearance settings for `theme`.
+#[must_use]
 pub fn portal(theme: &Theme) -> Portal {
     let p = &theme.palette;
     // Straight from the bytes: going through f32 would print as
@@ -77,6 +78,7 @@ fn points(pixels: f32) -> f32 {
 
 /// `settings.ini` for GTK 3 and GTK 4: dark preference, icon and cursor
 /// themes, and the interface font.
+#[must_use]
 pub fn gtk_settings(theme: &Theme) -> String {
     format!(
         "[Settings]\n\
@@ -96,6 +98,7 @@ pub fn gtk_settings(theme: &Theme) -> String {
 
 /// Session environment variables the theme sets: the cursor theme and size,
 /// which X11 and Wayland clients read through libXcursor and libwayland-cursor.
+#[must_use]
 pub fn environment(theme: &Theme) -> [(&'static str, String); 2] {
     [
         ("XCURSOR_THEME", single_line(&theme.icons.cursor)),

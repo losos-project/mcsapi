@@ -54,6 +54,7 @@ fn printable_substitute(character: char) -> Option<char> {
 /// assert_eq!(replace_control_characters("two\nlines.rs"), "two⏎lines.rs");
 /// assert_eq!(replace_control_characters("tab\there.rs"), "tab␉here.rs");
 /// ```
+#[must_use]
 pub fn replace_control_characters(text: &str) -> Cow<'_, str> {
     let Some(first_control_character) = text.find(|character: char| character.is_ascii_control())
     else {

@@ -39,3 +39,6 @@ gpui = [
 [[bin]]
 name = "mcsapi-gallery"
 required-features = ["gpui"]
+
+[lints]
+workspace = true

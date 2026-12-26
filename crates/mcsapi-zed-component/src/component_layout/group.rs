@@ -66,6 +66,7 @@ impl RenderOnce for ComponentExampleGroup {
 }
 
 impl ComponentExampleGroup {
+    #[must_use]
     pub fn new(examples: Vec<ComponentExample>) -> Self {
         Self {
             title: None,
@@ -84,14 +85,17 @@ impl ComponentExampleGroup {
             vertical: false,
         }
     }
+    #[must_use]
     pub fn width(mut self, width: Pixels) -> Self {
         self.width = Some(width);
         self
     }
+    #[must_use]
     pub fn grow(mut self) -> Self {
         self.grow = true;
         self
     }
+    #[must_use]
     pub fn vertical(mut self) -> Self {
         self.vertical = true;
         self

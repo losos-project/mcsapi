@@ -1,5 +1,7 @@
 //! Colours as they are painted.
 
+use mcsapi_nearest::Nearest;
+
 /// Red, green and blue, already multiplied by the alpha that comes last.
 /// Everything is mixed in gamma space, as the web does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -46,7 +48,10 @@ impl Color32 {
     /// A colour whose channels are not multiplied by its alpha.
     #[must_use]
     pub fn from_rgba_unmultiplied(r: u8, g: u8, b: u8, a: u8) -> Self {
-        let cover = |channel: u8| ((u32::from(channel) * u32::from(a) + 127) / 255) as u8;
+        let cover = |channel: u8| {
+            let covered = (u32::from(channel) * u32::from(a) + 127) / 255;
+            u8::try_from(covered).unwrap_or(u8::MAX)
+        };
         Self([cover(r), cover(g), cover(b), a])
     }
 
@@ -88,7 +93,7 @@ impl Color32 {
             return self.0;
         }
         let scale = 255.0 / f32::from(a);
-        let clear = |channel: u8| (f32::from(channel) * scale + 0.5) as u8;
+        let clear = |channel: u8| (f32::from(channel) * scale + 0.5).nearest();
         [clear(r), clear(g), clear(b), a]
     }
 
@@ -102,7 +107,7 @@ impl Color32 {
     /// `factor` times as strong.
     #[must_use]
     pub fn gamma_multiply(self, factor: f32) -> Self {
-        Self(self.0.map(|c| (f32::from(c) * factor + 0.5) as u8))
+        Self(self.0.map(|c| (f32::from(c) * factor + 0.5).nearest()))
     }
 
     /// The colour `t` of the way to `other`.
@@ -110,7 +115,7 @@ impl Color32 {
     pub fn lerp_to_gamma(self, other: Self, t: f32) -> Self {
         let mix = |i: usize| {
             let (from, to) = (f32::from(self.0[i]), f32::from(other.0[i]));
-            ((1.0 - t) * from + t * to + 0.5) as u8
+            ((1.0 - t) * from + t * to + 0.5).nearest()
         };
         Self(std::array::from_fn(mix))
     }

@@ -3,6 +3,7 @@
 use super::{CaptureHandler, Captures};
 use std::time::Duration;
 
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     reexports::{
         wayland_protocols::ext::image_copy_capture::v1::server::ext_image_copy_capture_frame_v1::FailureReason,
@@ -23,7 +24,8 @@ use mcsapi_shell::Capture;
 fn timestamp() -> (u32, u32, u32) {
     let now = Duration::from(Clock::<Monotonic>::new().now());
     let secs = now.as_secs();
-    ((secs >> 32) as u32, secs as u32, now.subsec_nanos())
+    let low = secs & u64::from(u32::MAX);
+    ((secs >> 32).nearest(), low.nearest(), now.subsec_nanos())
 }
 
 impl Captures {
@@ -97,7 +99,7 @@ impl Captures {
                 Target::Wlr { frame, damage } => {
                     frame.flags(zwlr_screencopy_frame_v1::Flags::empty());
                     if damage {
-                        frame.damage(0, 0, w as u32, h as u32);
+                        frame.damage(0, 0, w.nearest(), h.nearest());
                     }
                     frame.ready(sec_hi, sec_lo, nsec);
                 }

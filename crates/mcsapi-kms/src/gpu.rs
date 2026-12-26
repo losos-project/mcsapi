@@ -54,15 +54,16 @@ fn on_a_bus(path: &std::path::Path) -> bool {
 impl Kms {
     /// The device captures of the screen are drawn into dma-bufs on, as a
     /// `dev_t`; none in software, whose captures go into shared memory.
+    #[must_use]
     pub fn capture_device(&self) -> Option<u64> {
         (self.rendering == Rendering::Gpu).then(|| self.node.dev_id())
     }
 
     /// The `zwp_linux_dmabuf_v1` feedback for every surface: the buffers
-    /// this renderer can sample from, or where that is the processor, the
-    /// GPU can copy for it, allocated on the GPU's render node.
-    /// Every client surface is composited into the offscreen frame, none
-    /// is scanned out directly, so there is no scanout tranche to offer.
+    /// this renderer can sample from, or the GPU can copy for it where it is
+    /// the processor. None is scanned out directly, so there is no scanout tranche.
+    /// # Errors
+    /// When there is no GPU to draw on, or the table of formats cannot be made.
     pub fn dmabuf_feedback(&self) -> io::Result<DmabufFeedback> {
         let formats = match (self.rendering, &self.copier) {
             (Rendering::Gpu, _) => self.renderer.dmabuf_formats(),
@@ -79,6 +80,8 @@ impl Kms {
 
     /// Whether a buffer a client just made can be drawn. The renderer keeps
     /// what it imports for when it is.
+    /// # Errors
+    /// When neither the renderer nor the copier can import it.
     pub fn check_dmabuf(&mut self, buffer: &Dmabuf) -> Result {
         match &mut self.copier {
             Some(copier) => copier.check(buffer),
@@ -91,6 +94,7 @@ impl Kms {
     /// cannot wait for its acquire point, so explicit sync is not offered.
     /// It needs kernel 6.6 or newer and a driver with timeline syncobjs;
     /// virtio-gpu and the software drivers may lack them.
+    #[must_use]
     pub fn syncobj_device(&self) -> Option<DrmDeviceFd> {
         let fd = self.drm.device_fd();
         supports_syncobj_eventfd(fd).then(|| fd.clone())

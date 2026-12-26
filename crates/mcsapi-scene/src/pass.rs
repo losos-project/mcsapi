@@ -2,6 +2,7 @@
 
 use mcsapi::Geometry;
 use mcsapi_canvas::{Clipped, Drawn, Mesh, Pos2, Rect, Vec2};
+use mcsapi_nearest::Nearest;
 use smithay::utils::{Physical, Rectangle};
 
 use mcsapi_shell::Motion;
@@ -47,10 +48,8 @@ impl Pass {
         let areas: Vec<Rect> = areas
             .iter()
             .map(|a| {
-                Rect::from_min_size(
-                    Pos2::new(a.loc.x as f32, a.loc.y as f32),
-                    Vec2::new(a.size.w as f32, a.size.h as f32),
-                )
+                let [x, y, w, h] = [a.loc.x, a.loc.y, a.size.w, a.size.h].map(Nearest::nearest);
+                Rect::from_min_size(Pos2::new(x, y), Vec2::new(w, h))
             })
             .collect();
         let whole = std::mem::take(&mut self.0).into_iter();

@@ -38,11 +38,20 @@ enum Handle<T: ScrollableHandle> {
     Untracked(fn() -> T),
 }
 
+/// The view that is drawn again whenever the scrollbar scrolls.
+#[derive(Clone, Copy)]
+enum NotifiedView {
+    Nobody,
+    /// The view that contains the scrollbar.
+    Parent,
+    Entity(EntityId),
+}
+
 #[derive(Clone)]
 pub struct Scrollbars<T: ScrollableHandle = ScrollHandle> {
     id: Option<ElementId>,
     get_visibility: fn(&App) -> ShowScrollbar,
-    tracked_entity: Option<Option<EntityId>>,
+    notified_view: NotifiedView,
     scrollable_handle: Handle<T>,
     visibility: Point<ReservedSpace>,
     style: Option<ScrollbarStyle>,
@@ -52,14 +61,17 @@ pub struct Scrollbars<T: ScrollableHandle = ScrollHandle> {
 }
 
 impl Scrollbars {
+    #[must_use]
     pub fn new(show_along: ScrollAxes) -> Self {
         Self::new_with_setting(show_along, |_| ShowScrollbar::default())
     }
 
+    #[must_use]
     pub fn always_visible(show_along: ScrollAxes) -> Self {
         Self::new_with_setting(show_along, |_| ShowScrollbar::Always)
     }
 
+    #[must_use]
     pub fn for_settings<S: ScrollbarVisibility + Default>() -> Scrollbars {
         Scrollbars::new_with_setting(ScrollAxes::Both, |cx| S::default().visibility(cx))
     }
@@ -71,8 +83,8 @@ impl Scrollbars {
             id: None,
             get_visibility,
             scrollable_handle: Handle::Untracked(ScrollHandle::new),
-            tracked_entity: None,
-            visibility: show_along.apply_to(Default::default(), ReservedSpace::Thumb),
+            notified_view: NotifiedView::Nobody,
+            visibility: show_along.apply_to(Point::default(), ReservedSpace::Thumb),
             style: None,
             reveal_policy: ScrollbarRevealPolicy::default(),
             track_color: None,
@@ -82,6 +94,7 @@ impl Scrollbars {
 }
 
 impl<ScrollHandle: ScrollableHandle> Scrollbars<ScrollHandle> {
+    #[must_use]
     pub fn id(mut self, id: impl Into<ElementId>) -> Self {
         self.id = Some(id.into());
         self
@@ -95,14 +108,16 @@ impl<ScrollHandle: ScrollableHandle> Scrollbars<ScrollHandle> {
     }
 
     /// Notify the current context whenever this scrollbar gets a scroll event
+    #[must_use]
     pub fn notify_content(mut self) -> Self {
-        self.tracked_entity = Some(None);
+        self.notified_view = NotifiedView::Parent;
         self
     }
 
     /// Set a parent model which should be notified whenever this scrollbar gets a scroll event.
+    #[must_use]
     pub fn tracked_entity(mut self, entity_id: EntityId) -> Self {
-        self.tracked_entity = Some(Some(entity_id));
+        self.notified_view = NotifiedView::Entity(entity_id);
         self
     }
 
@@ -112,7 +127,7 @@ impl<ScrollHandle: ScrollableHandle> Scrollbars<ScrollHandle> {
     ) -> Scrollbars<TrackedHandle> {
         let Self {
             id,
-            tracked_entity: tracked_entity_id,
+            notified_view,
             visibility,
             get_visibility,
             track_color,
@@ -125,7 +140,7 @@ impl<ScrollHandle: ScrollableHandle> Scrollbars<ScrollHandle> {
         Scrollbars {
             scrollable_handle: Handle::Tracked(tracked_scroll_handle.clone()),
             id,
-            tracked_entity: tracked_entity_id,
+            notified_view,
             visibility,
             track_color,
             border,
@@ -135,27 +150,32 @@ impl<ScrollHandle: ScrollableHandle> Scrollbars<ScrollHandle> {
         }
     }
 
+    #[must_use]
     pub fn show_along(mut self, along: ScrollAxes) -> Self {
         self.visibility = along.apply_to(self.visibility, ReservedSpace::Thumb);
         self
     }
 
+    #[must_use]
     pub fn style(mut self, style: ScrollbarStyle) -> Self {
         self.style = Some(style);
         self
     }
 
+    #[must_use]
     pub fn reveal_policy(mut self, reveal_policy: ScrollbarRevealPolicy) -> Self {
         self.reveal_policy = reveal_policy;
         self
     }
 
+    #[must_use]
     pub fn with_track_along(mut self, along: ScrollAxes, background_color: Hsla) -> Self {
         self.visibility = along.apply_to(self.visibility, ReservedSpace::Track);
         self.track_color = Some(background_color);
         self
     }
 
+    #[must_use]
     pub fn with_stable_track_along(mut self, along: ScrollAxes, background_color: Hsla) -> Self {
         self.visibility = along.apply_to(self.visibility, ReservedSpace::StableTrack);
         self.track_color = Some(background_color);

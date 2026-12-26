@@ -1,6 +1,9 @@
 //! The header of a modal: its title, icon, and back and close buttons.
 
-use gpui::{prelude::FluentBuilder, *};
+use gpui::{
+    Action, AnyElement, App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+    prelude::FluentBuilder,
+};
 use smallvec::SmallVec;
 
 use crate::{IconButtonShape, prelude::*};
@@ -22,6 +25,7 @@ impl Default for ModalHeader {
 }
 
 impl ModalHeader {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             icon: None,
@@ -33,6 +37,7 @@ impl ModalHeader {
         }
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: Icon) -> Self {
         self.icon = Some(icon);
         self
@@ -42,21 +47,25 @@ impl ModalHeader {
     ///
     /// This will insert the headline as the first item
     /// of `children` if it is not already present.
+    #[must_use]
     pub fn headline(mut self, headline: impl Into<SharedString>) -> Self {
         self.headline = Some(headline.into());
         self
     }
 
+    #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
         self
     }
 
+    #[must_use]
     pub fn show_dismiss_button(mut self, show: bool) -> Self {
         self.show_dismiss_button = show;
         self
     }
 
+    #[must_use]
     pub fn show_back_button(mut self, show: bool) -> Self {
         self.show_back_button = show;
         self
@@ -65,7 +74,7 @@ impl ModalHeader {
 
 impl ParentElement for ModalHeader {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
@@ -113,7 +122,7 @@ impl RenderOnce for ModalHeader {
                             .child(
                                 h_flex()
                                     .gap_1()
-                                    .when_some(self.icon, |this, icon| this.child(icon))
+                                    .when_some(self.icon, gpui::ParentElement::child)
                                     .children(children),
                             )
                             .when(self.show_dismiss_button, |this| {
