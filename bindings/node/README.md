@@ -12,14 +12,13 @@ as with the Rust API.
 
 ## Build
 
-Requires Rust 1.95+, Node.js 22.18+, and `libxkbcommon-dev` on Debian/Ubuntu.
+Requires Rust 1.95+, Bun, Node.js 22.18+, and `libxkbcommon-dev` on Debian/Ubuntu.
 
 ```sh
-npm install
-npm run build      # release addon: mcsapi.<platform>.node, index.js, index.d.ts
-npm test           # node:test suite, written in TypeScript
-npm run typecheck
-npm run example    # headless engine driven by scripted events
+bun install        # one bun.lock, at the root of the repository
+bun run build      # release addon: mcsapi.<platform>.node, index.js, index.d.ts
+bun run test       # node:test suite, written in TypeScript
+bun run example    # headless engine driven by scripted events
 ```
 
 ## Usage

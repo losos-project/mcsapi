@@ -2,9 +2,9 @@
 # commit straight to the default branch.
 #
 # `update` runs `cargo update` on every Cargo.lock (which stays within the
-# versions each Cargo.toml allows, and within rust-version), `npm update
-# --package-lock-only` on every package-lock.json and `nix flake update`
-# when there is a flake.lock.
+# versions each Cargo.toml allows, and within rust-version) and
+# `nix flake update`, and has Bun resolve bun.lock again within what each
+# package.json allows.
 #
 # If anything changed, `update` commits the result straight to the default
 # branch, with no pull request: CI's run on that commit is the check, and a
@@ -61,10 +61,10 @@ jobs:
             echo "cargo update in $(dirname "$lock")"
             cargo update --manifest-path "$(dirname "$lock")/Cargo.toml" < /dev/null
           done
-          git ls-files ':(glob)**/package-lock.json' | while read -r lock; do
-            echo "npm update in $(dirname "$lock")"
-            (cd "$(dirname "$lock")" && npm update --package-lock-only --ignore-scripts --no-fund --no-audit < /dev/null)
-          done
+          echo "Resolving bun.lock again"
+          rm bun.lock
+          nix shell --inputs-from . nixpkgs#bun -c \
+            bun install --lockfile-only --ignore-scripts < /dev/null
 
           # nix prints each input as its name, the old URL and date, then
           # "→" and the new URL and date; the dates are what a reader wants.
@@ -77,7 +77,7 @@ jobs:
               name != "" { to = $NF; gsub(/[ ()]/, "", from); gsub(/[ ()]/, "", to)
                            printf "- flake input `%s`: %s to %s\n", name, from, to; name = "" }
             ' "$RUNNER_TEMP/flake"
-            git diff --numstat -- ':(glob)**/Cargo.lock' ':(glob)**/package-lock.json' |
+            git diff --numstat -- ':(glob)**/Cargo.lock' bun.lock |
               awk '{ printf "- `%s`: +%s -%s lines\n", $3, $1, $2 }'
           } > "$summary"
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"
