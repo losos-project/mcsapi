@@ -1,20 +1,23 @@
 //! The kinds of row that a context menu can hold.
 
-use super::{ContextMenu, ContextMenuEntry, DocumentationAside};
+use super::{ContextMenuEntry, DocumentationAside, MenuContents, MenuEntryHandler};
 use crate::prelude::*;
-use gpui::{AnyElement, App, FocusHandle, prelude::*};
+use gpui::{AnyElement, App};
 use std::rc::Rc;
+
+/// Draws a row each time that the menu is drawn.
+type RowRenderer = Box<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
 pub enum ContextMenuItem {
     Separator,
     Header(SharedString),
-    /// title, link_label, link_url
+    /// title, `link_label`, `link_url`
     HeaderWithLink(SharedString, SharedString, SharedString), // This could be folded into header
     Label(SharedString),
     Entry(ContextMenuEntry),
     CustomEntry {
-        entry_render: Box<dyn Fn(&mut Window, &mut App) -> AnyElement>,
-        handler: Rc<dyn Fn(Option<&FocusHandle>, &mut Window, &mut App)>,
+        entry_render: RowRenderer,
+        handler: MenuEntryHandler,
         selectable: bool,
         documentation_aside: Option<DocumentationAside>,
     },
@@ -22,7 +25,7 @@ pub enum ContextMenuItem {
         label: SharedString,
         icon: Option<IconName>,
         icon_color: Option<Color>,
-        builder: Rc<dyn Fn(ContextMenu, &mut Window, &mut Context<ContextMenu>) -> ContextMenu>,
+        builder: MenuContents,
     },
 }
 
@@ -44,5 +47,19 @@ impl ContextMenuItem {
 impl From<ContextMenuEntry> for ContextMenuItem {
     fn from(entry: ContextMenuEntry) -> Self {
         ContextMenuItem::Entry(entry)
+    }
+}
+
+impl ContextMenuItem {
+    pub(super) fn is_selectable(&self) -> bool {
+        match self {
+            ContextMenuItem::Header(_)
+            | ContextMenuItem::HeaderWithLink(_, _, _)
+            | ContextMenuItem::Separator
+            | ContextMenuItem::Label { .. } => false,
+            ContextMenuItem::Entry(ContextMenuEntry { disabled, .. }) => !disabled,
+            ContextMenuItem::CustomEntry { selectable, .. } => *selectable,
+            ContextMenuItem::Submenu { .. } => true,
+        }
     }
 }

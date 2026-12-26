@@ -2,7 +2,7 @@
 //! edits to the field.
 
 use super::{InputMethod, InputMethodHandler};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use smithay::{
     reexports::{
@@ -89,7 +89,7 @@ impl<D: InputMethodHandler> Dispatch<ZwpInputMethodV2, Mutex<Edit>, D> for Input
             .im
             .as_mut()
             .filter(|im| &im.object == object);
-        let mut edit = pending.lock().unwrap_or_else(|e| e.into_inner());
+        let mut edit = pending.lock().unwrap_or_else(PoisonError::into_inner);
         match request {
             zwp_input_method_v2::Request::CommitString { text } => edit.commit = Some(text),
             zwp_input_method_v2::Request::SetPreeditString {

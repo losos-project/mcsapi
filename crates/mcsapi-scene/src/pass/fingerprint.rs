@@ -3,6 +3,7 @@
 use std::hash::{Hash as _, Hasher};
 
 use mcsapi_canvas::{Clipped, Mesh, Rect};
+use mcsapi_nearest::Nearest;
 use smithay::utils::{Physical, Rectangle, Size};
 
 use super::Pass;
@@ -40,8 +41,8 @@ impl MeshPrint {
         if !rect.is_positive() {
             return None;
         }
-        let (x0, y0) = (rect.min.x.floor() as i32, rect.min.y.floor() as i32);
-        let (x1, y1) = (rect.max.x.ceil() as i32, rect.max.y.ceil() as i32);
+        let [x0, y0] = [rect.min.x, rect.min.y].map(|v| Nearest::<i32>::nearest(v.floor()));
+        let [x1, y1] = [rect.max.x, rect.max.y].map(|v| Nearest::<i32>::nearest(v.ceil()));
         Some(Rectangle::new(
             (x0, y0).into(),
             ((x1 - x0).max(1), (y1 - y0).max(1)).into(),
@@ -89,6 +90,7 @@ impl Fingerprint {
     /// `Some(Some(area))` when only in `area` (the box round the meshes that
     /// went and the ones that came), and `None` when the whole scene may
     /// differ, as when a window moved.
+    #[must_use]
     pub fn changed_since(&self, before: &Self) -> Option<Option<Rectangle<i32, Physical>>> {
         if self.layout != before.layout || self.passes.len() != before.passes.len() {
             return None;

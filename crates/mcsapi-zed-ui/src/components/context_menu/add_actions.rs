@@ -7,10 +7,12 @@ use gpui::{Action, App, TaskExt, prelude::*};
 use std::{rc::Rc, time::Duration};
 
 impl ContextMenu {
+    #[must_use]
     pub fn action(self, label: impl Into<SharedString>, action: Box<dyn Action>) -> Self {
         self.action_checked(label, action, false)
     }
 
+    #[must_use]
     pub fn action_checked(
         self,
         label: impl Into<SharedString>,
@@ -20,6 +22,7 @@ impl ContextMenu {
         self.action_checked_with_disabled(label, action, checked, false)
     }
 
+    #[must_use]
     pub fn action_checked_with_disabled(
         mut self,
         label: impl Into<SharedString>,
@@ -58,6 +61,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn action_disabled_when(
         mut self,
         disabled: bool,
@@ -91,10 +95,12 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn link(self, label: impl Into<SharedString>, action: Box<dyn Action>) -> Self {
         self.link_with_handler(label, action, |_, _| {})
     }
 
+    #[must_use]
     pub fn link_with_handler(
         mut self,
         label: impl Into<SharedString>,
@@ -166,7 +172,7 @@ impl ContextMenu {
             })
             .detach_and_log_err(cx);
         } else {
-            cx.propagate()
+            cx.propagate();
         }
     }
 }

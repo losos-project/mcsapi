@@ -27,7 +27,7 @@ impl SelectableButton for ButtonLike {
 }
 
 impl Clickable for ButtonLike {
-    #[inline(always)]
+    #[inline]
     fn on_click(mut self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
         self.on_click = Some(Box::new(handler));
         self
@@ -66,7 +66,7 @@ impl ButtonCommon for ButtonLike {
         self
     }
 
-    #[inline(always)]
+    #[inline]
     fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.tooltip = Some(Box::new(tooltip));
         self
@@ -97,6 +97,6 @@ impl VisibleOnHover for ButtonLike {
 
 impl ParentElement for ButtonLike {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }

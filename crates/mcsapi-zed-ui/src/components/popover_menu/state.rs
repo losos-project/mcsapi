@@ -1,17 +1,18 @@
 //! What a popover menu remembers within a frame and between frames.
 
-use std::{cell::RefCell, rc::Rc};
+use crate::handlers::{MenuBuilder, SharedMenu, SharedWindowHandler};
+use std::rc::Rc;
 
-use gpui::{AnyElement, App, Bounds, Entity, LayoutId, ManagedView, Pixels, Window};
+use gpui::{AnyElement, Bounds, LayoutId, ManagedView, Pixels};
 
 pub(super) struct PopoverMenuHandleState<M> {
-    pub(super) menu_builder: Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>>>,
-    pub(super) menu: Rc<RefCell<Option<Entity<M>>>>,
-    pub(super) on_open: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    pub(super) menu_builder: MenuBuilder<M>,
+    pub(super) menu: SharedMenu<M>,
+    pub(super) on_open: Option<SharedWindowHandler>,
 }
 
 pub struct PopoverMenuElementState<M> {
-    pub(super) menu: Rc<RefCell<Option<Entity<M>>>>,
+    pub(super) menu: SharedMenu<M>,
     pub(super) child_bounds: Option<Bounds<Pixels>>,
 }
 
@@ -37,5 +38,5 @@ pub struct PopoverMenuFrameState<M: ManagedView> {
     pub(super) child_layout_id: Option<LayoutId>,
     pub(super) child_element: Option<AnyElement>,
     pub(super) menu_element: Option<AnyElement>,
-    pub(super) menu_handle: Rc<RefCell<Option<Entity<M>>>>,
+    pub(super) menu_handle: SharedMenu<M>,
 }

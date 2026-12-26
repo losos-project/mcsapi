@@ -33,6 +33,7 @@ impl Default for Style {
 
 impl Style {
     /// The style of the components drawn with `theme`.
+    #[must_use]
     pub fn from_spec(theme: &Theme) -> Self {
         let tokens = theme.tokens();
         Self {
@@ -44,6 +45,7 @@ impl Style {
     }
 
     /// Component colors by role, shared by every target.
+    #[must_use]
     pub fn palette(&self) -> Palette {
         let t = &self.tokens;
         Palette {

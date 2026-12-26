@@ -11,7 +11,7 @@ use crate::{Metrics, TextInput, Tokens};
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Input {
-    input: Entity<TextInput>,
+    text: Entity<TextInput>,
     width: Option<f32>,
     rows: usize,
     pad: (f32, f32),
@@ -21,7 +21,7 @@ impl Input {
     /// A field showing `input`.
     pub fn new(input: &Entity<TextInput>) -> Self {
         Self {
-            input: input.clone(),
+            text: input.clone(),
             width: None,
             rows: 1,
             pad: (12.0, 8.0),
@@ -41,12 +41,12 @@ impl Input {
     }
 }
 
-fn text_frame(input: Input, window: &Window, cx: &App) -> gpui::Div {
+fn text_frame(input: &Input, window: &Window, cx: &App) -> gpui::Div {
     let t = Tokens::get(cx);
-    let state = input.input.read(cx);
+    let state = input.text.read(cx);
     let focused = state.is_focused(window);
     let disabled = state.is_disabled();
-    let entity = input.input.clone();
+    let entity = input.text.clone();
     let mut frame = div()
         .flex_none()
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
@@ -61,12 +61,12 @@ fn text_frame(input: Input, window: &Window, cx: &App) -> gpui::Div {
         })
         .px(px(input.pad.0))
         .py(px(input.pad.1))
-        .min_h(px(Metrics::LINE * input.rows as f32 + 16.0))
+        .min_h(px(Metrics::LINE) * input.rows + px(16.0))
         .bg(t.field)
         .border_1()
         .border_color(if focused { t.ring } else { t.border })
         .rounded(t.radius)
-        .child(input.input.clone());
+        .child(input.text.clone());
     frame = match input.width {
         Some(width) => frame.w(px(width)).max_w_full(),
         None => frame.w_full(),
@@ -79,7 +79,7 @@ fn text_frame(input: Input, window: &Window, cx: &App) -> gpui::Div {
 
 impl RenderOnce for Input {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        text_frame(self, window, cx)
+        text_frame(&self, window, cx)
     }
 }
 
@@ -127,7 +127,7 @@ impl Textarea {
     /// font `window` is drawing in.
     fn around(input: &Input, window: &Window, cx: &App) -> Pixels {
         let style = window.text_style();
-        let state = input.input.read(cx);
+        let state = input.text.read(cx);
         let size = px(state.size);
         let text = state.display_text();
         let widths = text.split('\n').map(|line| {
@@ -153,6 +153,6 @@ impl Textarea {
 impl RenderOnce for Textarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let wide = self.wide.then(|| Self::around(&self.field, window, cx));
-        text_frame(self.field, window, cx).when_some(wide, |frame, wide| frame.min_w(wide))
+        text_frame(&self.field, window, cx).when_some(wide, gpui::Styled::min_w)
     }
 }

@@ -14,6 +14,7 @@ pub const CLIENT_SIDE_DECORATION_BORDER: Pixels = px(1.0);
 /// Styling helpers for elements that follow client-side window decorations.
 pub trait ClientDecorationsExt: Styled {
     /// Rounds each corner whose two adjacent edges are both untiled.
+    #[must_use]
     fn rounded_client_corners(mut self, tiling: Tiling) -> Self {
         if !tiling.top && !tiling.left {
             self = self.rounded_tl(CLIENT_SIDE_DECORATION_ROUNDING);

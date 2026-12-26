@@ -2,8 +2,8 @@
 
 use mcsapi_compositor::smithay_gpui::gpui::prelude::*;
 use mcsapi_compositor::smithay_gpui::gpui::{
-    App, Bounds, Context, MouseButton as GpuiButton, Render, Window, WindowBounds, WindowOptions,
-    div, px, rgb, size,
+    App, Bounds, Context, MouseButton as GpuiButton, Point, Render, Window, WindowBounds,
+    WindowOptions, div, px, rgb, size,
 };
 
 /// What the bar shows: a label and a counter that its own click handler moves.
@@ -58,7 +58,7 @@ impl Render for Bar {
 }
 
 pub fn open_bar(cx: &mut App) {
-    let bounds = Bounds::new(Default::default(), size(px(1280.), px(Bar::height())));
+    let bounds = Bounds::new(Point::default(), size(px(1280.), px(Bar::height())));
     cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),

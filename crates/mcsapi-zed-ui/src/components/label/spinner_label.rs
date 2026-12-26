@@ -3,6 +3,7 @@ mod preview;
 use std::time::Duration;
 
 use gpui::{Animation, AnimationExt, FontWeight};
+use mcsapi_nearest::Nearest;
 
 use crate::prelude::*;
 
@@ -42,7 +43,7 @@ pub struct SpinnerLabel {
 }
 
 impl SpinnerVariant {
-    fn frames(&self) -> Vec<&'static str> {
+    fn frames(self) -> Vec<&'static str> {
         match self {
             SpinnerVariant::Dots => vec!["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],
             SpinnerVariant::DotsVariant => vec!["⣼", "⣹", "⢻", "⠿", "⡟", "⣏", "⣧", "⣶"],
@@ -54,15 +55,14 @@ impl SpinnerVariant {
         }
     }
 
-    fn duration(&self) -> Duration {
+    fn duration(self) -> Duration {
         match self {
-            SpinnerVariant::Dots => Duration::from_millis(1000),
-            SpinnerVariant::DotsVariant => Duration::from_millis(1000),
-            SpinnerVariant::Sand => Duration::from_millis(2000),
+            SpinnerVariant::Dots | SpinnerVariant::DotsVariant => Duration::from_secs(1),
+            SpinnerVariant::Sand => Duration::from_secs(2),
         }
     }
 
-    fn animation_id(&self) -> &'static str {
+    fn animation_id(self) -> &'static str {
         match self {
             SpinnerVariant::Dots => "spinner_label_dots",
             SpinnerVariant::DotsVariant => "spinner_label_dots_variant",
@@ -71,11 +71,19 @@ impl SpinnerVariant {
     }
 }
 
+impl Default for SpinnerLabel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SpinnerLabel {
+    #[must_use]
     pub fn new() -> Self {
         Self::with_variant(SpinnerVariant::default())
     }
 
+    #[must_use]
     pub fn with_variant(variant: SpinnerVariant) -> Self {
         let frames = variant.frames();
         let duration = variant.duration();
@@ -88,14 +96,17 @@ impl SpinnerLabel {
         }
     }
 
+    #[must_use]
     pub fn dots() -> Self {
         Self::with_variant(SpinnerVariant::Dots)
     }
 
+    #[must_use]
     pub fn dots_variant() -> Self {
         Self::with_variant(SpinnerVariant::DotsVariant)
     }
 
+    #[must_use]
     pub fn sand() -> Self {
         Self::with_variant(SpinnerVariant::Sand)
     }
@@ -172,9 +183,10 @@ impl RenderOnce for SpinnerLabel {
             self.variant.animation_id(),
             Animation::new(duration).repeat(),
             move |mut label, delta| {
-                let frame_index = (delta * frames.len() as f32) as usize % frames.len();
+                let frame_count: f32 = frames.len().nearest();
+                let frames_passed: usize = (delta * frame_count).nearest();
 
-                label.set_text(frames[frame_index]);
+                label.set_text(frames[frames_passed % frames.len()]);
                 label
             },
         )

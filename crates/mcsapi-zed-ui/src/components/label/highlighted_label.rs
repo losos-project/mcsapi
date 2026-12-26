@@ -48,13 +48,13 @@ impl HighlightedLabel {
     ) -> Self {
         let label = label.into();
         let highlight_indices = highlight_ranges
-            .iter()
+            .into_iter()
             .flat_map(|range| {
                 let mut indices = Vec::new();
                 let mut index = range.start;
                 while index < range.end {
                     indices.push(index);
-                    index += label[index..].chars().next().map_or(0, |c| c.len_utf8());
+                    index += label[index..].chars().next().map_or(0, char::len_utf8);
                 }
                 indices
             })
@@ -67,27 +67,32 @@ impl HighlightedLabel {
         }
     }
 
+    #[must_use]
     pub fn text(&self) -> &str {
         self.label.as_str()
     }
 
+    #[must_use]
     pub fn highlight_indices(&self) -> &[usize] {
         &self.highlight_indices
     }
 
     /// Truncates the label from the start, keeping the end visible.
+    #[must_use]
     pub fn truncate_start(mut self) -> Self {
         self.base = self.base.truncate_start();
         self
     }
 
     /// Truncates overflowing text with an ellipsis (`…`) in the middle if needed.
+    #[must_use]
     pub fn truncate_middle(mut self) -> Self {
         self.base = self.base.truncate_middle();
         self
     }
 }
 
+#[must_use]
 pub fn highlight_ranges(
     text: &str,
     indices: &[usize],
@@ -100,7 +105,7 @@ pub fn highlight_ranges(
         let mut end_ix = start_ix;
 
         loop {
-            end_ix += text[end_ix..].chars().next().map_or(0, |c| c.len_utf8());
+            end_ix += text[end_ix..].chars().next().map_or(0, char::len_utf8);
             if highlight_indices.next_if(|&ix| ix == end_ix).is_none() {
                 break;
             }

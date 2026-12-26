@@ -55,12 +55,12 @@ impl<S: Shell> Host<S> {
         let blurs = self.shell.blur_regions();
         let placements = self.shell.placements();
         let background = self.paint_only(screen, time, |shell, painter| {
-            shell.paint_background(painter, screen)
+            shell.paint_background(painter, screen);
         });
         let mut decorations = Vec::with_capacity(placements.len());
         for p in &placements {
             decorations.push(self.paint_only(screen, time, |shell, painter| {
-                shell.paint_decoration(painter, p)
+                shell.paint_decoration(painter, p);
             }));
         }
         Painted {
@@ -78,11 +78,12 @@ impl<S: Shell> Host<S> {
     fn show_pictures(&mut self, screen: Rect) {
         // The texture is filled by draw() later, after the windows and
         // before the chrome, so the chrome built now shows this frame's.
-        self.wants_pictures = self.shell.wants_window_pictures();
+        self.graphics.wants_pictures = self.shell.wants_window_pictures();
         let pictures = self
+            .graphics
             .pictures
             .as_ref()
-            .filter(|_| self.wants_pictures)
+            .filter(|_| self.graphics.wants_pictures)
             .map(|p| WindowPictures {
                 texture: p.id,
                 size: screen.size(),
@@ -93,7 +94,7 @@ impl<S: Shell> Host<S> {
             self.shell.gpui_pictures(&layer.pictures());
         }
         #[cfg(feature = "gpui")]
-        if let Some(layer) = &self.skydive_gpui {
+        if let Some(layer) = &self.skydive.overlay {
             self.shell.skydive_overlay_pictures(&layer.pictures());
         }
     }
@@ -108,14 +109,14 @@ impl<S: Shell> Host<S> {
         };
         let shell = &mut self.shell;
         let mut drawn = (self.chrome).run(input, |canvas| shell.chrome(canvas, elapsed));
-        self.textures.append(&mut drawn.textures);
+        self.graphics.textures.append(&mut drawn.textures);
         #[cfg(feature = "gpui")]
         self.chrome_copies();
         #[cfg(feature = "gpui")]
         if let Some(layer) = &mut self.gpui {
             layer.find(&drawn.shapes);
         }
-        self.chrome_access = Some(drawn.access.clone());
+        self.access.chrome = Some(drawn.access.clone());
         Pass::from(drawn)
     }
 
@@ -135,7 +136,7 @@ impl<S: Shell> Host<S> {
         let mut drawn = self.decorations.run(input, |canvas| {
             paint(shell, &canvas.painter(Order::Background));
         });
-        self.textures.append(&mut drawn.textures);
+        self.graphics.textures.append(&mut drawn.textures);
         drawn.into()
     }
 }

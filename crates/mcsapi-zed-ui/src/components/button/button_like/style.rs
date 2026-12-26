@@ -1,7 +1,6 @@
 //! The looks a button can have, and the colours that each one uses.
 
 mod pointer;
-mod state;
 
 use crate::{ElevationIndex, prelude::*};
 use gpui::Hsla;
@@ -21,26 +20,18 @@ impl TintColor {
             TintColor::Accent => ButtonLikeStyles {
                 background: cx.theme().status().info_background,
                 border_color: cx.theme().status().info_border,
-                label_color: cx.theme().colors().text,
-                icon_color: cx.theme().colors().text,
             },
             TintColor::Error => ButtonLikeStyles {
                 background: cx.theme().status().error_background,
                 border_color: cx.theme().status().error_border,
-                label_color: cx.theme().colors().text,
-                icon_color: cx.theme().colors().text,
             },
             TintColor::Warning => ButtonLikeStyles {
                 background: cx.theme().status().warning_background,
                 border_color: cx.theme().status().warning_border,
-                label_color: cx.theme().colors().text,
-                icon_color: cx.theme().colors().text,
             },
             TintColor::Success => ButtonLikeStyles {
                 background: cx.theme().status().success_background,
                 border_color: cx.theme().status().success_border,
-                label_color: cx.theme().colors().text,
-                icon_color: cx.theme().colors().text,
             },
         }
     }
@@ -102,17 +93,11 @@ pub enum ButtonStyle {
 #[derive(Debug, Clone)]
 pub(crate) struct ButtonLikeStyles {
     pub background: Hsla,
-    #[allow(unused)]
     pub border_color: Hsla,
-    #[allow(unused)]
-    pub label_color: Hsla,
-    #[allow(unused)]
-    pub icon_color: Hsla,
 }
 
 fn element_bg_from_elevation(elevation: Option<ElevationIndex>, cx: &mut App) -> Hsla {
     match elevation {
-        Some(ElevationIndex::Background) => cx.theme().colors().element_background,
         Some(ElevationIndex::ElevatedSurface) => cx.theme().colors().elevated_surface_background,
         Some(ElevationIndex::Surface) => cx.theme().colors().surface_background,
         Some(ElevationIndex::ModalSurface) => cx.theme().colors().background,

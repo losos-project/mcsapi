@@ -1,14 +1,9 @@
 //! Opening, building and closing the submenu of a row.
 
-use super::{ContextMenu, HoverTarget};
-use crate::{ListItemSpacing, prelude::*};
+use super::{ContextMenu, HoverTarget, MenuContents};
+use crate::prelude::*;
 use gpui::{App, Bounds, DismissEvent, Entity, Pixels, Point, Size, Subscription, prelude::*, px};
-use std::{
-    cell::{Cell, RefCell},
-    collections::HashMap,
-    rc::Rc,
-    time::Duration,
-};
+use std::time::Duration;
 use web_time::Instant;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -33,7 +28,7 @@ pub(super) enum SubmenuState {
 
 impl ContextMenu {
     fn create_submenu(
-        builder: Rc<dyn Fn(ContextMenu, &mut Window, &mut Context<ContextMenu>) -> ContextMenu>,
+        builder: &MenuContents,
         parent_entity: Entity<ContextMenu>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -54,58 +49,29 @@ impl ContextMenu {
     }
 
     fn build_submenu(
-        builder: Rc<dyn Fn(ContextMenu, &mut Window, &mut Context<ContextMenu>) -> ContextMenu>,
+        builder: &MenuContents,
         parent_entity: Entity<ContextMenu>,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<ContextMenu> {
         cx.new(|cx| {
             let focus_handle = cx.focus_handle();
-
-            let _on_blur_subscription = cx.on_blur(
-                &focus_handle,
-                window,
-                |_this: &mut ContextMenu, _window, _cx| {},
-            );
-
-            let mut menu = ContextMenu {
-                builder: None,
-                items: Default::default(),
-                focus_handle,
-                action_context: None,
-                selected_index: None,
-                delayed: false,
-                clicked: false,
-                end_slot_action: None,
-                key_context: "menu".into(),
-                _on_blur_subscription,
-                keep_open_on_confirm: false,
-                fixed_width: None,
-                spacing: ListItemSpacing::default(),
-                documentation_aside: None,
-                aside_trigger_bounds: Rc::new(RefCell::new(HashMap::default())),
+            // The main menu decides when a submenu closes.
+            let on_blur = cx.on_blur(&focus_handle, window, |_: &mut ContextMenu, _, _| {});
+            let menu = ContextMenu {
                 main_menu: Some(parent_entity),
-                main_menu_observed_bounds: Rc::new(Cell::new(None)),
-                submenu_state: SubmenuState::Closed,
-                hover_target: HoverTarget::MainMenu,
-                submenu_safety_threshold_x: None,
-                submenu_trigger_bounds: Rc::new(Cell::new(None)),
-                submenu_trigger_mouse_down: false,
-                ignore_blur_until: None,
-                suppress_focus_selection: !window.is_a11y_enabled(),
+                ..ContextMenu::empty(focus_handle, on_blur, window)
             };
-
-            menu = (builder)(menu, window, cx);
-            menu
+            builder(menu, window, cx)
         })
     }
 
     pub(super) fn close_submenu(&mut self, clear_selection: bool, cx: &mut Context<Self>) {
         self.submenu_state = SubmenuState::Closed;
         self.hover_target = HoverTarget::MainMenu;
-        self.submenu_safety_threshold_x = None;
+        self.submenu_trigger.safety_threshold_x = None;
         self.main_menu_observed_bounds.set(None);
-        self.submenu_trigger_bounds.set(None);
+        self.submenu_trigger.bounds.set(None);
 
         if clear_selection {
             self.selected_index = None;
@@ -117,7 +83,7 @@ impl ContextMenu {
     pub(super) fn open_submenu(
         &mut self,
         item_index: usize,
-        builder: Rc<dyn Fn(ContextMenu, &mut Window, &mut Context<ContextMenu>) -> ContextMenu>,
+        builder: &MenuContents,
         reason: SubmenuOpenTrigger,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -141,9 +107,9 @@ impl ContextMenu {
         // If we're switching from one submenu item to another, throw away any previously-captured
         // offset so we don't reuse a stale position.
         self.main_menu_observed_bounds.set(None);
-        self.submenu_trigger_bounds.set(None);
+        self.submenu_trigger.bounds.set(None);
 
-        self.submenu_safety_threshold_x = None;
+        self.submenu_trigger.safety_threshold_x = None;
         self.hover_target = HoverTarget::MainMenu;
 
         // When opening a submenu via keyboard, there is a brief moment where focus/hover can
@@ -152,7 +118,7 @@ impl ContextMenu {
             self.ignore_blur_until = Some(Instant::now() + Duration::from_millis(150));
         }
 
-        let trigger_bounds = self.submenu_trigger_bounds.get();
+        let trigger_bounds = self.submenu_trigger.bounds.get();
 
         self.submenu_state = SubmenuState::Open(OpenSubmenu {
             item_index,

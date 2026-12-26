@@ -90,6 +90,9 @@ pub struct Options {
 }
 
 /// Opens the gallery in a GPUI window and runs until it closes.
+///
+/// # Panics
+/// When the window cannot be opened, as on a machine without a display.
 pub fn run(options: Options) {
     gpui_platform::application()
         .with_assets(mcsapi_components_gpui::Assets::new())
@@ -120,15 +123,41 @@ pub fn run(options: Options) {
         });
 }
 
+/// The toggles that are pressed.
+#[derive(Default)]
+struct TextStyle {
+    bold: bool,
+    italic: bool,
+    underline: bool,
+}
+
+/// The checkboxes that are checked.
+struct Agreed {
+    terms: bool,
+    updates: bool,
+}
+
+/// The switches that are on.
+struct Network {
+    airplane: bool,
+    wifi: bool,
+}
+
+/// The dialog that covers the window.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OpenDialog {
+    Profile,
+    Delete,
+    Publish,
+}
+
 /// The gallery's root view.
 pub struct GalleryView {
     preset: usize,
     selected: Option<&'static str>,
     search: Entity<TextInput>,
     // Actions
-    bold: bool,
-    italic: bool,
-    underline: bool,
+    text_style: TextStyle,
     align: Option<usize>,
     view: Option<usize>,
     // Forms
@@ -138,10 +167,8 @@ pub struct GalleryView {
     message: Entity<TextInput>,
     read_only_area: Entity<TextInput>,
     email: Entity<TextInput>,
-    terms: bool,
-    updates: bool,
-    airplane: bool,
-    wifi: bool,
+    agreed: Agreed,
+    network: Network,
     density: usize,
     volume: f32,
     step: f32,
@@ -153,10 +180,8 @@ pub struct GalleryView {
     short: usize,
     long: usize,
     // Overlays
-    profile_open: bool,
+    open_dialog: Option<OpenDialog>,
     profile_name: Entity<TextInput>,
-    delete_open: bool,
-    publish_open: bool,
     answer: Option<String>,
     // Shell
     desktop: Desktop,

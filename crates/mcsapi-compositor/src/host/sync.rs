@@ -10,7 +10,7 @@ use mcsapi_protocols::{
     capture::Captures, foreign::Foreign, input_method::InputMethod, output_config::OutputConfig,
     workspaces::Workspaces,
 };
-use mcsapi_shell::Shell;
+use mcsapi_shell::{Edge, Shell};
 
 impl<S: Shell + 'static> Host<S> {
     /// Pushes placements to toplevels and the space, and syncs keyboard focus.
@@ -25,7 +25,7 @@ impl<S: Shell + 'static> Host<S> {
         // hiding everything, a workspace switch), must not keep receiving
         // the rest of that press through the click grab. A press on a
         // window that stays is left alone.
-        if let Some(Route::Content(Some(id))) = self.route
+        if let Some(Route::Content(Some(id))) = self.routing.route
             && !placements.iter().any(|p| p.window == id)
         {
             self.cancel_pointer_route();
@@ -39,10 +39,10 @@ impl<S: Shell + 'static> Host<S> {
                     state.size = Some(p.client.size);
                     let edges = p.tiled;
                     for (s, on) in [
-                        (ToplevelState::TiledLeft, edges.left),
-                        (ToplevelState::TiledRight, edges.right),
-                        (ToplevelState::TiledTop, edges.top),
-                        (ToplevelState::TiledBottom, edges.bottom),
+                        (ToplevelState::TiledLeft, edges.has(Edge::Left)),
+                        (ToplevelState::TiledRight, edges.has(Edge::Right)),
+                        (ToplevelState::TiledTop, edges.has(Edge::Top)),
+                        (ToplevelState::TiledBottom, edges.has(Edge::Bottom)),
                         (ToplevelState::Maximized, p.maximized),
                     ] {
                         if on {
@@ -77,7 +77,7 @@ impl<S: Shell + 'static> Host<S> {
             .and_then(|l| l.window.toplevel())
             .map(|t| t.wl_surface().clone())
             .or_else(|| self.wlr_exclusive_keyboard())
-            .or_else(|| self.layer_focus.clone());
+            .or_else(|| self.panels.focus.clone());
         let surface = if self.lock.locked {
             self.lock.keyboard()
         } else {
@@ -88,7 +88,7 @@ impl<S: Shell + 'static> Host<S> {
             })
         };
         if surface != self.keyboard_surface {
-            self.keyboard_surface = surface.clone();
+            self.keyboard_surface.clone_from(&surface);
             if let Some(keyboard) = self.seat.get_keyboard() {
                 keyboard.set_focus(self, surface, SERIAL_COUNTER.next_serial());
             }

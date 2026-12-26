@@ -1,184 +1,149 @@
 //! Draws a [`ListItem`].
 
-use gpui::MouseButton;
+use gpui::{MouseButton, Stateful, Toggled};
+use mcsapi_nearest::Nearest;
 
-use super::{DockSide, EndSlotVisibility, ListItem, ListItemSpacing};
-use crate::{Disclosure, prelude::*};
+use super::{DockSide, ListItem, ListItemSpacing};
+use crate::prelude::*;
 
 impl RenderOnce for ListItem {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let indent_level: f32 = self.indent_level.nearest();
+        let indent = indent_level * self.indent_step_size;
+        let row = self.render_row(indent, cx);
+
         h_flex()
-            .id(self.id)
-            .when_some(self.group_name, |this, group| this.group(group))
+            .id(self.id.clone())
+            .when_some(self.group_name.take(), gpui::InteractiveElement::group)
             .w_full()
-            .when_some(self.height, |this, height| this.h(height))
+            .when_some(self.height, gpui::Styled::h)
             .relative()
-            // When an item is inset draw the indent spacing outside of the item
-            .when(self.inset, |this| {
-                this.ml(self.indent_level as f32 * self.indent_step_size)
-                    .px(DynamicSpacing::Base04.rems(cx))
+            .map(|this| {
+                if self.shape.inset {
+                    // When an item is inset draw the indent spacing outside of the item
+                    this.ml(indent).px(DynamicSpacing::Base04.rems(cx))
+                } else {
+                    let this = self.with_focus_border(this, cx);
+                    let this = self.with_dock_border(this);
+                    self.with_backgrounds(this, cx).when(
+                        self.reacts() && self.shape.outlined,
+                        gpui::Styled::rounded_sm,
+                    )
+                }
             })
-            .when(!self.inset, |this| {
-                this.when_some(self.focused, |this, focused| {
-                    this.border_1()
-                        .when_some(self.dock, |this, dock| match dock {
-                            DockSide::Left => this.border_l_2(),
-                            DockSide::Right => this.border_r_2(),
-                        })
-                        .when(focused && !self.disabled, |this| {
-                            this.border_color(cx.theme().colors().border_focused)
-                        })
-                })
-                .when(self.selectable && !self.disabled, |this| {
-                    this.hover(|style| style.bg(cx.theme().colors().ghost_element_hover))
-                        .active(|style| style.bg(cx.theme().colors().ghost_element_active))
-                        .when(self.outlined, |this| this.rounded_sm())
-                        .when(self.selected, |this| {
-                            this.bg(cx.theme().colors().ghost_element_selected)
-                        })
-                })
+            .when(self.shape.rounded, gpui::Styled::rounded_sm)
+            .when_some(self.on_hover.take(), |this, on_hover| {
+                this.on_hover(on_hover)
             })
-            .when(self.rounded, |this| this.rounded_sm())
-            .when_some(self.on_hover, |this, on_hover| this.on_hover(on_hover))
-            .child(
-                h_flex()
-                    .id("inner_list_item")
-                    // The accessible role/label live here, alongside the click
-                    // handler, so assistive technology reports one actionable
-                    // node (e.g. a menu item) rather than an inert container.
-                    .when_some(self.aria_role, |this, role| this.role(role))
-                    .when(
-                        self.aria_role.is_some() && self.aria_active_descendant,
-                        |this| this.aria_active_descendant(),
-                    )
-                    .when_some(self.aria_label, |this, label| this.aria_label(label))
-                    .when_some(self.aria_keyshortcuts, |this, keyshortcuts| {
-                        this.aria_keyshortcuts(keyshortcuts)
-                    })
-                    .when(self.aria_role.is_some(), |this| {
-                        this.aria_selected(self.selected).when_some(
-                            self.aria_checked.or(self.toggle),
-                            |this, toggled| {
-                                this.aria_toggled(if toggled {
-                                    gpui::Toggled::True
-                                } else {
-                                    gpui::Toggled::False
-                                })
-                            },
-                        )
-                    })
-                    .group("list_item")
-                    .w_full()
-                    .relative()
-                    .gap_1()
-                    .px(DynamicSpacing::Base06.rems(cx))
-                    .map(|this| match self.spacing {
-                        ListItemSpacing::Dense => this,
-                        ListItemSpacing::ExtraDense => this.py_neg_px(),
-                        ListItemSpacing::Sparse => this.py_1(),
-                    })
-                    .when(self.inset, |this| {
-                        this.when_some(self.focused, |this, focused| {
-                            if focused && !self.disabled {
-                                this.border_1()
-                                    .border_color(cx.theme().colors().border_focused)
-                            } else {
-                                this.border_1()
-                            }
-                        })
-                        .when(self.selectable && !self.disabled, |this| {
-                            this.hover(|style| style.bg(cx.theme().colors().ghost_element_hover))
-                                .active(|style| style.bg(cx.theme().colors().ghost_element_active))
-                                .when(self.selected, |this| {
-                                    this.bg(cx.theme().colors().ghost_element_selected)
-                                })
-                        })
-                    })
-                    .when_some(
-                        self.on_click.filter(|_| !self.disabled),
-                        |this, on_click| this.cursor_pointer().on_click(on_click),
-                    )
-                    .when(self.outlined, |this| {
-                        this.border_1()
-                            .border_color(cx.theme().colors().border)
-                            .rounded_sm()
-                            .overflow_hidden()
-                    })
-                    .when_some(self.on_secondary_mouse_down, |this, on_mouse_down| {
-                        this.on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                            (on_mouse_down)(event, window, cx)
-                        })
-                    })
-                    .when_some(self.tooltip, |this, tooltip| this.tooltip(tooltip))
-                    .map(|this| {
-                        if self.inset {
-                            this.rounded_sm()
-                        } else {
-                            // When an item is not inset draw the indent spacing inside of the item
-                            this.ml(self.indent_level as f32 * self.indent_step_size)
-                        }
-                    })
-                    .children(self.toggle.map(|is_open| {
-                        div()
-                            .flex()
-                            .absolute()
-                            .left(rems(-1.))
-                            .when(is_open && !self.always_show_disclosure_icon, |this| {
-                                this.visible_on_hover("")
-                            })
-                            .child(
-                                Disclosure::new("toggle", is_open)
-                                    .on_toggle_expanded(self.on_toggle),
-                            )
-                    }))
-                    .child(
-                        h_flex()
-                            .flex_grow_1()
-                            .flex_shrink_0()
-                            .flex_basis(relative(0.25))
-                            .gap(DynamicSpacing::Base06.rems(cx))
-                            .map(|list_content| {
-                                if self.overflow_x {
-                                    list_content
-                                } else {
-                                    list_content.overflow_hidden()
-                                }
-                            })
-                            .children(self.start_slot)
-                            .children(self.children),
-                    )
-                    .when(self.end_slot.is_some(), |this| this.justify_between())
-                    .map(|this| match self.end_slot_visibility {
-                        EndSlotVisibility::Always if let Some(end_slot) = self.end_slot => {
-                            this.child(h_flex().flex_shrink_1().overflow_hidden().child(end_slot))
-                        }
-                        EndSlotVisibility::OnHover if let Some(end_slot) = self.end_slot => this
-                            .child(
-                                h_flex()
-                                    .flex_shrink_1()
-                                    .overflow_hidden()
-                                    .visible_on_hover("list_item")
-                                    .child(end_slot),
-                            ),
-                        EndSlotVisibility::SwapOnHover(hover_slot) => this.child(
-                            h_flex()
-                                .relative()
-                                .flex_shrink_1()
-                                .child(h_flex().visible_on_hover("list_item").child(hover_slot))
-                                .when_some(self.end_slot, |this, end_slot| {
-                                    this.child(
-                                        h_flex()
-                                            .absolute()
-                                            .inset_0()
-                                            .justify_end()
-                                            .overflow_hidden()
-                                            .group_hover("list_item", |this| this.invisible())
-                                            .child(end_slot),
-                                    )
-                                }),
-                        ),
-                        _ => this,
-                    }),
+            .child(row)
+    }
+}
+
+impl ListItem {
+    /// Whether the item changes its background under the pointer and when it is selected.
+    fn reacts(&self) -> bool {
+        self.state.selectable && !self.state.disabled
+    }
+
+    /// The item itself: its slots and its children, with the handlers.
+    fn render_row(&mut self, indent: Pixels, cx: &App) -> Stateful<Div> {
+        let row = self
+            .with_accessibility(h_flex().id("inner_list_item"))
+            .group("list_item")
+            .w_full()
+            .relative()
+            .gap_1()
+            .px(DynamicSpacing::Base06.rems(cx))
+            .map(|this| match self.spacing {
+                ListItemSpacing::Dense => this,
+                ListItemSpacing::ExtraDense => this.py_neg_px(),
+                ListItemSpacing::Sparse => this.py_1(),
+            })
+            .map(|this| {
+                if self.shape.inset {
+                    let this = self.with_focus_border(this, cx);
+                    self.with_backgrounds(this, cx).rounded_sm()
+                } else {
+                    // When an item is not inset draw the indent spacing inside of the item
+                    this.ml(indent)
+                }
+            })
+            .when(self.shape.outlined, |this| {
+                this.border_1()
+                    .border_color(cx.theme().colors().border)
+                    .rounded_sm()
+                    .overflow_hidden()
+            });
+
+        self.with_handlers(row)
+            .children(self.render_disclosure())
+            .child(self.render_content(cx))
+            .when(self.end_slot.is_some(), gpui::Styled::justify_between)
+            .children(self.render_end_slot())
+    }
+
+    /// The accessible role/label live on the inner element, alongside the click handler, so
+    /// assistive technology reports one actionable node (e.g. a menu item) rather than an inert
+    /// container.
+    fn with_accessibility(&mut self, row: Stateful<Div>) -> Stateful<Div> {
+        let has_role = self.aria.role.is_some();
+        let toggled = self.aria.checked.or(self.toggle).map(Toggled::from);
+
+        row.when_some(self.aria.role, gpui::StatefulInteractiveElement::role)
+            .when(
+                has_role && self.aria.active_descendant,
+                gpui::StatefulInteractiveElement::aria_active_descendant,
             )
+            .when_some(
+                self.aria.label.take(),
+                gpui::StatefulInteractiveElement::aria_label,
+            )
+            .when_some(self.aria.keyshortcuts.take(), |this, keyshortcuts| {
+                this.aria_keyshortcuts(keyshortcuts)
+            })
+            .when(has_role, |this| {
+                this.aria_selected(self.state.selected)
+                    .when_some(toggled, gpui::StatefulInteractiveElement::aria_toggled)
+            })
+    }
+
+    fn with_focus_border(&self, this: Stateful<Div>, cx: &App) -> Stateful<Div> {
+        this.when_some(self.focused, |this, focused| {
+            this.border_1()
+                .when(focused && !self.state.disabled, |this| {
+                    this.border_color(cx.theme().colors().border_focused)
+                })
+        })
+    }
+
+    /// Makes the border thicker on the side of the window that the list is docked to.
+    fn with_dock_border(&self, this: Stateful<Div>) -> Stateful<Div> {
+        match self.dock.filter(|_| self.focused.is_some()) {
+            Some(DockSide::Left) => this.border_l_2(),
+            Some(DockSide::Right) => this.border_r_2(),
+            None => this,
+        }
+    }
+
+    fn with_backgrounds(&self, this: Stateful<Div>, cx: &App) -> Stateful<Div> {
+        this.when(self.reacts(), |this| {
+            this.hover(|style| style.bg(cx.theme().colors().ghost_element_hover))
+                .active(|style| style.bg(cx.theme().colors().ghost_element_active))
+                .when(self.state.selected, |this| {
+                    this.bg(cx.theme().colors().ghost_element_selected)
+                })
+        })
+    }
+
+    fn with_handlers(&mut self, row: Stateful<Div>) -> Stateful<Div> {
+        row.when_some(
+            self.on_click.take().filter(|_| !self.state.disabled),
+            |this, on_click| this.cursor_pointer().on_click(on_click),
+        )
+        .when_some(
+            self.on_secondary_mouse_down.take(),
+            |this, on_mouse_down| this.on_mouse_down(MouseButton::Right, on_mouse_down),
+        )
+        .when_some(self.tooltip.take(), |this, tooltip| this.tooltip(tooltip))
     }
 }

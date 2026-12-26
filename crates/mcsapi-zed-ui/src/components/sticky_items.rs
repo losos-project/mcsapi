@@ -1,4 +1,5 @@
 mod anchor;
+mod area;
 mod element;
 mod layout;
 
@@ -11,9 +12,15 @@ pub trait StickyCandidate {
     fn depth(&self) -> usize;
 }
 
+/// Makes the items of a range that may stick.
+type CandidatesBuilder<T> = Rc<dyn Fn(Range<usize>, &mut Window, &mut App) -> SmallVec<[T; 8]>>;
+
+/// Makes the rows that stick while an item is the topmost one: its ancestors and maybe itself.
+type RowsBuilder<T> = Rc<dyn Fn(T, &mut Window, &mut App) -> SmallVec<[AnyElement; 8]>>;
+
 pub struct StickyItems<T> {
-    compute_fn: Rc<dyn Fn(Range<usize>, &mut Window, &mut App) -> SmallVec<[T; 8]>>,
-    render_fn: Rc<dyn Fn(T, &mut Window, &mut App) -> SmallVec<[AnyElement; 8]>>,
+    compute_fn: CandidatesBuilder<T>,
+    render_fn: RowsBuilder<T>,
     decorations: Vec<Box<dyn StickyItemsDecoration>>,
 }
 
@@ -53,6 +60,7 @@ where
     T: StickyCandidate + Clone + 'static,
 {
     /// Adds a decoration element to the sticky items.
+    #[must_use]
     pub fn with_decoration(mut self, decoration: impl StickyItemsDecoration + 'static) -> Self {
         self.decorations.push(Box::new(decoration));
         self

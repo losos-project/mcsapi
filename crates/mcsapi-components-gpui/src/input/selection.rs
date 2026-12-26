@@ -2,6 +2,8 @@
 
 use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window};
 
+use mcsapi_nearest::Nearest;
+
 use super::TextInput;
 
 impl TextInput {
@@ -11,7 +13,7 @@ impl TextInput {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.disabled {
+        if self.mode.disabled {
             return;
         }
         window.focus(&self.focus_handle, cx);
@@ -20,7 +22,7 @@ impl TextInput {
         if event.modifiers.shift {
             self.select_to(index, cx);
         } else {
-            self.move_to(index, cx)
+            self.move_to(index, cx);
         }
     }
 
@@ -42,7 +44,7 @@ impl TextInput {
     pub(super) fn move_to(&mut self, offset: usize, cx: &mut Context<Self>) {
         self.selected_range = offset..offset;
         self.selection_reversed = false;
-        cx.notify()
+        cx.notify();
     }
 
     pub(super) fn cursor_offset(&self) -> usize {
@@ -55,15 +57,15 @@ impl TextInput {
 
     pub(super) fn select_to(&mut self, offset: usize, cx: &mut Context<Self>) {
         if self.selection_reversed {
-            self.selected_range.start = offset
+            self.selected_range.start = offset;
         } else {
-            self.selected_range.end = offset
-        };
+            self.selected_range.end = offset;
+        }
         if self.selected_range.end < self.selected_range.start {
             self.selection_reversed = !self.selection_reversed;
             self.selected_range = self.selected_range.end..self.selected_range.start;
         }
-        cx.notify()
+        cx.notify();
     }
 
     /// The shaped line holding content offset `offset`.
@@ -81,7 +83,9 @@ impl TextInput {
         if self.lines.is_empty() || position.y < bounds.top() {
             return 0;
         }
-        let row = ((position.y - bounds.top()) / self.line_height).floor() as usize;
+        let row: usize = ((position.y - bounds.top()) / self.line_height)
+            .floor()
+            .nearest();
         let Some((start, line)) = self.lines.get(row) else {
             return self.content.len();
         };

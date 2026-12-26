@@ -2,26 +2,29 @@
 //! way.
 
 use mcsapi::WindowId;
+use mcsapi_nearest::Nearest;
 use smithay::{
     backend::renderer::{Bind, Color32F, Frame, Renderer},
     utils::{Physical, Rectangle, Scale, Size, Transform},
 };
 
 use super::{
-    Host, Result,
-    backend::Backend,
-    blurs::redrawn_area,
-    painted::Painted,
-    readback::FrameCaptures,
-    stage::{Layers, Stage},
+    Host, Result, backend::Backend, blurs::redrawn_area, painted::Painted, readback::FrameCaptures,
+    stage::Stage,
 };
-use crate::frames::Laps;
 use mcsapi_protocols::capture::Captures;
-use mcsapi_scene::{
-    cursor, damage::surface_damage, pictures::copy_windows, readback::read_frame,
-    surfaces::draw_cursor,
-};
+use mcsapi_scene::{cursor, damage::surface_damage, readback::read_frame, surfaces::draw_cursor};
 use mcsapi_shell::{Blur, Shell};
+
+/// How much of the scene a frame draws again.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Extent {
+    /// All of it.
+    Everything,
+    /// Where surfaces changed, and in the box the meshes changed in, if they
+    /// did.
+    Changes(Option<Rectangle<i32, Physical>>),
+}
 
 /// What [`Host::draw`] did with the scene.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -36,18 +39,16 @@ pub(super) enum Scene {
 
 impl<S: Shell> Host<S> {
     /// Draws a frame of `painted` and what clients show, and copies it to the
-    /// screen. `partial` is the box the meshes changed in (itself none when
-    /// they did not), where the frame may be drawn in part at all.
+    /// screen.
     pub(super) fn draw(
         &mut self,
         size: Size<i32, Physical>,
         mut painted: Painted,
         cursor_drawn: cursor::Drawn,
         in_scene: bool,
-        partial: Option<Option<Rectangle<i32, Physical>>>,
+        extent: Extent,
     ) -> Result<(FrameCaptures, Scene)> {
-        let scale = Scale::from(1.0);
-        let screen_px = [size.w as u32, size.h as u32];
+        let screen_px = [size.w, size.h].map(Nearest::nearest);
         let full = Rectangle::from_size(size);
 
         let offscreen = self.backend.offscreen();
@@ -62,17 +63,22 @@ impl<S: Shell> Host<S> {
 
         // What the surfaces changed since the scene was last drawn. Kept up
         // on every frame, and used on one that may redraw only part of it.
-        let changed = surface_damage(&mut self.seen, elements.all(), scale);
-        let area = match partial {
-            Some(meshes) => {
+        let changed = surface_damage(
+            &mut self.last_frame.surfaces,
+            elements.all(),
+            Scale::from(1.0),
+        );
+        let area = match extent {
+            Extent::Everything => None,
+            Extent::Changes(meshes) => {
                 let changed = changed.into_iter().chain(meshes);
                 let blurs: Vec<&Blur> = painted.blurs.iter().chain(elements.blurs()).collect();
-                let Some(area) = redrawn_area(changed, &blurs, full) else {
+                let area = redrawn_area(changed, &blurs, full);
+                if area.is_none() {
                     return self.move_cursor(size, cursor_drawn);
-                };
-                Some(area)
+                }
+                area
             }
-            None => None,
         };
         // Where this frame draws, and where the screen changes: all of it,
         // or the area the surfaces and the blurs they reach changed.
@@ -80,7 +86,7 @@ impl<S: Shell> Host<S> {
         // The scene is bound only once this frame is known to draw: on
         // llvmpipe binding it cost a cursor-only frame some 7 ms, five
         // times what the rest of it took.
-        let (renderer, mut framebuffer) = match (&mut self.backend, &mut self.scene) {
+        let (renderer, mut framebuffer) = match (&mut self.backend, &mut self.last_frame.scene) {
             (backend, Some(scene)) if offscreen => {
                 let renderer = backend.renderer();
                 let framebuffer = renderer.bind(scene)?;
@@ -94,18 +100,7 @@ impl<S: Shell> Host<S> {
         elements.hide_covered(&mut painted, full);
 
         let mut frame = renderer.render(&mut framebuffer, size, Transform::Flipped180)?;
-        let mut stage = Stage {
-            laps: Laps::start(&gl),
-            layers: Layers {
-                gl: &gl,
-                screen: screen_px,
-                area,
-            },
-            painter: self.painter.as_mut().expect("created above"),
-            blurrer: &mut self.blurrer,
-            blur_unavailable: &mut self.blur_unavailable,
-            scale,
-        };
+        let mut stage = Stage::new(&gl, screen_px, area, &mut self.graphics);
         frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
         stage.lap("clear");
         stage.below_windows(&mut frame, &mut painted.background, &elements)?;
@@ -117,42 +112,35 @@ impl<S: Shell> Host<S> {
         )?;
         // The windows as they are now, before the chrome's blur and panels
         // cover them.
-        if self.wants_pictures {
-            copy_windows(&gl, stage.painter, &mut self.pictures, screen_px)?;
-        } else if let Some(pictures) = self.pictures.take() {
-            stage.painter.free(pictures.id);
-        }
+        stage.copy_windows()?;
         stage.above_windows(&mut frame, &painted.blurs, &mut painted.chrome, &elements)?;
         // Locked: the session is drawn as usual, then covered.
         let locked = self.lock.locked;
         if locked {
             frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
             stage.surfaces(&mut frame, &elements.lock)?;
+            painted.skydive_overlay.0.clear();
         }
-        let wants_clean = self.captures.iter().any(|c| c.exclude_overlay);
-        let wants_full = self.captures.iter().any(|c| !c.exclude_overlay);
+        let wants_clean = self.agent.captures.iter().any(|c| c.exclude_overlay);
+        let wants_full = self.agent.captures.iter().any(|c| !c.exclude_overlay);
         let bare = (wants_clean || self.screen_capture.wants(false, |id| alone.contains(&id)))
             .then(|| read_frame(&gl, screen_px));
         self.screen_capture.draw_dmabuf(&gl, &blits, false, size.h);
         // Paint the topmost Skydive GPUI overlay and agent cursor after
         // clean capture readback so agent screenshots never see their own
         // annotations or cursor.
-        if locked {
-            painted.skydive_overlay.0.clear();
-        }
         stage.paint(&mut painted.skydive_overlay);
         if matches!(cursor_drawn, cursor::Drawn::Painted) {
             stage.paint(&mut painted.cursor);
         }
         stage.painter.forget();
-        // Held with the frame's other client buffers below.
-        let mut cursor_elements = Vec::new();
-        let mut over = None;
-        if in_scene {
-            cursor_elements = draw_cursor(&mut frame, cursor_drawn)?;
+        // What the cursor is drawn from is held with the frame's other client
+        // buffers below.
+        let (cursor_elements, over) = if in_scene {
+            (draw_cursor(&mut frame, cursor_drawn)?, None)
         } else {
-            over = Some(cursor_drawn);
-        }
+            (Vec::new(), Some(cursor_drawn))
+        };
         let with_cursor = (wants_full || self.screen_capture.wants(true, |id| alone.contains(&id)))
             .then(|| read_frame(&gl, screen_px));
         self.screen_capture.draw_dmabuf(&gl, &blits, true, size.h);
@@ -160,10 +148,7 @@ impl<S: Shell> Host<S> {
         // on the same context after it, and the fence that copy ends with
         // covers both.
         let _sync = frame.finish()?;
-        stage.lap("end");
-        stage
-            .laps
-            .log(i64::from(clip.size.w) * i64::from(clip.size.h));
+        stage.end(clip);
         if locked {
             self.lock.drawn();
         }

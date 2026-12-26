@@ -19,7 +19,7 @@ impl Render for TextInput {
             .text_color(Tokens::get(cx).foreground)
             .child(TextElement { input: cx.entity() });
         let element = self.describe(element, cx);
-        if self.disabled {
+        if self.mode.disabled {
             return element;
         }
         element

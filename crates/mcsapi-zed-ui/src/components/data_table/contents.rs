@@ -10,17 +10,22 @@ use gpui::{
 };
 use std::ops::Range;
 
+/// Makes the cells of each row in a range.
+type RowsBuilder =
+    Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<UncheckedTableRow<AnyElement>>>;
+
+/// Makes the cells of one row.
+type RowBuilder = Box<dyn Fn(usize, &mut Window, &mut App) -> UncheckedTableRow<AnyElement>>;
+
 pub(super) struct UniformListData {
-    pub(super) render_list_of_rows_fn:
-        Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<UncheckedTableRow<AnyElement>>>,
+    pub(super) render_list_of_rows_fn: RowsBuilder,
     pub(super) element_id: ElementId,
     pub(super) row_count: usize,
 }
 
 pub(super) struct VariableRowHeightListData {
-    /// Unlike UniformList, this closure renders only single row, allowing each one to have its own height
-    pub(super) render_row_fn:
-        Box<dyn Fn(usize, &mut Window, &mut App) -> UncheckedTableRow<AnyElement>>,
+    /// Unlike `UniformList`, this closure renders only single row, allowing each one to have its own height
+    pub(super) render_row_fn: RowBuilder,
     pub(super) list_state: ListState,
     pub(super) row_count: usize,
 }
@@ -35,8 +40,7 @@ impl TableContents {
     pub(super) fn rows_mut(&mut self) -> Option<&mut Vec<TableRow<AnyElement>>> {
         match self {
             TableContents::Vec(rows) => Some(rows),
-            TableContents::UniformList(_) => None,
-            TableContents::VariableRowHeightList(_) => None,
+            TableContents::UniformList(_) | TableContents::VariableRowHeightList(_) => None,
         }
     }
 
@@ -52,10 +56,9 @@ impl TableContents {
         self.len() == 0
     }
 
-    /// Draws the rows into `parent`.
-    pub(super) fn render_into(
+    /// Draws the rows in a box that fills the table.
+    pub(super) fn render(
         self,
-        parent: Div,
         cols: usize,
         table_context: TableRenderContext,
         horizontal_sizing: ListHorizontalSizingBehavior,
@@ -63,6 +66,8 @@ impl TableContents {
         window: &mut Window,
         cx: &mut App,
     ) -> Div {
+        let parent = div().flex_grow_1().w_full().relative().overflow_hidden();
+
         match self {
             TableContents::Vec(items) => {
                 parent.children(items.into_iter().enumerate().map(|(index, row)| {

@@ -25,6 +25,18 @@ pub(super) struct DmabufTargets {
     pub(super) formats: Vec<(Fourcc, Vec<Modifier>)>,
 }
 
+/// What clients are told of dma-buf captures.
+#[derive(Default)]
+pub(super) enum Offer {
+    /// The renderer has not been asked yet.
+    #[default]
+    Unknown,
+    /// It can draw into none.
+    Nothing,
+    /// It can draw into these.
+    Targets(DmabufTargets),
+}
+
 /// A dma-buf capture to draw this frame: its request, where in the frame,
 /// and the client's buffer as a texture the frame can draw into.
 pub struct Blit {
@@ -61,14 +73,15 @@ impl Captures {
     }
 
     /// Whether the renderer still has to say where dma-buf captures go.
+    #[must_use]
     pub fn dmabuf_unknown(&self) -> bool {
-        self.dmabuf.is_none()
+        matches!(self.dmabuf, Offer::Unknown)
     }
 
     /// What the renderer said: the client device and the formats it can
     /// draw into, of which those in `DMABUF_FORMATS` are offered.
     pub fn set_dmabuf(&mut self, device: Option<u64>, renderable: &FormatSet) {
-        self.dmabuf = Some(device.and_then(|device| {
+        let targets = device.and_then(|device| {
             let formats: Vec<(Fourcc, Vec<Modifier>)> = DMABUF_FORMATS
                 .into_iter()
                 .map(|code| {
@@ -82,11 +95,15 @@ impl Captures {
                 .filter(|(_, modifiers)| !modifiers.is_empty())
                 .collect();
             (!formats.is_empty()).then_some(DmabufTargets { device, formats })
-        }));
+        });
+        self.dmabuf = targets.map_or(Offer::Nothing, Offer::Targets);
     }
 
     pub(super) fn dmabuf_targets(&self) -> Option<&DmabufTargets> {
-        self.dmabuf.as_ref().and_then(Option::as_ref)
+        match &self.dmabuf {
+            Offer::Targets(targets) => Some(targets),
+            Offer::Unknown | Offer::Nothing => None,
+        }
     }
 }
 

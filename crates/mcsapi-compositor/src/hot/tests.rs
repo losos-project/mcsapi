@@ -65,7 +65,7 @@ fn forwards_blur_and_frame_interval() {
 
     shell.blurs.clear();
     shell.interval = Duration::ZERO;
-    assert!(shell.blur_regions().is_empty());
+    assert_eq!(shell.blur_regions(), []);
     assert_eq!(shell.frame_interval(&timing), timing.refresh_interval());
 }
 

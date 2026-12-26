@@ -2,6 +2,8 @@
 
 use std::{fmt, str::FromStr};
 
+use mcsapi_nearest::Nearest;
+
 /// An sRGB color with straight (not premultiplied) alpha.
 ///
 /// Written as `#rrggbb`, or `#rrggbbaa` when not opaque. `#rgb` is accepted
@@ -25,42 +27,48 @@ impl Color {
     pub const WHITE: Self = Self::rgb(255, 255, 255);
 
     /// An opaque color.
+    #[must_use]
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b, a: 255 }
     }
 
     /// A color with alpha.
+    #[must_use]
     pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
         Self { r, g, b, a }
     }
 
     /// Black with the given opacity, as used for dialog backdrops.
+    #[must_use]
     pub const fn black_alpha(a: u8) -> Self {
         Self::rgba(0, 0, 0, a)
     }
 
     /// This color with a different alpha.
+    #[must_use]
     pub const fn with_alpha(self, a: u8) -> Self {
         Self { a, ..self }
     }
 
     /// The channels as `[r, g, b, a]`.
+    #[must_use]
     pub const fn to_array(self) -> [u8; 4] {
         [self.r, self.g, self.b, self.a]
     }
 
     /// The channels scaled to `0.0..=1.0`, still in sRGB.
+    #[must_use]
     pub fn to_f32(self) -> [f32; 4] {
         self.to_array().map(|c| f32::from(c) / 255.0)
     }
 
     /// Mixes toward `other` by `t` (0 is `self`, 1 is `other`) per sRGB
     /// channel.
+    #[must_use]
     pub fn mix(self, other: Self, t: f32) -> Self {
         let channel = |a: u8, b: u8| {
             let value = (1.0 - t) * f32::from(a) + t * f32::from(b);
-            // The cast saturates out of range.
-            (value + 0.5) as u8
+            (value + 0.5).nearest()
         };
         Self::rgba(
             channel(self.r, other.r),
@@ -71,6 +79,7 @@ impl Color {
     }
 
     /// WCAG 2 relative luminance, ignoring alpha.
+    #[must_use]
     pub fn luminance(self) -> f32 {
         let linear = |c: u8| {
             let c = f32::from(c) / 255.0;
@@ -84,6 +93,7 @@ impl Color {
     }
 
     /// WCAG 2 contrast ratio against `other`, from 1 to 21, ignoring alpha.
+    #[must_use]
     pub fn contrast(self, other: Self) -> f32 {
         let (a, b) = (self.luminance(), other.luminance());
         let (light, dark) = if a > b { (a, b) } else { (b, a) };
@@ -91,6 +101,7 @@ impl Color {
     }
 
     /// Whether this color reads as light, so text on it should be dark.
+    #[must_use]
     pub fn is_light(self) -> bool {
         // The luminance where black and white text have equal contrast.
         self.luminance() > 0.179
@@ -102,14 +113,15 @@ impl Color {
     /// Returns the first step (in twentieths) that reaches `ratio`, so a color
     /// that already passes is returned unchanged and a hue is kept as long as
     /// possible.
+    #[must_use]
     pub fn legible_on(self, background: Self, ratio: f32) -> Self {
         let target = if background.is_light() {
             Self::BLACK
         } else {
             Self::WHITE
         };
-        (0..=20)
-            .map(|step| self.mix(target.with_alpha(self.a), step as f32 / 20.0))
+        (0_u8..=20)
+            .map(|step| self.mix(target.with_alpha(self.a), f32::from(step) / 20.0))
             .find(|color| color.contrast(background) >= ratio)
             .unwrap_or(target)
     }

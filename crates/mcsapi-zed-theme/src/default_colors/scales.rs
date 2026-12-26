@@ -63,6 +63,7 @@ impl TryFrom<StaticColorScaleSet> for ColorScaleSet {
 }
 
 /// Color scales used to build the default themes.
+#[must_use]
 pub fn default_color_scales() -> ColorScales {
     ColorScales {
         gray: gray(),

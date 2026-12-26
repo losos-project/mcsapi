@@ -10,6 +10,7 @@ impl SearchInputWidth {
     pub const MAX_WIDTH: Pixels = px(1200.0);
 
     /// Calculates the actual width in pixels based on the container width.
+    #[must_use]
     pub fn calc_width(container_width: Pixels) -> Pixels {
         if container_width < Self::THRESHOLD_WIDTH {
             container_width

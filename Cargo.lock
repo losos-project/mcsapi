@@ -4134,6 +4134,7 @@ dependencies = [
  "accesskit 0.25.2",
  "accesskit_unix 0.24.2",
  "mcsapi",
+ "mcsapi-nearest",
  "smithay",
  "tracing",
 ]
@@ -4143,6 +4144,7 @@ name = "mcsapi-canvas"
 version = "0.1.0"
 dependencies = [
  "accesskit 0.25.2",
+ "mcsapi-nearest",
  "mcsapi-theme",
 ]
 
@@ -4152,6 +4154,7 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "libc",
+ "mcsapi-nearest",
  "mcsapi-ui",
  "mcsapi-zed-icons",
  "mcsapi-zed-theme",
@@ -4172,6 +4175,7 @@ dependencies = [
  "mcsapi-a11y",
  "mcsapi-canvas",
  "mcsapi-kms",
+ "mcsapi-nearest",
  "mcsapi-protocols",
  "mcsapi-scene",
  "mcsapi-shell",
@@ -4206,6 +4210,7 @@ version = "0.1.0"
 name = "mcsapi-kms"
 version = "0.1.0"
 dependencies = [
+ "mcsapi-nearest",
  "mcsapi-scene",
  "smithay",
  "tracing",
@@ -4229,10 +4234,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-nearest"
+version = "0.1.0"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "mcsapi-node"
 version = "0.1.0"
 dependencies = [
  "mcsapi",
+ "mcsapi-nearest",
  "napi",
  "napi-build",
  "napi-derive",
@@ -4244,6 +4257,7 @@ version = "0.1.0"
 dependencies = [
  "glow 0.18.0",
  "mcsapi",
+ "mcsapi-nearest",
  "mcsapi-scene",
  "mcsapi-shell",
  "smithay",
@@ -4265,6 +4279,7 @@ dependencies = [
  "glow 0.18.0",
  "mcsapi",
  "mcsapi-canvas",
+ "mcsapi-nearest",
  "mcsapi-shell",
  "smithay",
  "tracing",
@@ -4278,6 +4293,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-a11y",
  "mcsapi-canvas",
+ "mcsapi-nearest",
  "smithay",
  "smithay-gpui",
  "tracing",
@@ -4287,6 +4303,7 @@ dependencies = [
 name = "mcsapi-theme"
 version = "0.1.0"
 dependencies = [
+ "mcsapi-nearest",
  "miette",
  "thiserror 2.0.21",
 ]
@@ -4354,6 +4371,7 @@ dependencies = [
  "gpui_util",
  "itertools 0.16.0",
  "log",
+ "mcsapi-nearest",
  "mcsapi-zed-component",
  "mcsapi-zed-icons",
  "mcsapi-zed-menu",

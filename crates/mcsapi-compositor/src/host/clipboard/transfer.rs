@@ -8,6 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use mcsapi_nearest::Nearest as _;
 use tracing::warn;
 
 pub(super) const MAX_SELECTION_TRANSFERS: usize = 4;
@@ -67,6 +68,11 @@ pub(super) fn set_nonblocking(fd: &OwnedFd) -> io::Result<()> {
     Ok(())
 }
 
+/// How long `poll` may wait, in milliseconds: at least one.
+pub(super) fn poll_timeout(remaining: Duration) -> i32 {
+    remaining.as_millis().max(1).nearest()
+}
+
 /// Reads every pipe to its end, all at once, since a client may write them
 /// in any order and a full pipe would hold up the others. A type that is
 /// not finished by the deadline is left out, and nothing is returned once
@@ -99,16 +105,15 @@ pub(super) fn read_all(
                 revents: 0,
             })
             .collect();
-        let timeout_ms = remaining.as_millis().clamp(1, i32::MAX as u128) as i32;
         // SAFETY: descriptors holds initialized pollfds for files that stay open.
-        let ready = unsafe {
+        let woken = unsafe {
             libc::poll(
                 descriptors.as_mut_ptr(),
                 descriptors.len() as libc::nfds_t,
-                timeout_ms,
+                poll_timeout(remaining),
             )
         };
-        if ready == -1 {
+        if woken == -1 {
             if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
                 continue;
             }

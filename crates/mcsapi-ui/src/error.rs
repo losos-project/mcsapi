@@ -111,6 +111,7 @@ impl Error {
     }
 
     /// Wraps a report built elsewhere, taking its section from its `docs:` URL.
+    #[must_use]
     pub fn from_report(report: miette::Report) -> Self {
         let doc = report
             .url()

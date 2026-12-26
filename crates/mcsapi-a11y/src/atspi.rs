@@ -15,6 +15,7 @@ pub struct Bridge {
 
 impl Bridge {
     /// Action requests from AT-SPI clients arrive on `requests`.
+    #[must_use]
     pub fn new(requests: Sender<ActionRequest>) -> Self {
         let mut adapter = Adapter::new(Activation, Actions(requests), Deactivation);
         adapter.update_window_focus_state(true);

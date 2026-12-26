@@ -35,9 +35,7 @@ pub struct TextInput {
     content: String,
     placeholder: SharedString,
     label: SharedString,
-    masked: bool,
-    multiline: bool,
-    disabled: bool,
+    mode: Mode,
     selected_range: Range<usize>,
     selection_reversed: bool,
     marked_range: Option<Range<usize>>,
@@ -50,6 +48,15 @@ pub struct TextInput {
     is_selecting: bool,
 }
 
+/// What a [`TextInput`] lets the person do.
+#[derive(Default)]
+struct Mode {
+    /// Every character shows as a dot.
+    masked: bool,
+    multiline: bool,
+    disabled: bool,
+}
+
 impl TextInput {
     /// An empty single-line field.
     pub fn new(cx: &mut Context<Self>) -> Self {
@@ -58,9 +65,7 @@ impl TextInput {
             content: String::new(),
             placeholder: SharedString::default(),
             label: SharedString::default(),
-            masked: false,
-            multiline: false,
-            disabled: false,
+            mode: Mode::default(),
             selected_range: 0..0,
             selection_reversed: false,
             marked_range: None,
@@ -74,6 +79,7 @@ impl TextInput {
     }
 
     /// Sets the font size in pixels, 14 unless this says otherwise.
+    #[must_use]
     pub fn text_size(mut self, size: f32) -> Self {
         self.size = size;
         self.line_height = Metrics::line(size);
@@ -81,39 +87,44 @@ impl TextInput {
     }
 
     /// Shows every character as a dot, for passwords.
+    #[must_use]
     pub fn masked(mut self, masked: bool) -> Self {
-        self.masked = masked;
+        self.mode.masked = masked;
         self
     }
 
     /// Lets Enter insert line breaks.
+    #[must_use]
     pub fn multiline(mut self, multiline: bool) -> Self {
-        self.multiline = multiline;
+        self.mode.multiline = multiline;
         self
     }
 
     /// Masks or reveals the text, for a "show password" control.
     pub fn set_masked(&mut self, masked: bool, cx: &mut Context<Self>) {
-        self.masked = masked;
+        self.mode.masked = masked;
         cx.notify();
     }
 
     /// Whether the text is shown as dots.
+    #[must_use]
     pub fn is_masked(&self) -> bool {
-        self.masked
+        self.mode.masked
     }
 
     /// Makes the field read-only and unfocusable while `true`.
     pub fn set_disabled(&mut self, disabled: bool) {
-        self.disabled = disabled;
+        self.mode.disabled = disabled;
     }
 
     /// Whether the field is read-only.
+    #[must_use]
     pub fn is_disabled(&self) -> bool {
-        self.disabled
+        self.mode.disabled
     }
 
     /// Starts with `text` and the cursor at its end.
+    #[must_use]
     pub fn with_text(mut self, text: impl Into<String>) -> Self {
         self.content = text.into();
         self.selected_range = self.content.len()..self.content.len();
@@ -121,6 +132,7 @@ impl TextInput {
     }
 
     /// The current text.
+    #[must_use]
     pub fn text(&self) -> &str {
         &self.content
     }
@@ -135,6 +147,7 @@ impl TextInput {
 
     /// The cursor's byte offset into [`TextInput::text`]: the moving end of
     /// the selection, which is the whole selection's edge when none is made.
+    #[must_use]
     pub fn cursor(&self) -> usize {
         self.cursor_offset()
     }
@@ -147,7 +160,7 @@ impl TextInput {
     /// Puts keyboard focus in the field, with the cursor at the end of the
     /// text, unless it is disabled.
     pub fn focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.disabled {
+        if !self.mode.disabled {
             window.focus(&self.focus_handle, cx);
             cx.notify();
         }

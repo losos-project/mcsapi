@@ -44,7 +44,7 @@ impl<S: Shell + 'static> XdgActivationHandler for Host<S> {
         let focused = self
             .keyboard_surface
             .as_ref()
-            .and_then(|s| s.client())
+            .and_then(Resource::client)
             .map(|c| c.id());
         focused.is_some() && focused == data.client_id
     }

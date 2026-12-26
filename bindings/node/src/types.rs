@@ -4,6 +4,8 @@ use mcsapi::{Geometry, WorkspaceId};
 use napi::{Either, bindgen_prelude::Null};
 use napi_derive::napi;
 
+use crate::ids::{window_number, workspace_number};
+
 /// Simple xmonad-like tiling policies.
 #[napi(string_enum = "lowercase")]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -29,11 +31,10 @@ impl From<Layout> for mcsapi::Layout {
 impl From<mcsapi::Layout> for Layout {
     fn from(layout: mcsapi::Layout) -> Self {
         match layout {
-            mcsapi::Layout::Spiral => Self::Spiral,
             mcsapi::Layout::Monocle => Self::Monocle,
             mcsapi::Layout::Tall => Self::Tall,
             // `mcsapi::Layout` is non-exhaustive: a layout this addon does
-            // not know yet shows as the default, which is the spiral.
+            // not know yet shows as the default, which is the spiral too.
             _ => Self::Spiral,
         }
     }
@@ -83,7 +84,7 @@ pub struct Placement {
 impl From<mcsapi::Placement> for Placement {
     fn from(placement: mcsapi::Placement) -> Self {
         Self {
-            window: placement.window.get() as i64,
+            window: window_number(placement.window),
             geometry: placement.geometry.into(),
         }
     }
@@ -105,21 +106,23 @@ pub struct WorkspaceState {
     pub active: bool,
 }
 
+/// What `workspace` is like now, given which one is active.
 pub(crate) fn workspace_state(
     workspace: &mcsapi::Workspace,
     active: WorkspaceId,
 ) -> WorkspaceState {
     WorkspaceState {
-        id: workspace.id().get() as i64,
-        windows: workspace.windows().map(|w| w.get() as i64).collect(),
+        id: workspace_number(workspace.id()),
+        windows: workspace.windows().map(window_number).collect(),
         focused: workspace
             .focused()
-            .map_or(Either::B(Null), |w| Either::A(w.get() as i64)),
+            .map_or(Either::B(Null), |w| Either::A(window_number(w))),
         layout: workspace.layout().into(),
         active: workspace.id() == active,
     }
 }
 
+/// Placements as JavaScript gets them.
 pub(crate) fn placements(placements: impl Iterator<Item = mcsapi::Placement>) -> Vec<Placement> {
     placements.map(Placement::from).collect()
 }

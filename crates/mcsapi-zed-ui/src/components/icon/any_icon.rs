@@ -13,6 +13,7 @@ pub enum AnyIcon {
 impl AnyIcon {
     /// Returns a new [`AnyIcon`] after applying the given mapping function
     /// to the contained [`Icon`].
+    #[must_use]
     pub fn map(self, f: impl FnOnce(Icon) -> Icon) -> Self {
         match self {
             Self::Icon(icon) => Self::Icon(f(icon)),

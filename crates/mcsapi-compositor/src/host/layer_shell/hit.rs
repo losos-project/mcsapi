@@ -62,9 +62,14 @@ impl<S: Shell + 'static> Host<S> {
         }
         let floats = self.chrome.wants_pointer(self.canvas_pos());
         match self.layer_hit() {
-            Some(Hit::InputPopup) => true,
-            Some(Hit::Runtime(layer)) if layer.role == Role::Overlay => true,
-            Some(Hit::Wlr(_, WlrLayer::Overlay)) => true,
+            Some(
+                Hit::InputPopup
+                | Hit::Runtime(Layer {
+                    role: Role::Overlay,
+                    ..
+                })
+                | Hit::Wlr(_, WlrLayer::Overlay),
+            ) => true,
             // Under what floats over the chrome, as a menu does.
             Some(Hit::Runtime(_) | Hit::Wlr(_, WlrLayer::Top)) => !floats,
             // Under the windows: where neither one nor the chrome is.
@@ -87,7 +92,7 @@ impl<S: Shell + 'static> Host<S> {
             }) => window.toplevel().map(|t| t.wl_surface().clone()),
             Hit::Runtime(_) => None,
             // Picking a candidate leaves the keyboard on the field.
-            Hit::InputPopup => self.layer_focus.clone(),
+            Hit::InputPopup => self.panels.focus.clone(),
             Hit::Wlr(layer, _) => layer
                 .can_receive_keyboard_focus()
                 .then(|| layer.wl_surface().clone()),

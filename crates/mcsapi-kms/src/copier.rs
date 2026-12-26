@@ -94,6 +94,8 @@ impl Copier {
     /// Hands `take` the pixels of `area` in `buffer`, top row first and
     /// without gaps, as red, green, blue and alpha bytes
     /// ([`Fourcc::Abgr8888`]).
+    /// # Errors
+    /// When the GPU cannot import the buffer, draw it or read it back.
     pub fn copy<T>(
         &mut self,
         buffer: &Dmabuf,

@@ -18,14 +18,14 @@ pub struct NavigableEntry {
 }
 
 impl NavigableEntry {
-    /// Creates a new [NavigableEntry] for a given scroll handle.
+    /// Creates a new [`NavigableEntry`] for a given scroll handle.
     pub fn new(scroll_handle: &ScrollHandle, cx: &App) -> Self {
         Self {
             focus_handle: cx.focus_handle(),
             scroll_anchor: Some(ScrollAnchor::for_handle(scroll_handle.clone())),
         }
     }
-    /// Create a new [NavigableEntry] that cannot be scrolled to.
+    /// Create a new [`NavigableEntry`] that cannot be scrolled to.
     pub fn focusable(cx: &App) -> Self {
         Self {
             focus_handle: cx.focus_handle(),
@@ -35,6 +35,7 @@ impl NavigableEntry {
 }
 impl Navigable {
     /// Creates new empty [Navigable] wrapper.
+    #[must_use]
     pub fn new(child: AnyElement) -> Self {
         Self {
             child,
@@ -44,8 +45,9 @@ impl Navigable {
 
     /// Add a new entry that can be navigated to via keyboard.
     ///
-    /// The order of calls to [Navigable::entry] determines the order of traversal of
+    /// The order of calls to [`Navigable::entry`] determines the order of traversal of
     /// elements via successive uses of `menu:::SelectNext/SelectPrevious`
+    #[must_use]
     pub fn entry(mut self, child: NavigableEntry) -> Self {
         self.selectable_children.push(child);
         self

@@ -25,9 +25,9 @@ pub(super) struct RuntimeChild {
 
 impl<S: Shell + 'static> Host<S> {
     pub(super) fn launch(&mut self, name: &str) {
-        self.dirty = true;
+        self.redraw.dirty = true;
         let argv = self.shell.spawn_argv(name);
-        let Some((program, args)) = argv.split_first() else {
+        let Some((program, arguments)) = argv.split_first() else {
             return;
         };
         let lang = std::env::var("LANG")
@@ -39,7 +39,7 @@ impl<S: Shell + 'static> Host<S> {
         // GTK 3 also reads.
         let token = self.toplevels.launch_token();
         let spawned = Process::new(program)
-            .args(args)
+            .args(arguments)
             .env("XDG_ACTIVATION_TOKEN", &token)
             .env("DESKTOP_STARTUP_ID", &token)
             .env("WAYLAND_DISPLAY", &self.socket_name)
@@ -60,7 +60,7 @@ impl<S: Shell + 'static> Host<S> {
             .retain_mut(|child| child.try_wait().map_or(true, |status| status.is_none()));
         let mut restart = Vec::new();
         let mut end = false;
-        self.runtime.retain_mut(|r| {
+        self.panels.runtime.retain_mut(|r| {
             let status = r.child.try_wait().ok().flatten();
             if let Some(status) = status {
                 self.shell.runtime_exited(&r.client.argv, status.success());
@@ -77,6 +77,15 @@ impl<S: Shell + 'static> Host<S> {
         }
         for client in restart {
             self.spawn_runtime(client);
+        }
+    }
+
+    /// Ends every app and runtime client that the session started.
+    pub(super) fn end_children(&mut self) {
+        let runtime = self.panels.runtime.iter_mut().map(|r| &mut r.child);
+        for child in self.children.iter_mut().chain(runtime) {
+            let _ = child.kill();
+            let _ = child.wait();
         }
     }
 
@@ -123,7 +132,7 @@ impl<S: Shell + 'static> Host<S> {
             });
         }
         match process.spawn() {
-            Ok(child) => self.runtime.push(RuntimeChild {
+            Ok(child) => self.panels.runtime.push(RuntimeChild {
                 client,
                 child,
                 started: Instant::now(),

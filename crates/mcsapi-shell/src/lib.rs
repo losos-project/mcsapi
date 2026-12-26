@@ -37,7 +37,7 @@ pub use gpui_pictures::{GpuiApp, GpuiPicture, GpuiPictures};
 pub use input::{Input, MouseButton};
 pub use output_timing::OutputTiming;
 pub use placement::{Edges, Motion, Placement};
-pub use press::{KeyInput, KeyRoute, Modifiers, Press};
+pub use press::{KeyInput, KeyRoute, Modifier, Modifiers, Press};
 pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
 pub use shell::Shell;
 pub use skydive::{

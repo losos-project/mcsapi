@@ -2,7 +2,7 @@
 
 use super::{CaptureHandler, Captures};
 use std::sync::{
-    Mutex,
+    Mutex, PoisonError,
     atomic::{AtomicBool, Ordering},
 };
 
@@ -39,7 +39,7 @@ impl<D: CaptureHandler> Dispatch<ExtImageCopyCaptureFrameV1, ExtFrameData, D> fo
         use ext_image_copy_capture_frame_v1::{Error, Request as R};
         match request {
             R::AttachBuffer { buffer } => {
-                *data.buffer.lock().unwrap_or_else(|e| e.into_inner()) = Some(buffer);
+                *data.buffer.lock().unwrap_or_else(PoisonError::into_inner) = Some(buffer);
             }
             // The whole buffer is written every time.
             R::DamageBuffer {
@@ -60,7 +60,7 @@ impl<D: CaptureHandler> Dispatch<ExtImageCopyCaptureFrameV1, ExtFrameData, D> fo
                 let Some(buffer) = data
                     .buffer
                     .lock()
-                    .unwrap_or_else(|e| e.into_inner())
+                    .unwrap_or_else(PoisonError::into_inner)
                     .clone()
                 else {
                     frame.post_error(Error::NoBuffer, "no buffer attached");

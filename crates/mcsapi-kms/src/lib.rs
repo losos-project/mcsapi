@@ -53,25 +53,20 @@
 #![deny(missing_docs)]
 #![deny(unsafe_op_in_unsafe_fn)]
 
-use std::collections::VecDeque;
-
 use smithay::{
     backend::{
         allocator::{format::FormatSet, gbm::GbmAllocator},
-        drm::{DrmDevice, DrmDeviceFd, DrmDeviceNotifier, DrmNode, GbmBufferedSurface},
+        drm::{DrmDevice, DrmDeviceFd, DrmDeviceNotifier, DrmNode},
         libinput::LibinputInputBackend,
         renderer::gles::GlesRenderer,
         session::libseat::{LibSeatSession, LibSeatSessionNotifier},
         udev::UdevBackend,
     },
-    desktop::utils::OutputPresentationFeedback,
-    reexports::{
-        drm::control::{Mode, connector, crtc},
-        input::Libinput,
-    },
+    reexports::input::Libinput,
     utils::{Physical, Size},
 };
 
+use self::displays::Display;
 use mcsapi_scene::{Renderer as Rendering, held::Held};
 
 mod connected;
@@ -139,30 +134,6 @@ pub struct Kms {
     powered: bool,
 }
 
-/// One display: its connector, the CRTC scanning out to it at its mode, and
-/// the surface its frames go through.
-struct Display {
-    connector: connector::Handle,
-    crtc: crtc::Handle,
-    mode: Mode,
-    surface: GbmBufferedSurface<GbmAllocator<DrmDeviceFd>, ()>,
-    /// The frames handed to the surface whose vblank has not come yet,
-    /// oldest first. The first waits for its page flip, a second for the
-    /// vblank that shows the first.
-    queued: VecDeque<Queued>,
-    /// The gamma ramp a `zwlr_gamma_control_v1` client replaced, to put
-    /// back when it lets go: red, then green, then blue.
-    replaced_gamma: Option<Vec<u16>>,
-}
-
-/// A frame handed to a display's surface: the client surfaces it drew, and
-/// their presentation feedback, on the output's display only. Dropping it
-/// discards the feedback.
-struct Queued {
-    elements: Held,
-    feedback: Option<OutputPresentationFeedback>,
-}
-
 /// Event sources the host puts on its loop.
 pub struct Sources {
     /// The seat given and taken, on a switch to another VT.
@@ -177,11 +148,13 @@ pub struct Sources {
 
 impl Kms {
     /// The output's size in pixels.
+    #[must_use]
     pub fn size(&self) -> Size<i32, Physical> {
         self.size
     }
 
     /// The output's refresh rate in millihertz.
+    #[must_use]
     pub fn refresh_mhz(&self) -> u32 {
         self.refresh_mhz
     }
@@ -189,6 +162,7 @@ impl Kms {
     /// Whether a frame may be drawn now: the seat is ours and the output's
     /// surface can take another frame (see the module's note on triple
     /// buffering). The other displays take it if they can.
+    #[must_use]
     pub fn can_draw(&self) -> bool {
         self.active
             && self.powered

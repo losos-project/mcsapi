@@ -3,7 +3,7 @@
 mod projects;
 mod worktrees;
 
-use super::{AgentThreadStatus, ThreadItem};
+use super::{AgentThreadStatus, ThreadItem, ThreadItemWorktreeInfo, WorktreeKind};
 use crate::prelude::*;
 use component::ComponentExample;
 use projects::project_examples;
@@ -118,4 +118,18 @@ fn interaction_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExample> {
                 .into_any_element(),
         ),
     ]
+}
+
+fn linked_worktree(
+    name: &'static str,
+    full_path: &'static str,
+    branch: Option<&'static str>,
+) -> ThreadItemWorktreeInfo {
+    ThreadItemWorktreeInfo {
+        worktree_name: Some(name.into()),
+        full_path: full_path.into(),
+        highlight_positions: Vec::new(),
+        kind: WorktreeKind::Linked,
+        branch_name: branch.map(Into::into),
+    }
 }

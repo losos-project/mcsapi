@@ -20,11 +20,13 @@ impl TableInteractionState {
         }
     }
 
+    #[must_use]
     pub fn with_custom_scrollbar(mut self, custom_scrollbar: Scrollbars) -> Self {
         self.custom_scrollbar = Some(custom_scrollbar);
         self
     }
 
+    #[must_use]
     pub fn scroll_offset(&self) -> Point<Pixels> {
         self.scroll_handle.offset()
     }

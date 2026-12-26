@@ -122,7 +122,7 @@ impl<S: Shell + 'static> Host<S> {
     /// Where `window` may draw: runtime clients are the session's own and may
     /// draw anywhere, any other window only where the shell placed it.
     fn bounds_of(&self, window: &Window, placements: &[Placement]) -> Option<Bounds> {
-        if self.layers.iter().any(|l| l.window == *window) {
+        if self.panels.layers.iter().any(|l| l.window == *window) {
             return Some(self.screen());
         }
         placements

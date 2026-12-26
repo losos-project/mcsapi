@@ -35,19 +35,19 @@ fn width_fractions(widths: &TableRow<Length>) -> Vec<f32> {
 
 #[test]
 fn column_is_visible_respects_mask() {
-    let filter = Some(hidden_row(&[false, true, false]));
-    assert!(column_is_visible(&filter, 0));
-    assert!(!column_is_visible(&filter, 1));
-    assert!(column_is_visible(&filter, 2));
+    let mask = hidden_row(&[false, true, false]);
+    let filter = Some(&mask);
+    assert!(column_is_visible(filter, 0));
+    assert!(!column_is_visible(filter, 1));
+    assert!(column_is_visible(filter, 2));
     // Indices outside the mask default to visible.
-    assert!(column_is_visible(&filter, 5));
+    assert!(column_is_visible(filter, 5));
 }
 
 #[test]
 fn column_is_visible_without_filter_is_always_visible() {
-    let filter: Option<TableRow<bool>> = None;
-    assert!(column_is_visible(&filter, 0));
-    assert!(column_is_visible(&filter, 100));
+    assert!(column_is_visible(None, 0));
+    assert!(column_is_visible(None, 100));
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn redistribute_widths_scales_visible_columns_to_fill() {
 
     // The hidden column keeps its stored width rather than being zeroed out (it is simply
     // not rendered), so its width is restored intact when it is shown again.
-    assert_eq!(result[1], 0.25);
+    assert!((result[1] - 0.25).abs() < 1e-6);
     // The visible columns expand to fill the container.
     let visible_sum: f32 = result[0] + result[2] + result[3];
     assert!(
@@ -92,7 +92,7 @@ fn redistribute_fractions_scales_visible_columns_to_fill() {
     let result = redistribute_hidden_fractions(&fractions, Some(&hidden));
     let result = result.as_slice();
 
-    assert_eq!(result[1], 0.25);
+    assert!((result[1] - 0.25).abs() < 1e-6);
     let visible_sum: f32 = result[0] + result[2] + result[3];
     assert!(
         (visible_sum - 1.0).abs() < 1e-6,

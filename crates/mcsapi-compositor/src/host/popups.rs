@@ -17,6 +17,7 @@ impl<S: Shell + 'static> Host<S> {
     /// over, or else the one whose strip it is over.
     pub(super) fn runtime_under(&self) -> Option<&Layer> {
         let popup = self
+            .panels
             .layers
             .iter()
             .rev()
@@ -27,7 +28,11 @@ impl<S: Shell + 'static> Host<S> {
     /// The popup surface of any runtime client under the pointer, and where
     /// its origin is.
     pub(super) fn popup_under(&self) -> Option<(WlSurface, Point<f64, Logical>)> {
-        self.layers.iter().rev().find_map(|l| self.layer_popup(l))
+        self.panels
+            .layers
+            .iter()
+            .rev()
+            .find_map(|l| self.layer_popup(l))
     }
 
     fn layer_popup(&self, layer: &Layer) -> Option<(WlSurface, Point<f64, Logical>)> {
@@ -49,7 +54,7 @@ impl<S: Shell + 'static> Host<S> {
     }
 
     fn dismiss_popups(&self) {
-        for layer in &self.layers {
+        for layer in &self.panels.layers {
             let Some(toplevel) = layer.window.toplevel() else {
                 continue;
             };

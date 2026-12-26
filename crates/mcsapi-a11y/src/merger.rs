@@ -63,6 +63,7 @@ impl Merger {
     }
 
     /// Where a merged node came from.
+    #[must_use]
     pub fn source(&self, id: NodeId) -> Option<Source> {
         self.sources.get(&id).copied()
     }

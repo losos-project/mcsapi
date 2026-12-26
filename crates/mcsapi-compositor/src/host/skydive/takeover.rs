@@ -75,37 +75,37 @@ impl<S: Shell> Host<S> {
     /// What comes next is the person's. The agent may have moved the pointer
     /// since: theirs is where they left it.
     pub(in crate::host) fn person_input(&mut self) {
-        if self.synthetic && self.skydive_active {
-            self.pointer = self.human_pointer;
+        if self.routing.synthetic && self.skydive.active {
+            self.pointer = self.routing.human_pointer;
         }
         self.set_synthetic(false);
     }
 
     /// The person moved their pointer to `pos`, outside the overlay.
     pub(super) fn person_moved(&mut self, pos: Pos2) {
-        if self.skydive_takeover.moves(pos, Instant::now()) {
+        if self.skydive.takeover.moves(pos, Instant::now()) {
             self.taken_over();
         }
     }
 
     /// The person clicked, scrolled or typed, outside the overlay.
     pub(super) fn person_acts(&mut self) {
-        if self.skydive_takeover.acts(Instant::now()) {
+        if self.skydive.takeover.acts(Instant::now()) {
             self.taken_over();
         }
     }
 
     /// Something was scrolled, by the agent or by the person.
     pub(in crate::host) fn skydive_scrolled(&mut self) {
-        let theirs = self.skydive_active && !self.synthetic;
-        if theirs && !self.skydive_hit_regions.contains(self.canvas_pos()) {
+        let theirs = self.skydive.active && !self.routing.synthetic;
+        if theirs && !self.skydive.hit_regions.contains(self.canvas_pos()) {
             self.person_acts();
         }
     }
 
     /// Hands the pointer and the keyboard back once the person has rested.
     pub(in crate::host) fn skydive_rested(&mut self, now: Instant) {
-        if self.skydive_takeover.rests(now) {
+        if self.skydive.takeover.rests(now) {
             self.shell.skydive_taken_over(false);
             self.run_commands();
         }
@@ -119,7 +119,8 @@ impl<S: Shell> Host<S> {
 
     /// Forgets what the agent asked to click and type and has not yet.
     pub(super) fn drop_agent_input(&mut self) {
-        self.agent_queue
+        self.agent
+            .queue
             .retain(|command| !matches!(command, Command::Input(_) | Command::Act { .. }));
     }
 }

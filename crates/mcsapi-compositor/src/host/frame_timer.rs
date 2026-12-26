@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     output::Mode as OutputMode,
     reexports::calloop::{
@@ -10,6 +11,8 @@ use smithay::{
     },
 };
 
+#[cfg(feature = "kms")]
+use super::backend::Backend;
 use super::{Host, Result};
 use crate::frames::FrameStats;
 use mcsapi_shell::{OutputTiming, Shell};
@@ -28,7 +31,7 @@ pub(super) enum Tick {
 
 /// Draws a frame when one is due, for as long as the session runs.
 pub(super) fn start<S: Shell + 'static>(handle: &LoopHandle<'static, Host<S>>) -> Result {
-    handle.insert_source(Timer::immediate(), |deadline, _, host| {
+    handle.insert_source(Timer::immediate(), |deadline, (), host| {
         let start = Instant::now();
         host.skydive_rested(start);
         let tick = host.render();
@@ -63,8 +66,8 @@ fn next_tick(deadline: Instant, interval: Duration, now: Instant) -> Instant {
     if behind > Duration::from_secs(1) {
         return now + interval;
     }
-    let missed = behind.as_nanos() / interval.as_nanos().max(1);
-    deadline + interval * (missed as u32 + 1)
+    let missed: u32 = (behind.as_nanos() / interval.as_nanos().max(1)).nearest();
+    deadline + interval * missed.saturating_add(1)
 }
 
 impl<S: Shell> Host<S> {
@@ -86,15 +89,17 @@ impl<S: Shell> Host<S> {
             return;
         }
         self.timing_checked = Some(Instant::now());
-        // On the bare seat the mode is the refresh rate, set when it opened.
-        let Some(refresh) = self.backend.monitor_refresh() else {
+        // The bare seat's output says itself when its rate changes.
+        #[cfg(feature = "kms")]
+        if let Backend::Kms(_) = self.backend {
             return;
-        };
+        }
+        let refresh = self.backend.monitor_refresh();
         if refresh != self.refresh_mhz {
             self.refresh_mhz = refresh;
             if let Some(mode) = self.output.current_mode() {
                 let mode = OutputMode {
-                    refresh: refresh as i32,
+                    refresh: refresh.nearest(),
                     ..mode
                 };
                 self.output
@@ -111,7 +116,7 @@ impl<S: Shell> Host<S> {
             .clamp(Duration::from_millis(4), Duration::from_secs(1))
     }
 
-    /// Whether this tick builds a frame (see [`Host::dirty`]), and if so
+    /// Whether this tick builds a frame (see `Redraw::dirty`), and if so
     /// whether it must draw the scene again whatever the frame holds: a
     /// client, the shell or the agent changed something the passes do not
     /// show.
@@ -122,12 +127,14 @@ impl<S: Shell> Host<S> {
         // A request due before the tick after this one is drawn now; that
         // tick would come later than it asked for.
         let by = Instant::now() + self.frame_interval() / 2;
-        let asked = self.repaint.take_due(by);
+        let asked = self.redraw.canvases.take_due(by);
         // The agent's queue moves one command per frame, and its reads wait
         // for the frames that show what came before them.
-        let agent = !self.agent_queue.is_empty() || self.settle > 0 || !self.captures.is_empty();
-        let forced = self.dirty || shell || agent;
-        (forced || asked || self.moved || self.requested).then_some(forced)
+        let agent = !self.agent.queue.is_empty()
+            || self.agent.settle > 0
+            || !self.agent.captures.is_empty();
+        let forced = self.redraw.dirty || shell || agent;
+        (forced || asked || self.redraw.moved || self.redraw.requested).then_some(forced)
     }
 }
 

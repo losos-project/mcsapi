@@ -59,7 +59,7 @@ impl ThreadItem {
             h_flex()
                 .gap_1p5()
                 .child(self.icon_container()) // Icon Spacing
-                .when(self.archived, |this| {
+                .when(self.thread.archived, |this| {
                     this.child(
                         Icon::new(IconName::Archive)
                             .size(IconSize::XSmall)
@@ -155,7 +155,7 @@ fn render_worktree(wt: ThreadItemWorktreeInfo, separator_color: Color) -> Div {
                 .size(IconSize::XSmall)
                 .color(Color::Muted),
         )
-        .when_some(worktree_label, |this, label| this.child(label))
+        .when_some(worktree_label, gpui::ParentElement::child)
         .when(show_separator, |this| {
             this.child(
                 Label::new("/")
@@ -164,5 +164,5 @@ fn render_worktree(wt: ThreadItemWorktreeInfo, separator_color: Color) -> Div {
                     .flex_shrink_0(),
             )
         })
-        .when_some(branch_label, |this, label| this.child(label))
+        .when_some(branch_label, gpui::ParentElement::child)
 }

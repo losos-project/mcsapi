@@ -1,5 +1,8 @@
 //! Carrying out what the shell and the agent queued.
 
+use std::collections::VecDeque;
+
+use mcsapi_nearest::Nearest as _;
 use smithay::input::keyboard::XkbConfig;
 use tracing::warn;
 
@@ -11,6 +14,19 @@ use mcsapi_shell::{
     skydive::{CaptureRequest, HitRegions},
 };
 
+/// What the agent asked for that takes a frame or more.
+#[derive(Default)]
+pub(super) struct AgentWork {
+    /// Captures waiting for the next frame.
+    pub(super) captures: Vec<CaptureRequest>,
+    /// Commands, carried out one per frame: a tree or capture taken right
+    /// after input should show its result.
+    pub(super) queue: VecDeque<Command>,
+    /// Frames to wait after injected input before reading the tree or the
+    /// screen: one for the app to handle it, one to draw the result.
+    pub(super) settle: u8,
+}
+
 impl<S: Shell + 'static> Host<S> {
     /// Carries out commands the shell queued.
     pub(super) fn run_commands(&mut self) {
@@ -19,7 +35,7 @@ impl<S: Shell + 'static> Host<S> {
             if commands.is_empty() {
                 return;
             }
-            self.dirty = true;
+            self.redraw.dirty = true;
             for command in commands {
                 match command {
                     Command::Launch(app) => self.launch(&app),
@@ -36,24 +52,23 @@ impl<S: Shell + 'static> Host<S> {
                     Command::CloseSandbox(socket) => self.security.close(&socket),
                     Command::StartSkydive => self.start_skydive(),
                     Command::StopSkydive(reason) => self.stop_skydive(reason),
-                    Command::SetSkydiveHotkey(hotkey) => self.kill_switch.set_hotkey(hotkey),
+                    Command::SetSkydiveHotkey(hotkey) => {
+                        self.skydive.kill_switch.set_hotkey(hotkey);
+                    }
                     Command::SetSkydiveHitRegions(geometries) => {
-                        self.skydive_hit_regions = HitRegions::from_geometries(&geometries);
+                        self.skydive.hit_regions = HitRegions::from_geometries(&geometries);
                     }
                     command @ Command::SetAgentCursor { .. } => self.set_agent_cursor(command),
                     command @ (Command::Describe(_)
                     | Command::Capture(_)
                     | Command::CaptureWith { .. }) => {
                         // The shell may just have changed; show it drawn.
-                        self.settle = self.settle.max(2);
-                        self.agent_queue.push_back(command);
+                        self.agent.settle = self.agent.settle.max(2);
+                        self.agent.queue.push_back(command);
                     }
                     command @ (Command::Act { .. } | Command::Input(_)) => {
-                        self.agent_queue.push_back(command);
+                        self.agent.queue.push_back(command);
                     }
-                    // Commands added later are ignored until handled.
-                    #[allow(unreachable_patterns)]
-                    _ => {}
                 }
             }
         }
@@ -80,38 +95,41 @@ impl<S: Shell + 'static> Host<S> {
 
     /// Carries out the next queued agent command, if it is its turn.
     pub(super) fn agent_step(&mut self) {
-        self.settle = self.settle.saturating_sub(1);
+        self.agent.settle = self.agent.settle.saturating_sub(1);
         let reads = matches!(
-            self.agent_queue.front(),
+            self.agent.queue.front(),
             Some(Command::Describe(_) | Command::Capture(_) | Command::CaptureWith { .. })
         );
-        if reads && self.settle > 0 {
+        if reads && self.agent.settle > 0 {
             return;
         }
-        match self.agent_queue.pop_front() {
-            Some(Command::Act { .. } | Command::Input(_)) if self.skydive_takeover.is_on() => {}
+        match self.agent.queue.pop_front() {
+            Some(Command::Act { .. } | Command::Input(_)) if self.skydive.takeover.is_on() => {}
             Some(Command::Describe(request)) => {
                 let tree = self.build_tree();
-                let snapshot = a11y::snapshot(&self.merger, &tree);
+                let snapshot = a11y::snapshot(&self.access.merger, &tree);
                 self.shell.described(request, snapshot);
             }
-            Some(Command::Capture(id)) => self.captures.push(CaptureRequest::new(id, false)),
+            Some(Command::Capture(id)) => self.agent.captures.push(CaptureRequest::new(id, false)),
             Some(Command::CaptureWith {
                 id,
                 exclude_overlay,
-            }) => self.captures.push(CaptureRequest::new(id, exclude_overlay)),
+            }) => self
+                .agent
+                .captures
+                .push(CaptureRequest::new(id, exclude_overlay)),
             Some(Command::Act {
                 element,
                 action,
                 value,
             }) => {
                 self.set_synthetic(true);
-                self.act(accesskit::NodeId(element), action, value);
-                self.settle = 2;
+                self.act(accesskit::NodeId(element), action, value.as_deref());
+                self.agent.settle = 2;
             }
             Some(Command::Input(input)) => {
                 self.inject(input);
-                self.settle = 2;
+                self.agent.settle = 2;
             }
             _ => {}
         }
@@ -120,13 +138,15 @@ impl<S: Shell + 'static> Host<S> {
 
     /// Tells the shell when input switches between injected and real.
     pub(super) fn set_synthetic(&mut self, synthetic: bool) {
-        if self.synthetic != synthetic {
-            self.synthetic = synthetic;
+        if self.routing.synthetic != synthetic {
+            self.routing.synthetic = synthetic;
             self.shell.input_source(synthetic);
         }
     }
 
+    /// Milliseconds since the session began, as events carry them: after
+    /// some 49 days they start again from 0.
     pub(super) fn now_ms(&self) -> u32 {
-        self.start.elapsed().as_millis() as u32
+        (self.start.elapsed().as_millis() & u128::from(u32::MAX)).nearest()
     }
 }

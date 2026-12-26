@@ -24,11 +24,13 @@ pub struct Workspace {
 
 impl Workspace {
     /// Returns this workspace's stable identity.
+    #[must_use]
     pub const fn id(&self) -> WorkspaceId {
         self.id
     }
 
     /// Returns windows in tiling order without allocating.
+    #[must_use]
     pub fn windows(&self) -> Windows<'_> {
         Windows {
             inner: self.windows.iter(),
@@ -39,11 +41,13 @@ impl Workspace {
     }
 
     /// Returns the focused window, or `None` for an empty workspace.
+    #[must_use]
     pub fn focused(&self) -> Option<WindowId> {
         self.focused
     }
 
     /// Returns the current layout.
+    #[must_use]
     pub const fn layout(&self) -> Layout {
         self.layout
     }
@@ -54,6 +58,9 @@ impl Workspace {
     }
 
     /// Focuses a member window, leaving state unchanged on error.
+    ///
+    /// # Errors
+    /// When the window is not in this workspace.
     pub fn focus(&mut self, window: WindowId) -> Result<(), Error> {
         if !self.windows.contains(&window) {
             return Err(Error::UnknownWindow(window));
@@ -87,10 +94,11 @@ impl Workspace {
         self.main = self.focused;
     }
 
-    /// Computes logical geometry lazily in tiling order, without allocation.
+    /// Computes logical geometry lazily in tiling order, without allocation,
+    /// as [`Layout::arrange`] does.
     ///
-    /// In a monocle layout all windows share the bounds; the host should display
-    /// only the focused window.
+    /// # Errors
+    /// When the bounds are invalid, or too small for the windows.
     pub fn arrange(&self, bounds: Geometry) -> Result<Placements<Windows<'_>>, Error> {
         self.layout.arrange(bounds, self.windows())
     }

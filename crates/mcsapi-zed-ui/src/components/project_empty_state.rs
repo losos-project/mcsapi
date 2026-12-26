@@ -1,7 +1,6 @@
+use crate::handlers::ClickHandler;
 use crate::{Divider, DividerColor, KeyBinding, prelude::*};
 use gpui::{ClickEvent, FocusHandle};
-
-type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
 #[derive(IntoElement)]
 pub struct ProjectEmptyState {
@@ -27,6 +26,7 @@ impl ProjectEmptyState {
         }
     }
 
+    #[must_use]
     pub fn on_open_project(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -35,6 +35,7 @@ impl ProjectEmptyState {
         self
     }
 
+    #[must_use]
     pub fn on_clone_repo(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,

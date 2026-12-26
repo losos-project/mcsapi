@@ -9,6 +9,7 @@
 use glow::HasContext as _;
 
 /// Whether a GL renderer string names a software rasterizer.
+#[must_use]
 pub fn is_software(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     ["llvmpipe", "softpipe", "swrast", "swiftshader"]

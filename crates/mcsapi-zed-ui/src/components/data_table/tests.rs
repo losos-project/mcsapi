@@ -7,21 +7,37 @@ mod reset_column_size;
 mod resizable_drag;
 
 use crate::TableResizeBehavior;
+use mcsapi_nearest::Nearest;
 
 fn is_almost_eq(a: &[f32], b: &[f32]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)
 }
 
-fn cols_to_str(cols: &[f32], total_size: f32) -> String {
+/// The share that each drawn column has of all of them, and how many characters they have together.
+fn parse_widths<'a>(columns: impl Iterator<Item = &'a str>) -> (Vec<f32>, u16) {
+    let widths: Vec<u16> = columns.map(width_of).collect();
+    let total = widths.iter().sum();
+    let shares = widths
+        .iter()
+        .map(|&width| f32::from(width) / f32::from(total))
+        .collect();
+    (shares, total)
+}
+
+fn width_of(column: &str) -> u16 {
+    u16::try_from(column.len()).expect("a drawn column is short")
+}
+
+fn cols_to_str(cols: &[f32], total_size: u16) -> String {
     cols.iter()
-        .map(|f| "*".repeat(f32::round(f * total_size) as usize))
+        .map(|share| "*".repeat((share * f32::from(total_size)).round().nearest()))
         .collect::<Vec<String>>()
         .join("|")
 }
 
 fn parse_resize_behavior(
     input: &str,
-    total_size: f32,
+    total_size: u16,
     expected_cols: usize,
 ) -> Vec<TableResizeBehavior> {
     let mut resize_behavior = Vec::with_capacity(expected_cols);
@@ -29,19 +45,20 @@ fn parse_resize_behavior(
         if col.starts_with('X') || col.is_empty() {
             resize_behavior.push(TableResizeBehavior::None);
         } else if col.starts_with('*') {
-            resize_behavior.push(TableResizeBehavior::MinSize(col.len() as f32 / total_size));
+            resize_behavior.push(TableResizeBehavior::MinSize(
+                f32::from(width_of(col)) / f32::from(total_size),
+            ));
         } else {
-            panic!("invalid test input: unrecognized resize behavior: {}", col);
+            panic!("invalid test input: unrecognized resize behavior: {col}");
         }
     }
 
-    if resize_behavior.len() != expected_cols {
-        panic!(
-            "invalid test input: expected {} columns, got {}",
-            expected_cols,
-            resize_behavior.len()
-        );
-    }
+    assert!(
+        resize_behavior.len() == expected_cols,
+        "invalid test input: expected {} columns, got {}",
+        expected_cols,
+        resize_behavior.len()
+    );
     resize_behavior
 }
 

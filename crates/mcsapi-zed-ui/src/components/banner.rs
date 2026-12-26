@@ -18,7 +18,7 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled};
 ///             .end_icon(Icon::new(IconName::ArrowUpRight).size(IconSize::Small)),
 ///     );
 /// ```
-#[derive(IntoElement, RegisterComponent)]
+#[derive(Default, IntoElement, RegisterComponent)]
 pub struct Banner {
     severity: Severity,
     children: Vec<AnyElement>,
@@ -28,28 +28,27 @@ pub struct Banner {
 
 impl Banner {
     /// Creates a new `Banner` component with default styling.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-            severity: Severity::Info,
-            children: Vec::new(),
-            action_slot: None,
-            wrap_content: false,
-        }
+        Self::default()
     }
 
     /// Sets the severity of the banner.
+    #[must_use]
     pub fn severity(mut self, severity: Severity) -> Self {
         self.severity = severity;
         self
     }
 
     /// A slot for actions, such as CTA or dismissal buttons.
+    #[must_use]
     pub fn action_slot(mut self, element: impl IntoElement) -> Self {
         self.action_slot = Some(element.into_any_element());
         self
     }
 
     /// Sets whether the banner content should wrap.
+    #[must_use]
     pub fn wrap_content(mut self, wrap: bool) -> Self {
         self.wrap_content = wrap;
         self
@@ -58,7 +57,7 @@ impl Banner {
 
 impl ParentElement for Banner {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
@@ -68,7 +67,7 @@ impl RenderOnce for Banner {
             .min_w_0()
             .py_0p5()
             .gap_1p5()
-            .when(self.wrap_content, |this| this.flex_wrap())
+            .when(self.wrap_content, gpui::Styled::flex_wrap)
             .justify_between()
             .rounded_sm()
             .border_1();

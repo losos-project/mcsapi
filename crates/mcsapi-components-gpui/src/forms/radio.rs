@@ -30,7 +30,7 @@ fn labelled(
         .children(label)
 }
 
-/// shadcn's RadioGroup: exactly one choice from a list.
+/// shadcn's `RadioGroup`: exactly one choice from a list.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct RadioGroup {
@@ -96,7 +96,7 @@ impl RenderOnce for RadioGroup {
                     });
                 let on_click = self.on_change.clone().map(|handler| {
                     Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                        handler(&index, window, cx)
+                        handler(&index, window, cx);
                     }) as Handler<ClickEvent>
                 });
                 let name = option.clone();

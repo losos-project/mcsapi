@@ -42,9 +42,9 @@ pub(crate) fn backdrop(
                 .occlude()
                 .w(viewport.width)
                 .h(viewport.height)
-                .when_some(color, |layer, color| layer.bg(color))
+                .when_some(color, gpui::Styled::bg)
                 .on_mouse_down(gpui::MouseButton::Left, move |_, window, cx| {
-                    on_press(window, cx)
+                    on_press(window, cx);
                 }),
         )
 }
@@ -53,7 +53,7 @@ pub(crate) fn backdrop(
 fn escape_listener(on_escape: Callback) -> impl IntoElement {
     canvas(
         |_, _, _| {},
-        move |_, _, window, _| {
+        move |_, (), window, _| {
             let on_escape = on_escape.clone();
             window.on_key_event(move |event: &KeyDownEvent, phase, window, cx| {
                 if phase.bubble() && event.keystroke.key == "escape" {
@@ -95,7 +95,7 @@ fn dialog_layer(
     deferred(
         div()
             .child(backdrop(window, Some(tokens.overlay), move |window, cx| {
-                dismiss(window, cx)
+                dismiss(window, cx);
             }))
             .child(
                 anchored()

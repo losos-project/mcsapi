@@ -1,6 +1,6 @@
 //! The element that paints the guides and handles the pointer over them.
 
-use super::{IndentGuideColors, IndentGuideLayout, RenderedIndentGuide};
+use super::{GuideClickHandler, IndentGuideColors, RenderedIndentGuide};
 use crate::prelude::*;
 use gpui::{App, Bounds, fill};
 use gpui::{DispatchPhase, Hitbox, HitboxBehavior, MouseButton, MouseDownEvent, MouseMoveEvent};
@@ -10,15 +10,14 @@ use std::rc::Rc;
 pub(super) struct IndentGuidesElement {
     pub(super) colors: IndentGuideColors,
     pub(super) indent_guides: Rc<SmallVec<[RenderedIndentGuide; 12]>>,
-    pub(super) on_hovered_indent_guide_click:
-        Option<Rc<dyn Fn(&IndentGuideLayout, &mut Window, &mut App)>>,
+    pub(super) on_hovered_indent_guide_click: Option<GuideClickHandler>,
 }
 
 pub(super) enum IndentGuidesElementPrepaintState {
     Static,
     Interactive {
         hitboxes: Rc<SmallVec<[Hitbox; 12]>>,
-        on_hovered_indent_guide_click: Rc<dyn Fn(&IndentGuideLayout, &mut Window, &mut App)>,
+        on_hovered_indent_guide_click: GuideClickHandler,
     },
 }
 
@@ -159,18 +158,11 @@ impl Element for IndentGuidesElement {
                                 break;
                             }
                         }
-                        if phase == DispatchPhase::Capture {
-                            // If the hovered hitbox has changed, we need to re-paint the indent guides.
-                            match (prev_hovered_hitbox_id, hovered_hitbox_id) {
-                                (Some(prev_id), Some(id)) => {
-                                    if prev_id != id {
-                                        cx.notify(current_view)
-                                    }
-                                }
-                                (None, Some(_)) => cx.notify(current_view),
-                                (Some(_), None) => cx.notify(current_view),
-                                (None, None) => {}
-                            }
+                        // If the hovered hitbox has changed, we need to re-paint the indent guides.
+                        if phase == DispatchPhase::Capture
+                            && prev_hovered_hitbox_id != hovered_hitbox_id
+                        {
+                            cx.notify(current_view);
                         }
                     }
                 });

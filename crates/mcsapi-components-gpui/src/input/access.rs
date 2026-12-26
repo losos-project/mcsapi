@@ -9,6 +9,7 @@ use super::TextInput;
 
 impl TextInput {
     /// Sets the text shown while the field is empty.
+    #[must_use]
     pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
         self.placeholder = placeholder.into();
         self
@@ -16,6 +17,7 @@ impl TextInput {
 
     /// Sets what the field is called, which only a screen reader says. The
     /// placeholder says enough where there is one.
+    #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
         self
@@ -32,7 +34,7 @@ impl TextInput {
 
     /// Names `element` as this field. What is in a masked one stays unsaid.
     pub(super) fn describe(&self, element: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
-        let role = match (self.masked, self.multiline) {
+        let role = match (self.mode.masked, self.mode.multiline) {
             (true, _) => Role::PasswordInput,
             (false, true) => Role::MultilineTextInput,
             (false, false) => Role::TextInput,
@@ -43,10 +45,10 @@ impl TextInput {
         if !self.label.is_empty() {
             element = element.aria_label(self.label.clone());
         }
-        if !self.masked {
+        if !self.mode.masked {
             element = element.aria_value(self.content.clone());
         }
-        if self.disabled {
+        if self.mode.disabled {
             return element;
         }
         let this = cx.entity().downgrade();

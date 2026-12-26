@@ -5,6 +5,7 @@ use gpui::{DefiniteLength, Length};
 use crate::components::data_table::table_row::TableRow;
 
 /// Returns `true` when the column at `idx` is hidden by `hidden`.
+#[must_use]
 pub fn is_column_hidden(hidden: Option<&TableRow<bool>>, idx: usize) -> bool {
     hidden
         .and_then(|mask| mask.get(idx).copied())
@@ -15,6 +16,7 @@ pub fn is_column_hidden(hidden: Option<&TableRow<bool>>, idx: usize) -> bool {
 /// visible columns fill the container instead of leaving a gap. Hidden columns keep their stored
 /// width (they are never rendered, so the value is not shown) and `Absolute` widths are left
 /// untouched. Returns the widths unchanged when no column is hidden.
+#[must_use]
 pub fn redistribute_hidden_widths(
     widths: &TableRow<Length>,
     hidden: Option<&TableRow<bool>>,
@@ -56,6 +58,7 @@ pub fn redistribute_hidden_widths(
 }
 
 /// Fraction-valued counterpart of [`redistribute_hidden_widths`].
+#[must_use]
 pub fn redistribute_hidden_fractions(
     fractions: &TableRow<f32>,
     hidden: Option<&TableRow<bool>>,

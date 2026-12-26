@@ -19,11 +19,13 @@ pub struct Rgba {
 
 impl Rgba {
     /// Returns this color with a different alpha.
+    #[must_use]
     pub fn with_alpha(self, a: u8) -> Self {
         Self { a, ..self }
     }
 
     /// Formats as `rgba(r, g, b, a)`, which Qt and GTK 3 accept.
+    #[must_use]
     pub fn css_rgba(self) -> String {
         format!(
             "rgba({}, {}, {}, {})",
@@ -36,8 +38,8 @@ impl Rgba {
 }
 
 impl From<Color> for Rgba {
-    fn from(c: Color) -> Self {
-        let [r, g, b, a] = c.to_array();
+    fn from(color: Color) -> Self {
+        let [r, g, b, a] = color.to_array();
         Self { r, g, b, a }
     }
 }

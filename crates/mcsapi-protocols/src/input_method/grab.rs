@@ -1,6 +1,7 @@
 //! The input method's keyboard grab: the seat's keys and keymap.
 
 use super::{InputMethod, InputMethodHandler};
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     reexports::{
         wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_keyboard_grab_v2::{
@@ -86,7 +87,7 @@ impl InputMethod {
             return;
         };
         if let Err(e) = file.with_fd(true, |fd, size| {
-            grab.keymap(KeymapFormat::XkbV1, fd, size as u32);
+            grab.keymap(KeymapFormat::XkbV1, fd, size.nearest());
         }) {
             warn!(error = %e, "cannot send the keymap to the input method");
         }

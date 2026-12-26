@@ -3,7 +3,7 @@ mod dynamic_spacing;
 
 use proc_macro::TokenStream;
 
-/// Generates the DynamicSpacing enum used for density-aware spacing in the UI.
+/// Generates the `DynamicSpacing` enum used for density-aware spacing in the UI.
 #[proc_macro]
 pub fn derive_dynamic_spacing(input: TokenStream) -> TokenStream {
     dynamic_spacing::derive_spacing(input)
@@ -36,7 +36,7 @@ pub fn derive_dynamic_spacing(input: TokenStream) -> TokenStream {
 /// }
 /// ```
 ///
-/// This example will add MyComponent to the ComponentRegistry.
+/// This example will add `MyComponent` to the `ComponentRegistry`.
 #[proc_macro_derive(RegisterComponent)]
 pub fn derive_register_component(input: TokenStream) -> TokenStream {
     derive_register_component::derive_register_component(input)

@@ -12,6 +12,7 @@ repository.workspace = true
 accesskit = { workspace = true, features = ["enumn"] }
 mcsapi-a11y.workspace = true
 mcsapi-canvas.workspace = true
+mcsapi-nearest.workspace = true
 mcsapi.workspace = true
 # Its key names.
 smithay.workspace = true
@@ -21,3 +22,6 @@ tracing.workspace = true
 [features]
 # Pictures of GPUI windows, for a shell that draws with them.
 gpui = ["dep:smithay-gpui", "smithay-gpui/gpui"]
+
+[lints]
+workspace = true

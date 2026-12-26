@@ -27,6 +27,7 @@ pub trait StyledExt: Styled + Sized {
     /// Horizontally stacks elements.
     ///
     /// Sets `flex()`, `flex_row()`, `items_center()`
+    #[must_use]
     fn h_flex(self) -> Self {
         self.flex().flex_row().items_center()
     }
@@ -34,6 +35,7 @@ pub trait StyledExt: Styled + Sized {
     /// Vertically stacks elements.
     ///
     /// Sets `flex()`, `flex_col()`
+    #[must_use]
     fn v_flex(self) -> Self {
         self.flex().flex_col()
     }
@@ -43,6 +45,7 @@ pub trait StyledExt: Styled + Sized {
     /// Sets `bg()`, `rounded_lg()`, `border()`, `border_color()`, `shadow()`
     ///
     /// Example Elements: Title Bar, Panel, Tab Bar, Editor
+    #[must_use]
     fn elevation_1(self, cx: &App) -> Self {
         elevated(self, cx, ElevationIndex::Surface)
     }
@@ -50,6 +53,7 @@ pub trait StyledExt: Styled + Sized {
     /// See [`elevation_1`](Self::elevation_1).
     ///
     /// Renders a borderless version [`elevation_1`](Self::elevation_1).
+    #[must_use]
     fn elevation_1_borderless(self, cx: &mut App) -> Self {
         elevated_borderless(self, cx, ElevationIndex::Surface)
     }
@@ -59,6 +63,7 @@ pub trait StyledExt: Styled + Sized {
     /// Sets `bg()`, `rounded_lg()`, `border()`, `border_color()`, `shadow()`
     ///
     /// Examples: Notifications, Palettes, Detached/Floating Windows, Detached/Floating Panels
+    #[must_use]
     fn elevation_2(self, cx: &App) -> Self {
         elevated(self, cx, ElevationIndex::ElevatedSurface)
     }
@@ -66,6 +71,7 @@ pub trait StyledExt: Styled + Sized {
     /// See [`elevation_2`](Self::elevation_2).
     ///
     /// Renders a borderless version [`elevation_2`](Self::elevation_2).
+    #[must_use]
     fn elevation_2_borderless(self, cx: &mut App) -> Self {
         elevated_borderless(self, cx, ElevationIndex::ElevatedSurface)
     }
@@ -79,6 +85,7 @@ pub trait StyledExt: Styled + Sized {
     /// Sets `bg()`, `rounded_lg()`, `border()`, `border_color()`, `shadow()`
     ///
     /// Examples: Settings Modal, Channel Management, Wizards/Setup UI, Dialogs
+    #[must_use]
     fn elevation_3(self, cx: &App) -> Self {
         elevated(self, cx, ElevationIndex::ModalSurface)
     }
@@ -86,46 +93,55 @@ pub trait StyledExt: Styled + Sized {
     /// See [`elevation_3`](Self::elevation_3).
     ///
     /// Renders a borderless version [`elevation_3`](Self::elevation_3).
+    #[must_use]
     fn elevation_3_borderless(self, cx: &mut App) -> Self {
         elevated_borderless(self, cx, ElevationIndex::ModalSurface)
     }
 
     /// The theme's primary border color.
+    #[must_use]
     fn border_primary(self, cx: &mut App) -> Self {
         self.border_color(cx.theme().colors().border)
     }
 
     /// The theme's secondary or muted border color.
+    #[must_use]
     fn border_muted(self, cx: &mut App) -> Self {
         self.border_color(cx.theme().colors().border_variant)
     }
 
     /// Sets the background color to red for debugging when building UI.
+    #[must_use]
     fn debug_bg_red(self) -> Self {
         self.bg(hsla(0. / 360., 1., 0.5, 1.))
     }
 
     /// Sets the background color to green for debugging when building UI.
+    #[must_use]
     fn debug_bg_green(self) -> Self {
         self.bg(hsla(120. / 360., 1., 0.5, 1.))
     }
 
     /// Sets the background color to blue for debugging when building UI.
+    #[must_use]
     fn debug_bg_blue(self) -> Self {
         self.bg(hsla(240. / 360., 1., 0.5, 1.))
     }
 
     /// Sets the background color to yellow for debugging when building UI.
+    #[must_use]
     fn debug_bg_yellow(self) -> Self {
         self.bg(hsla(60. / 360., 1., 0.5, 1.))
     }
 
     /// Sets the background color to cyan for debugging when building UI.
+    #[must_use]
     fn debug_bg_cyan(self) -> Self {
         self.bg(hsla(160. / 360., 1., 0.5, 1.))
     }
 
     /// Sets the background color to magenta for debugging when building UI.
+    #[must_use]
     fn debug_bg_magenta(self) -> Self {
         self.bg(hsla(300. / 360., 1., 0.5, 1.))
     }

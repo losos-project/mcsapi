@@ -19,6 +19,7 @@ pub enum AfterExit {
 
 impl RuntimeClient {
     /// Sets whether the compositor ends when it exits.
+    #[must_use]
     pub fn ends_session(mut self, ends_session: bool) -> Self {
         self.ends_session = ends_session;
         self

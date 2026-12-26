@@ -28,6 +28,7 @@ pub enum HeadlineSize {
 
 impl HeadlineSize {
     /// Returns the headline size in rems.
+    #[must_use]
     pub fn rems(self) -> Rems {
         match self {
             Self::XSmall => rems(0.88),
@@ -39,13 +40,10 @@ impl HeadlineSize {
     }
 
     /// Returns the line height for the headline size.
+    #[must_use]
     pub fn line_height(self) -> Rems {
         match self {
-            Self::XSmall => rems(1.6),
-            Self::Small => rems(1.6),
-            Self::Medium => rems(1.6),
-            Self::Large => rems(1.6),
-            Self::XLarge => rems(1.6),
+            Self::XSmall | Self::Small | Self::Medium | Self::Large | Self::XLarge => rems(1.6),
         }
     }
 }
@@ -83,12 +81,14 @@ impl Headline {
     }
 
     /// Set the size of the headline.
+    #[must_use]
     pub fn size(mut self, size: HeadlineSize) -> Self {
         self.size = size;
         self
     }
 
     /// Set the color of the headline.
+    #[must_use]
     pub fn color(mut self, color: Color) -> Self {
         self.color = color;
         self

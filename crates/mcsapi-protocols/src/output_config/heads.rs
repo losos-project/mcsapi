@@ -28,7 +28,7 @@ pub struct Mode {
 /// One output-management client's view of the output.
 pub(super) struct Head {
     pub(super) manager: ZwlrOutputManagerV1,
-    pub(super) head: ZwlrOutputHeadV1,
+    pub(super) resource: ZwlrOutputHeadV1,
     pub(super) mode: ZwlrOutputModeV1,
 }
 
@@ -88,11 +88,13 @@ impl OutputConfig {
             let Some(client) = head.manager.client() else {
                 continue;
             };
-            if mode_changed && let Some(new) = announce_mode::<D>(&dh, &client, &head.head, mode) {
+            if mode_changed
+                && let Some(new) = announce_mode::<D>(&dh, &client, &head.resource, mode)
+            {
                 std::mem::replace(&mut head.mode, new).finished();
             }
-            if head.head.version() >= 4 {
-                head.head.adaptive_sync(adaptive_sync(vrr));
+            if head.resource.version() >= 4 {
+                head.resource.adaptive_sync(adaptive_sync(vrr));
             }
             head.manager.done(config.serial);
         }
@@ -143,7 +145,7 @@ impl<D: OutputConfigHandler> GlobalDispatch<ZwlrOutputManagerV1, (), D> for Outp
         manager.done(config.serial);
         config.heads.push(Head {
             manager,
-            head,
+            resource: head,
             mode: mode_object,
         });
     }

@@ -1,6 +1,7 @@
 mod action;
 mod link_preview;
 
+use crate::handlers::ElementBuilder;
 use std::{borrow::Borrow, rc::Rc};
 
 use gpui::{AnyElement, AnyView, AppContext, IntoElement, Render};
@@ -19,7 +20,7 @@ pub struct Tooltip {
 #[derive(Clone, IntoElement)]
 enum Title {
     Str(SharedString),
-    Callback(Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>),
+    Callback(ElementBuilder),
 }
 
 impl From<SharedString> for Title {
@@ -90,11 +91,13 @@ impl Tooltip {
         }
     }
 
+    #[must_use]
     pub fn meta(mut self, meta: impl Into<SharedString>) -> Self {
         self.meta = Some(meta.into());
         self
     }
 
+    #[must_use]
     pub fn key_binding(mut self, key_binding: impl Into<Option<KeyBinding>>) -> Self {
         self.key_binding = key_binding.into();
         self

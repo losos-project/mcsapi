@@ -35,6 +35,7 @@ pub enum ButtonSize {
 
 impl ButtonSize {
     /// Height in logical pixels.
+    #[must_use]
     pub fn height(self) -> f32 {
         match self {
             Self::Sm => 32.0,
@@ -44,6 +45,7 @@ impl ButtonSize {
     }
 
     /// Horizontal padding in logical pixels.
+    #[must_use]
     pub fn padding_x(self) -> f32 {
         match self {
             Self::Sm => 12.0,

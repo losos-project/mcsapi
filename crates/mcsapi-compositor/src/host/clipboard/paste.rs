@@ -64,6 +64,6 @@ impl<S: Shell + 'static> Host<S> {
             return;
         }
         self.chrome_events.push(Event::Pasted(text));
-        self.dirty = true;
+        self.redraw.dirty = true;
     }
 }

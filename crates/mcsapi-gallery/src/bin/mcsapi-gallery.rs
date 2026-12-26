@@ -25,11 +25,13 @@ fn usage() -> String {
         "usage: mcsapi-gallery [--theme <preset>] [--search <text>] [widget]\npresets:",
     );
     for preset in &PRESETS {
-        text += &format!("\n  {}", preset.name.to_lowercase());
+        text += "\n  ";
+        text += &preset.name.to_lowercase();
     }
     text += "\nwidgets:";
     for specimen in specimens() {
-        text += &format!("\n  {}", specimen.name);
+        text += "\n  ";
+        text += specimen.name;
     }
     text
 }
@@ -76,7 +78,7 @@ fn main() -> miette::Result<()> {
         match arg.as_str() {
             "--theme" => match args.next() {
                 Some(name) if PRESETS.iter().any(|p| p.name.eq_ignore_ascii_case(&name)) => {
-                    options.preset = Some(name)
+                    options.preset = Some(name);
                 }
                 Some(name) => return Err(bad(format!("no theme preset named {name}")).into()),
                 None => return Err(bad("--theme needs a preset").into()),

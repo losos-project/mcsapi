@@ -14,6 +14,7 @@ pub struct Late {
 
 impl Late {
     /// The frame that is drawn next.
+    #[must_use]
     pub fn frame(&self) -> u64 {
         self.frame
     }
@@ -26,6 +27,7 @@ impl Late {
     }
 
     /// Whether anything waits for the next frame.
+    #[must_use]
     pub fn waits(&self) -> bool {
         !self.surfaces.is_empty()
     }

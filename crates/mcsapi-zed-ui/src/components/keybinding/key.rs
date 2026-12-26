@@ -13,14 +13,13 @@ pub(super) fn render_key(
     style: KeyBindingStyle,
 ) -> AnyElement {
     let key_icon = icon_for_key(key, platform_style);
-    match key_icon {
-        Some(icon) => KeyIcon::new(icon, color).size(size).into_any_element(),
-        None => {
-            let key = capitalize(key);
-            match style {
-                KeyBindingStyle::Default => Key::new(&key, color).size(size).into_any_element(),
-                KeyBindingStyle::Label => LabelKey::new(&key, color).size(size).into_any_element(),
-            }
+    if let Some(icon) = key_icon {
+        KeyIcon::new(icon, color).size(size).into_any_element()
+    } else {
+        let key = capitalize(key);
+        match style {
+            KeyBindingStyle::Default => Key::new(&key, color).size(size).into_any_element(),
+            KeyBindingStyle::Label => LabelKey::new(&key, color).size(size).into_any_element(),
         }
     }
 }
@@ -33,17 +32,15 @@ pub(super) fn icon_for_key(key: &str, platform_style: PlatformStyle) -> Option<I
         "down" => Some(IconName::ArrowDown),
         "backspace" => Some(IconName::Backspace),
         "delete" => Some(IconName::Delete),
-        "return" => Some(IconName::Return),
-        "enter" => Some(IconName::Return),
+        "return" | "enter" => Some(IconName::Return),
         "tab" => Some(IconName::Tab),
         "space" => Some(IconName::Space),
         "escape" => Some(IconName::Escape),
         "pagedown" => Some(IconName::PageDown),
         "pageup" => Some(IconName::PageUp),
         "shift" if platform_style == PlatformStyle::Mac => Some(IconName::Shift),
-        "control" if platform_style == PlatformStyle::Mac => Some(IconName::Control),
         "platform" if platform_style == PlatformStyle::Mac => Some(IconName::Command),
-        "function" if platform_style == PlatformStyle::Mac => Some(IconName::Control),
+        "control" | "function" if platform_style == PlatformStyle::Mac => Some(IconName::Control),
         "alt" if platform_style == PlatformStyle::Mac => Some(IconName::Option),
         _ => None,
     }
@@ -51,14 +48,14 @@ pub(super) fn icon_for_key(key: &str, platform_style: PlatformStyle) -> Option<I
 
 #[derive(IntoElement)]
 pub struct Key {
-    key: SharedString,
+    text: SharedString,
     color: Option<Color>,
     size: Option<AbsoluteLength>,
 }
 
 impl RenderOnce for Key {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let single_char = self.key.len() == 1;
+        let single_char = self.text.len() == 1;
         let size = self
             .size
             .unwrap_or_else(|| TextSize::default().rems(cx).into());
@@ -76,19 +73,20 @@ impl RenderOnce for Key {
             .text_size(size)
             .line_height(relative(1.))
             .text_color(self.color.unwrap_or(Color::Muted).color(cx))
-            .child(self.key)
+            .child(self.text)
     }
 }
 
 impl Key {
     pub fn new(key: impl Into<SharedString>, color: Option<Color>) -> Self {
         Self {
-            key: key.into(),
+            text: key.into(),
             color,
             size: None,
         }
     }
 
+    #[must_use]
     pub fn size(mut self, size: impl Into<Option<AbsoluteLength>>) -> Self {
         self.size = size.into();
         self
@@ -148,6 +146,7 @@ impl RenderOnce for KeyIcon {
 }
 
 impl KeyIcon {
+    #[must_use]
     pub fn new(icon: IconName, color: Option<Color>) -> Self {
         Self {
             icon,
@@ -156,6 +155,7 @@ impl KeyIcon {
         }
     }
 
+    #[must_use]
     pub fn size(mut self, size: impl Into<Option<AbsoluteLength>>) -> Self {
         self.size = size.into();
         self

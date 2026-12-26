@@ -117,7 +117,7 @@ impl RenderOnce for Avatar {
     }
 }
 
-/// shadcn's AspectRatio: children sized to a fixed width-to-height ratio.
+/// shadcn's `AspectRatio`: children sized to a fixed width-to-height ratio.
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct AspectRatio {

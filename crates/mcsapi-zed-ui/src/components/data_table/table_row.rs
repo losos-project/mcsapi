@@ -26,6 +26,7 @@ impl<T> TableRow<T> {
     ///
     /// # Panics
     /// Panics if `data.len() != expected_length`.
+    #[must_use]
     pub fn from_vec(data: Vec<T>, expected_length: usize) -> Self {
         Self::try_from_vec(data, expected_length).unwrap_or_else(|e| {
             let name = type_name::<Vec<T>>();
@@ -36,16 +37,18 @@ impl<T> TableRow<T> {
     /// Attempts to construct a `TableRow` from a `Vec<T>`, returning an error if the length does not match `expected_len`.
     ///
     /// This is a fallible alternative to `from_vec`, allowing you to handle inconsistent row lengths gracefully.
-    /// Returns `Ok(TableRow)` if the length matches, or an `Err` with a descriptive message otherwise.
+    ///
+    /// # Errors
+    /// When `data` is not `expected_len` long. The error says which lengths they are.
     pub fn try_from_vec(data: Vec<T>, expected_len: usize) -> Result<Self, String> {
-        if data.len() != expected_len {
+        if data.len() == expected_len {
+            Ok(Self(data))
+        } else {
             Err(format!(
                 "Row length {} does not match expected {}",
                 data.len(),
                 expected_len
             ))
-        } else {
-            Ok(Self(data))
         }
     }
 
@@ -67,6 +70,7 @@ impl<T> TableRow<T> {
         self.0.get(col.into())
     }
 
+    #[must_use]
     pub fn as_slice(&self) -> &[T] {
         &self.0
     }
@@ -75,6 +79,7 @@ impl<T> TableRow<T> {
         &mut self.0
     }
 
+    #[must_use]
     pub fn into_vec(self) -> Vec<T> {
         self.0
     }
@@ -123,6 +128,7 @@ impl<T> TableRow<T> {
     }
 
     /// Number of columns (alias to `len()` with more semantic meaning)
+    #[must_use]
     pub fn cols(&self) -> usize {
         self.0.len()
     }
