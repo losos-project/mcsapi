@@ -16,7 +16,7 @@ craneLib.devShell {
   inputsFrom = [ deps ];
   packages = with pkgs; [
     rust-analyzer
-    bun # tools/check-lines
+    bun # tools/check-lines and bindings/node
     # No cargo-llvm-cov: with nixpkgs' rustc 1.99, a test binary
     # built with -C instrument-coverage crashes (SIGSEGV) as it
     # writes its profile, so the package fails its own tests and

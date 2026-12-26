@@ -27,3 +27,6 @@ rustc-ice-*.txt
 .direnv/
 result
 result-*
+
+# What Bun installs from bun.lock.
+node_modules/

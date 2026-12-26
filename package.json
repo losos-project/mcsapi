@@ -1,0 +1,5 @@
+{
+  "name": "mcsapi-workspace",
+  "private": true,
+  "workspaces": ["bindings/node"]
+}
