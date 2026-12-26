@@ -26,7 +26,7 @@ impl<S: Shell> Host<S> {
         if full.is_none() && clean.is_none() {
             return;
         }
-        for request in std::mem::take(&mut self.captures) {
+        for request in std::mem::take(&mut self.agent.captures) {
             let frame = if request.exclude_overlay {
                 clean.clone().or_else(|| full.clone())
             } else {

@@ -14,7 +14,7 @@ use crate::{Handler, Tokens, actions::pressable};
 #[must_use = "add it as a child"]
 pub struct Tabs {
     id: ElementId,
-    tabs: Vec<SharedString>,
+    titles: Vec<SharedString>,
     selected: usize,
     on_change: Option<Handler<usize>>,
 }
@@ -28,7 +28,7 @@ impl Tabs {
     ) -> Self {
         Self {
             id: id.into(),
-            tabs: tabs.into_iter().map(Into::into).collect(),
+            titles: tabs.into_iter().map(Into::into).collect(),
             selected,
             on_change: None,
         }
@@ -57,11 +57,11 @@ impl RenderOnce for Tabs {
             .bg(t.field)
             .border_1()
             .border_color(t.border)
-            .children(self.tabs.into_iter().enumerate().map(|(index, tab)| {
+            .children(self.titles.into_iter().enumerate().map(|(index, tab)| {
                 let active = index == self.selected;
                 let on_click = self.on_change.clone().map(|handler| {
                     Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                        handler(&index, window, cx)
+                        handler(&index, window, cx);
                     }) as Handler<ClickEvent>
                 });
                 pressable(index.into(), false, on_click, &t)

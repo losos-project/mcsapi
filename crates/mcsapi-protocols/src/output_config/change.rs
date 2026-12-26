@@ -1,7 +1,7 @@
 //! What a configuration asks of the head.
 
 use super::{OutputConfig, OutputConfigHandler};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use smithay::reexports::{
     wayland_protocols_wlr::output_management::v1::server::{
@@ -56,7 +56,7 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationHeadV1, Mutex<HeadC
         _data_init: &mut DataInit<'_, D>,
     ) {
         use zwlr_output_configuration_head_v1::{Error, Request};
-        let mut change = change.lock().unwrap_or_else(|e| e.into_inner());
+        let mut change = change.lock().unwrap_or_else(PoisonError::into_inner);
         let set = |head: &ZwlrOutputConfigurationHeadV1, already: bool, error: Error| {
             if already {
                 head.post_error(error, "already set in this configuration");

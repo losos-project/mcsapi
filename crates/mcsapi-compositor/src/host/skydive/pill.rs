@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use super::super::Host;
 #[cfg(feature = "gpui")]
 use mcsapi_canvas::Vec2;
-use mcsapi_shell::{KeyInput, Keysym, Shell};
+use mcsapi_shell::{KeyInput, Keysym, Modifier, Shell};
 #[cfg(feature = "gpui")]
 use smithay_gpui::{Input, Request};
 
@@ -38,7 +38,7 @@ impl Pill {
         if !key.pressed {
             return self.held.remove(&keycode);
         }
-        let takes = self.typing && !key.mods.logo && !key.sym.is_modifier_key();
+        let takes = self.typing && !key.mods.holds(Modifier::Logo) && !key.sym.is_modifier_key();
         if takes {
             self.held.insert(keycode);
         }
@@ -49,10 +49,10 @@ impl Pill {
 impl<S: Shell> Host<S> {
     /// Gives the overlay the person's keyboard, or takes it back.
     pub(super) fn skydive_types(&mut self, typing: bool) {
-        if self.skydive_pill.typing == typing {
+        if self.skydive.pill.typing == typing {
             return;
         }
-        self.skydive_pill.typing = typing;
+        self.skydive.pill.typing = typing;
         #[cfg(feature = "gpui")]
         self.ask_skydive(|window| Request::Active {
             window,
@@ -63,7 +63,7 @@ impl<S: Shell> Host<S> {
     /// Hands a key typed into the overlay to it; `true` if it took it. Enter
     /// and Escape give the keyboard back to the window below.
     pub(super) fn skydive_typed(&mut self, key: &KeyInput, keycode: u32) -> bool {
-        if self.synthetic || !self.skydive_pill.takes(key, keycode) {
+        if self.routing.synthetic || !self.skydive.pill.takes(key, keycode) {
             return false;
         }
         #[cfg(feature = "gpui")]
@@ -84,7 +84,7 @@ impl<S: Shell> Host<S> {
 
     #[cfg(feature = "gpui")]
     fn ask_skydive(&self, request: impl FnOnce(smithay_gpui::WindowId) -> Request) -> bool {
-        let layer = self.skydive_gpui.as_ref();
+        let layer = self.skydive.overlay.as_ref();
         let Some((layer, window)) = layer.and_then(|l| Some((l, l.primary_window()?))) else {
             return false;
         };
@@ -96,7 +96,7 @@ impl<S: Shell> Host<S> {
     /// since it opened.
     #[cfg(feature = "gpui")]
     pub(super) fn fit_skydive(&mut self, output: Vec2) {
-        let new = self.skydive_pill.fitted != Some(output);
+        let new = self.skydive.pill.fitted != Some(output);
         if new
             && self.ask_skydive(|window| Request::Resize {
                 window,
@@ -105,7 +105,7 @@ impl<S: Shell> Host<S> {
                 scale: 1.0,
             })
         {
-            self.skydive_pill.fitted = Some(output);
+            self.skydive.pill.fitted = Some(output);
         }
     }
 }
@@ -113,16 +113,18 @@ impl<S: Shell> Host<S> {
 #[cfg(test)]
 mod tests {
     use super::Pill;
-    use mcsapi_shell::{KeyInput, Keysym, Modifiers};
+    use mcsapi_shell::{KeyInput, Keysym, Modifier, Modifiers};
 
     fn key(sym: Keysym, pressed: bool, logo: bool) -> KeyInput {
+        let none = Modifiers::default();
         KeyInput {
             sym,
             text: sym.key_char(),
             pressed,
-            mods: Modifiers {
-                logo,
-                ..Modifiers::default()
+            mods: if logo {
+                none.with(Modifier::Logo)
+            } else {
+                none
             },
         }
     }

@@ -1,5 +1,7 @@
 //! What happened since the last frame.
 
+use mcsapi_nearest::Nearest;
+
 use crate::{Id, Pos2, Rect, Vec2};
 
 /// A button of the pointer.
@@ -85,7 +87,7 @@ impl Frame {
     /// Seconds since the pointer moved.
     #[must_use]
     pub fn rested(&self) -> f32 {
-        (self.input.time - self.moved) as f32
+        (self.input.time - self.moved).nearest()
     }
 
     /// The buttons that went down, or up, in this frame.

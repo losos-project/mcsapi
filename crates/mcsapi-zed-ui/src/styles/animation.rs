@@ -14,14 +14,15 @@ pub enum AnimationDuration {
 }
 
 impl AnimationDuration {
+    #[must_use]
     pub fn duration(&self) -> Duration {
         Duration::from_millis(*self as u64)
     }
 }
 
-impl Into<std::time::Duration> for AnimationDuration {
-    fn into(self) -> Duration {
-        self.duration()
+impl From<AnimationDuration> for std::time::Duration {
+    fn from(val: AnimationDuration) -> Self {
+        val.duration()
     }
 }
 

@@ -32,6 +32,7 @@ pub struct Geometry {
 
 impl Geometry {
     /// The sizes the components have with `tokens`.
+    #[must_use]
     pub fn of(tokens: &Tokens) -> Self {
         let (control, small) = (ButtonSize::Default, ButtonSize::Sm);
         let radius = f32::from(tokens.radius);
@@ -48,6 +49,12 @@ impl Geometry {
             border_width: 1.0,
             ring_width: 2.0,
         }
+    }
+
+    /// A text field's `min-height` in GTK and Qt, which leave its padding and
+    /// border out of that.
+    pub(crate) fn entry_height(&self) -> f32 {
+        (self.control_height - 2.0 * (self.input_padding_y + self.border_width)).max(0.0)
     }
 }
 
@@ -71,6 +78,7 @@ pub struct Fonts {
 impl Fonts {
     /// The theme's families, then an emoji font and a generic CSS family
     /// for what those lack.
+    #[must_use]
     pub fn of(fonts: &ThemeFonts) -> Self {
         let families = |family: &str, generic: &str| {
             [family, "Noto Emoji", generic].map(str::to_owned).to_vec()

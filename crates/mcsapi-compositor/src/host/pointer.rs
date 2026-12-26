@@ -2,6 +2,7 @@
 
 use mcsapi::WindowId;
 use mcsapi_canvas::{Event as Happened, Pos2, Vec2};
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     backend::input::{Axis, AxisSource},
     input::pointer::{AxisFrame, MotionEvent},
@@ -23,11 +24,11 @@ pub(super) enum Route {
 
 impl<S: Shell + 'static> Host<S> {
     pub(super) fn point(&self) -> (i32, i32) {
-        (self.pointer.x as i32, self.pointer.y as i32)
+        (self.pointer.x.nearest(), self.pointer.y.nearest())
     }
 
     pub(super) fn canvas_pos(&self) -> Pos2 {
-        Pos2::new(self.pointer.x as f32, self.pointer.y as f32)
+        Pos2::new(self.pointer.x.nearest(), self.pointer.y.nearest())
     }
 
     pub(super) fn chrome_wants_pointer(&self) -> bool {
@@ -36,14 +37,16 @@ impl<S: Shell + 'static> Host<S> {
     }
 
     pub(super) fn pointer_motion(&mut self, time: u32) {
-        if !self.synthetic {
-            self.human_pointer = self.pointer;
+        if !self.routing.synthetic {
+            self.routing.human_pointer = self.pointer;
         }
         let pos = self.canvas_pos();
         if self.skydive_takes_motion(pos) {
             return;
         }
-        if self.route == Some(Route::Layer) || (self.route.is_none() && self.pointer_on_layer()) {
+        if self.routing.route == Some(Route::Layer)
+            || (self.routing.route.is_none() && self.pointer_on_layer())
+        {
             self.chrome_events.push(Happened::Left);
             let focus = self.surface_under();
             if let Some(pointer) = self.seat.get_pointer() {
@@ -62,11 +65,14 @@ impl<S: Shell + 'static> Host<S> {
             return;
         }
         self.chrome_events.push(Happened::Moved(pos));
-        let route = self.route.unwrap_or(if self.chrome_wants_pointer() {
-            Route::Chrome
-        } else {
-            Route::Content(None)
-        });
+        let route = self
+            .routing
+            .route
+            .unwrap_or(if self.chrome_wants_pointer() {
+                Route::Chrome
+            } else {
+                Route::Content(None)
+            });
         if route == Route::Shell {
             self.shell.pointer_motion(self.point());
         }
@@ -93,8 +99,8 @@ impl<S: Shell + 'static> Host<S> {
     /// Ends a press that was going to content. The rest of it goes to the
     /// chrome; the client gets a leave instead of motion and a release.
     pub(super) fn cancel_pointer_route(&mut self) {
-        self.route = Some(Route::Chrome);
-        self.cancelled_press = true;
+        self.routing.route = Some(Route::Chrome);
+        self.routing.cancelled_press = true;
         if let Some(pointer) = self.seat.get_pointer() {
             let serial = SERIAL_COUNTER.next_serial();
             let time = self.now_ms();
@@ -120,8 +126,10 @@ impl<S: Shell + 'static> Host<S> {
         let stop = fingers && h == 0.0 && v == 0.0;
         self.skydive_scrolled();
         if self.chrome_scrolls() {
-            self.chrome_events
-                .push(Happened::Scrolled(Vec2::new(-h as f32, -v as f32)));
+            self.chrome_events.push(Happened::Scrolled(Vec2::new(
+                (-h).nearest(),
+                (-v).nearest(),
+            )));
             return;
         }
         let mut frame = AxisFrame::new(time).source(source);
@@ -131,7 +139,7 @@ impl<S: Shell + 'static> Host<S> {
             }
             // A wheel also turns in steps of 120, the part GPUI goes by.
             if units != 0.0 && source == AxisSource::Wheel {
-                frame = frame.v120(axis, (units * 120.0 / 15.0).round() as i32);
+                frame = frame.v120(axis, (units * 120.0 / 15.0).round().nearest());
             }
         }
         if stop {

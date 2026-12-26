@@ -40,41 +40,49 @@ impl AlertModal {
         }
     }
 
+    #[must_use]
     pub fn title(mut self, title: impl Into<SharedString>) -> Self {
         self.title = Some(title.into());
         self
     }
 
+    #[must_use]
     pub fn header(mut self, header: impl IntoElement) -> Self {
         self.header = Some(header.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn footer(mut self, footer: impl IntoElement) -> Self {
         self.footer = Some(footer.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn primary_action(mut self, primary_action: impl Into<SharedString>) -> Self {
         self.primary_action = Some(primary_action.into());
         self
     }
 
+    #[must_use]
     pub fn dismiss_label(mut self, dismiss_label: impl Into<SharedString>) -> Self {
         self.dismiss_label = Some(dismiss_label.into());
         self
     }
 
+    #[must_use]
     pub fn width(mut self, width: impl Into<DefiniteLength>) -> Self {
         self.width = Some(width.into());
         self
     }
 
+    #[must_use]
     pub fn key_context(mut self, key_context: impl Into<String>) -> Self {
         self.key_context = Some(key_context.into());
         self
     }
 
+    #[must_use]
     pub fn on_action<A: Action>(
         mut self,
         listener: impl Fn(&A, &mut Window, &mut App) + 'static,
@@ -84,6 +92,7 @@ impl AlertModal {
         self
     }
 
+    #[must_use]
     pub fn track_focus(mut self, focus_handle: &gpui::FocusHandle) -> Self {
         self.focus_handle = Some(focus_handle.clone());
         self
@@ -159,6 +168,6 @@ impl RenderOnce for AlertModal {
 
 impl ParentElement for AlertModal {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }

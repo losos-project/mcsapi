@@ -37,6 +37,7 @@ impl Reserved {
     }
 
     /// `bounds` without the reserved strips.
+    #[must_use]
     pub fn shrink(self, bounds: Geometry) -> Geometry {
         let mut g = bounds;
         g.loc.x += self.left;

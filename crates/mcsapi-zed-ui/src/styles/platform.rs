@@ -31,6 +31,7 @@ pub enum PlatformStyle {
 
 impl PlatformStyle {
     /// Returns the [`PlatformStyle`] for the current platform.
+    #[must_use]
     pub const fn platform() -> Self {
         if cfg!(any(target_os = "linux", target_os = "freebsd")) {
             Self::Linux

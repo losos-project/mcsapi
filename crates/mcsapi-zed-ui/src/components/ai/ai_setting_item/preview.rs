@@ -2,7 +2,7 @@
 
 use super::{AiSettingItem, AiSettingItemSource, AiSettingItemStatus};
 use crate::prelude::*;
-use gpui::SharedString;
+use component::ComponentExample;
 
 impl Component for AiSettingItem {
     fn scope() -> ComponentScope {
@@ -25,35 +25,23 @@ impl Component for AiSettingItem {
                 .bg(cx.theme().colors().panel_background)
         };
 
-        let details_row = |icon_name: IconName, icon_color: Color, message: &str| {
-            h_flex()
-                .py_1()
-                .min_w_0()
-                .w_full()
-                .gap_2()
-                .justify_between()
-                .child(
-                    h_flex()
-                        .pr_4()
-                        .min_w_0()
-                        .w_full()
-                        .gap_2()
-                        .child(
-                            Icon::new(icon_name)
-                                .size(IconSize::XSmall)
-                                .color(icon_color),
-                        )
-                        .child(
-                            div().min_w_0().flex_1().child(
-                                Label::new(SharedString::from(message.to_string()))
-                                    .color(Color::Muted)
-                                    .size(LabelSize::Small),
-                            ),
-                        ),
-                )
-        };
+        let mut examples = Self::server_examples(&container);
+        examples.extend(Self::agent_examples(&container));
+        examples.push(Self::error_example(&container));
 
-        let examples = vec![
+        example_group(examples).vertical().into_any_element()
+    }
+}
+
+impl AiSettingItem {
+    fn small_muted_button(id: &'static str, icon: IconName) -> IconButton {
+        IconButton::new(id, icon)
+            .icon_size(IconSize::Small)
+            .icon_color(Color::Muted)
+    }
+
+    fn server_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExample> {
+        vec![
             single_example(
                 "MCP server with letter avatar (running)",
                 container()
@@ -65,16 +53,8 @@ impl Component for AiSettingItem {
                             AiSettingItemSource::Extension,
                         )
                         .detail_label("3 tools")
-                        .action(
-                            IconButton::new("menu", IconName::Settings)
-                                .icon_size(IconSize::Small)
-                                .icon_color(Color::Muted),
-                        )
-                        .action(
-                            IconButton::new("toggle", IconName::Check)
-                                .icon_size(IconSize::Small)
-                                .icon_color(Color::Muted),
-                        ),
+                        .action(Self::small_muted_button("menu", IconName::Settings))
+                        .action(Self::small_muted_button("toggle", IconName::Check)),
                     )
                     .into_any_element(),
             ),
@@ -100,6 +80,11 @@ impl Component for AiSettingItem {
                     ))
                     .into_any_element(),
             ),
+        ]
+    }
+
+    fn agent_examples(container: &dyn Fn() -> Div) -> Vec<ComponentExample> {
+        vec![
             single_example(
                 "Agent with icon (running)",
                 container()
@@ -115,16 +100,8 @@ impl Component for AiSettingItem {
                                 .size(IconSize::Small)
                                 .color(Color::Muted),
                         )
-                        .action(
-                            IconButton::new("restart", IconName::RotateCw)
-                                .icon_size(IconSize::Small)
-                                .icon_color(Color::Muted),
-                        )
-                        .action(
-                            IconButton::new("delete", IconName::Trash)
-                                .icon_size(IconSize::Small)
-                                .icon_color(Color::Muted),
-                        ),
+                        .action(Self::small_muted_button("restart", IconName::RotateCw))
+                        .action(Self::small_muted_button("delete", IconName::Trash)),
                     )
                     .into_any_element(),
             ),
@@ -146,33 +123,57 @@ impl Component for AiSettingItem {
                     )
                     .into_any_element(),
             ),
-            single_example(
-                "Error with details",
-                container()
-                    .child(
-                        AiSettingItem::new(
-                            "error-mcp",
-                            "Amplitude",
-                            AiSettingItemStatus::Error,
-                            AiSettingItemSource::Extension,
-                        )
-                        .details(
-                            details_row(
-                                IconName::XCircle,
-                                Color::Error,
-                                "Failed to connect: connection refused",
-                            )
-                            .child(
-                                Button::new("logout", "Log Out")
-                                    .style(ButtonStyle::Outlined)
-                                    .label_size(LabelSize::Small),
-                            ),
-                        ),
-                    )
-                    .into_any_element(),
-            ),
-        ];
+        ]
+    }
 
-        example_group(examples).vertical().into_any_element()
+    fn error_example(container: &dyn Fn() -> Div) -> ComponentExample {
+        single_example(
+            "Error with details",
+            container()
+                .child(
+                    AiSettingItem::new(
+                        "error-mcp",
+                        "Amplitude",
+                        AiSettingItemStatus::Error,
+                        AiSettingItemSource::Extension,
+                    )
+                    .details(
+                        Self::error_details("Failed to connect: connection refused").child(
+                            Button::new("logout", "Log Out")
+                                .style(ButtonStyle::Outlined)
+                                .label_size(LabelSize::Small),
+                        ),
+                    ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn error_details(message: &'static str) -> Div {
+        h_flex()
+            .py_1()
+            .min_w_0()
+            .w_full()
+            .gap_2()
+            .justify_between()
+            .child(
+                h_flex()
+                    .pr_4()
+                    .min_w_0()
+                    .w_full()
+                    .gap_2()
+                    .child(
+                        Icon::new(IconName::XCircle)
+                            .size(IconSize::XSmall)
+                            .color(Color::Error),
+                    )
+                    .child(
+                        div().min_w_0().flex_1().child(
+                            Label::new(message)
+                                .color(Color::Muted)
+                                .size(LabelSize::Small),
+                        ),
+                    ),
+            )
     }
 }

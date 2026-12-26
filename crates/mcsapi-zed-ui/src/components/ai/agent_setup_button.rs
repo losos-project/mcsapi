@@ -1,3 +1,4 @@
+use crate::handlers::ClickHandler;
 use crate::prelude::*;
 use gpui::{ClickEvent, SharedString};
 
@@ -8,7 +9,7 @@ pub struct AgentSetupButton {
     name: Option<SharedString>,
     state: Option<AnyElement>,
     disabled: bool,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    on_click: Option<ClickHandler>,
 }
 
 impl AgentSetupButton {
@@ -23,26 +24,31 @@ impl AgentSetupButton {
         }
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: Icon) -> Self {
         self.icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn name(mut self, name: impl Into<SharedString>) -> Self {
         self.name = Some(name.into());
         self
     }
 
+    #[must_use]
     pub fn state(mut self, element: impl IntoElement) -> Self {
         self.state = Some(element.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
+    #[must_use]
     pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -85,7 +91,7 @@ impl RenderOnce for AgentSetupButton {
                 .p_1p5()
                 .gap_1()
                 .justify_center()
-                .when_some(self.icon, |this, icon| this.child(icon))
+                .when_some(self.icon, gpui::ParentElement::child)
                 .when_some(self.name, |this, name| {
                     this.child(Label::new(name).size(LabelSize::Small))
                 })
@@ -114,8 +120,8 @@ impl RenderOnce for AgentSetupButton {
                         .border_color(cx.theme().colors().border)
                 })
             })
-            .when_some(top_section, |this, section| this.child(section))
-            .when_some(bottom_section, |this, section| this.child(section))
+            .when_some(top_section, gpui::ParentElement::child)
+            .when_some(bottom_section, gpui::ParentElement::child)
             .when_some(self.on_click.filter(|_| is_clickable), |this, on_click| {
                 this.on_click(on_click)
             })

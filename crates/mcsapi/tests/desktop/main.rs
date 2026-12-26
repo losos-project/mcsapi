@@ -40,7 +40,7 @@ fn identities_and_workspace_configuration_are_validated() {
     assert!(
         desktop
             .workspaces()
-            .map(|ws| ws.id())
+            .map(mcsapi::Workspace::id)
             .eq([workspace(1), workspace(2)])
     );
 }
@@ -115,7 +115,10 @@ fn focus_and_layout_changes_preserve_workspace_identity_and_membership() {
     assert_eq!(desktop.focus(window(1)), Ok(()));
     desktop.promote_focused();
     assert_eq!(
-        desktop.workspaces().map(|ws| ws.id()).collect::<Vec<_>>(),
+        desktop
+            .workspaces()
+            .map(mcsapi::Workspace::id)
+            .collect::<Vec<_>>(),
         [workspace(1), workspace(9)]
     );
     assert!(desktop.workspaces().any(|ws| {
@@ -134,7 +137,10 @@ fn focus_and_layout_changes_preserve_workspace_identity_and_membership() {
     desktop.remove(window(1)).unwrap();
     assert!(desktop.workspaces().all(|ws| ws.windows().next().is_none()));
     assert_eq!(
-        desktop.workspaces().map(|ws| ws.id()).collect::<Vec<_>>(),
+        desktop
+            .workspaces()
+            .map(mcsapi::Workspace::id)
+            .collect::<Vec<_>>(),
         [workspace(1), workspace(9)]
     );
 }

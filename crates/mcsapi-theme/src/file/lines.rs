@@ -85,7 +85,7 @@ pub(super) fn tokenize(text: &str) -> Result<Vec<Entry>, ParseError> {
                 .map(str::trim)
                 .filter(|name| is_key(name))
                 .ok_or_else(|| error("expected a section header like [colors]"))?;
-            section = name.to_owned();
+            name.clone_into(&mut section);
             continue;
         }
         let (key, value) = trimmed
@@ -110,6 +110,7 @@ pub(super) fn tokenize(text: &str) -> Result<Vec<Entry>, ParseError> {
     Ok(entries)
 }
 
+/// A key as messages name it: with its section, if it is in one.
 pub(super) fn qualified(section: &str, key: &str) -> String {
     if section.is_empty() {
         key.to_owned()

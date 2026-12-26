@@ -25,6 +25,7 @@ pub enum VectorName {
 
 impl VectorName {
     /// Returns the path to this vector image.
+    #[must_use]
     pub fn path(&self) -> Arc<str> {
         let file_stem: &'static str = self.into();
         format!("images/{file_stem}.svg").into()
@@ -46,6 +47,7 @@ pub struct Vector {
 
 impl Vector {
     /// Creates a new [`Vector`] image with the given [`VectorName`] and size.
+    #[must_use]
     pub fn new(vector: VectorName, width: Rems, height: Rems) -> Self {
         Self {
             path: vector.path(),
@@ -56,17 +58,20 @@ impl Vector {
     }
 
     /// Creates a new [`Vector`] image where the width and height are the same.
+    #[must_use]
     pub fn square(vector: VectorName, size: Rems) -> Self {
         Self::new(vector, size, size)
     }
 
     /// Sets the vector color.
+    #[must_use]
     pub fn color(mut self, color: Color) -> Self {
         self.color = color;
         self
     }
 
     /// Sets the vector size.
+    #[must_use]
     pub fn size(mut self, size: impl Into<Size<Rems>>) -> Self {
         let size = size.into();
         self.size = size;

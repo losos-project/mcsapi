@@ -4,8 +4,9 @@ mod render;
 #[cfg(test)]
 mod tests;
 
+use crate::handlers::{ClickHandler, HoverHandler};
 use crate::prelude::*;
-use gpui::{ClickEvent, Hsla, SharedString};
+use gpui::{Hsla, SharedString};
 use std::{path::PathBuf, sync::Arc};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -33,13 +34,35 @@ pub struct ThreadItemWorktreeInfo {
     pub kind: WorktreeKind,
 }
 
+/// What holds the row at the moment: the selection, the keyboard or the pointer.
+#[derive(Default)]
+struct RowState {
+    selected: bool,
+    focused: bool,
+    hovered: bool,
+}
+
+/// How the row is laid out, whatever thread it shows.
+struct RowLayout {
+    icon_visible: bool,
+    rounded: bool,
+    is_truncated: bool,
+}
+
+/// What is special about the thread that the row shows.
+#[derive(Default)]
+struct ThreadTraits {
+    notified: bool,
+    is_remote: bool,
+    archived: bool,
+}
+
 #[derive(IntoElement, RegisterComponent)]
 pub struct ThreadItem {
     id: ElementId,
     icon: IconName,
     icon_char: Option<SharedString>,
     icon_color: Option<Color>,
-    icon_visible: bool,
     custom_icon_from_external_svg: Option<SharedString>,
     title: SharedString,
     title_slot: Option<AnyElement>,
@@ -47,22 +70,17 @@ pub struct ThreadItem {
     title_generating: bool,
     highlight_positions: Vec<usize>,
     timestamp: SharedString,
-    notified: bool,
     status: AgentThreadStatus,
-    selected: bool,
-    focused: bool,
-    hovered: bool,
-    rounded: bool,
-    is_truncated: bool,
+    row: RowState,
+    layout: RowLayout,
+    thread: ThreadTraits,
     added: Option<usize>,
     removed: Option<usize>,
     project_paths: Option<Arc<[PathBuf]>>,
     project_name: Option<SharedString>,
     worktrees: Vec<ThreadItemWorktreeInfo>,
-    is_remote: bool,
-    archived: bool,
-    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    on_hover: Box<dyn Fn(&bool, &mut Window, &mut App) + 'static>,
+    on_click: Option<ClickHandler>,
+    on_hover: HoverHandler,
     action_slot: Option<AnyElement>,
     base_bg: Option<Hsla>,
 }
@@ -74,7 +92,6 @@ impl ThreadItem {
             icon: IconName::ZedAgent,
             icon_char: None,
             icon_color: None,
-            icon_visible: true,
             custom_icon_from_external_svg: None,
             title: title.into(),
             title_slot: None,
@@ -82,20 +99,19 @@ impl ThreadItem {
             title_generating: false,
             highlight_positions: Vec::new(),
             timestamp: "".into(),
-            notified: false,
             status: AgentThreadStatus::default(),
-            selected: false,
-            focused: false,
-            hovered: false,
-            rounded: false,
-            is_truncated: true,
+            row: RowState::default(),
+            layout: RowLayout {
+                icon_visible: true,
+                rounded: false,
+                is_truncated: true,
+            },
+            thread: ThreadTraits::default(),
             added: None,
             removed: None,
             project_paths: None,
             project_name: None,
             worktrees: Vec::new(),
-            is_remote: false,
-            archived: false,
             on_click: None,
             on_hover: Box::new(|_, _, _| {}),
             action_slot: None,

@@ -9,6 +9,12 @@ rust-version = "1.95"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/mcsapi"
 
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"
+
 [workspace.dependencies]
 mcsapi = { path = "crates/mcsapi", version = "0.1.0" }
 mcsapi-ui = { path = "crates/mcsapi-ui", version = "0.1.0" }
@@ -19,6 +25,7 @@ smithay-gpui = { path = "crates/smithay-gpui", version = "0.1.0" }
 mcsapi-a11y = { path = "crates/mcsapi-a11y", version = "0.1.0" }
 mcsapi-canvas = { path = "crates/mcsapi-canvas", version = "0.1.0" }
 mcsapi-compositor = { path = "crates/mcsapi-compositor", version = "0.1.0" }
+mcsapi-nearest = { path = "crates/mcsapi-nearest", version = "0.1.0" }
 mcsapi-kms = { path = "crates/mcsapi-kms", version = "0.1.0" }
 mcsapi-protocols = { path = "crates/mcsapi-protocols", version = "0.1.0" }
 mcsapi-scene = { path = "crates/mcsapi-scene", version = "0.1.0" }

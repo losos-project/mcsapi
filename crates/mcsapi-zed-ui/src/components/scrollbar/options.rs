@@ -2,7 +2,7 @@
 
 use std::fmt::Debug;
 
-use gpui::{Along, Axis as ScrollbarAxis, IsZero, Pixels, Point, px};
+use gpui::{IsZero, Pixels, Point, px};
 
 pub enum ScrollAxes {
     Horizontal,
@@ -16,8 +16,8 @@ impl ScrollAxes {
         T: Debug + Default + PartialEq + Clone,
     {
         match self {
-            Self::Horizontal => point.apply_along(ScrollbarAxis::Horizontal, |_| value),
-            Self::Vertical => point.apply_along(ScrollbarAxis::Vertical, |_| value),
+            Self::Horizontal => Point { x: value, ..point },
+            Self::Vertical => Point { y: value, ..point },
             Self::Both => Point::new(value.clone(), value),
         }
     }
@@ -78,6 +78,7 @@ impl ScrollbarRevealPolicy {
 }
 
 impl ScrollbarStyle {
+    #[must_use]
     pub const fn to_pixels(&self) -> Pixels {
         match self {
             ScrollbarStyle::Regular => px(6.),

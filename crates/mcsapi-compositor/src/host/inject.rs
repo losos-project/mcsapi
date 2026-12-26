@@ -9,7 +9,8 @@ use tracing::warn;
 
 use super::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, Host};
 use mcsapi_canvas::Pos2;
-use mcsapi_shell::{Input, KeyInput, Modifiers, MouseButton, Shell};
+use mcsapi_nearest::Nearest as _;
+use mcsapi_shell::{Input, KeyInput, Modifier, Modifiers, MouseButton, Shell};
 
 impl<S: Shell> Host<S> {
     /// Feeds injected input through the same paths as the seat's.
@@ -23,14 +24,16 @@ impl<S: Shell> Host<S> {
         };
         match input {
             Input::Move { x, y } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(Pos2::new(x as f32, y as f32));
+                if self.skydive.active {
+                    self.skydive
+                        .cursor
+                        .move_to(Pos2::new(x.nearest(), y.nearest()));
                 }
                 self.move_pointer(x, y, time);
             }
             Input::Button { button, pressed } => {
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(pressed);
+                if self.skydive.active {
+                    self.skydive.cursor.set_clicking(pressed);
                 }
                 let state = if pressed {
                     ButtonState::Pressed
@@ -40,15 +43,17 @@ impl<S: Shell> Host<S> {
                 self.pointer_button(code(button), state, time);
             }
             Input::Click { x, y, button } => {
-                if self.skydive_active {
-                    self.agent_cursor.move_to(Pos2::new(x as f32, y as f32));
-                    self.agent_cursor.set_clicking(true);
+                if self.skydive.active {
+                    self.skydive
+                        .cursor
+                        .move_to(Pos2::new(x.nearest(), y.nearest()));
+                    self.skydive.cursor.set_clicking(true);
                 }
                 self.move_pointer(x, y, time);
                 self.pointer_button(code(button), ButtonState::Pressed, time);
                 self.pointer_button(code(button), ButtonState::Released, time);
-                if self.skydive_active {
-                    self.agent_cursor.set_clicking(false);
+                if self.skydive.active {
+                    self.skydive.cursor.set_clicking(false);
                 }
             }
             Input::Scroll { dx, dy } => {
@@ -102,10 +107,10 @@ impl<S: Shell> Host<S> {
         };
         let mut held = Vec::new();
         for (on, modifier) in [
-            (mods.ctrl, Keysym::Control_L),
-            (mods.alt, Keysym::Alt_L),
-            (mods.logo, Keysym::Super_L),
-            (mods.shift || shifted, Keysym::Shift_L),
+            (mods.holds(Modifier::Control), Keysym::Control_L),
+            (mods.holds(Modifier::Alt), Keysym::Alt_L),
+            (mods.holds(Modifier::Logo), Keysym::Super_L),
+            (mods.holds(Modifier::Shift) || shifted, Keysym::Shift_L),
         ] {
             if on && let Some((code, _)) = self.keycode_for(modifier) {
                 held.push(code);

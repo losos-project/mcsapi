@@ -56,7 +56,7 @@ fn every_builtin_theme_keeps_its_accent_legible() {
         // A theme written out reads back identically.
         let parsed = Theme::parse(&theme.to_text(), |_| None).unwrap();
         assert_eq!(parsed.theme, theme, "{id}");
-        assert!(parsed.warnings.is_empty());
+        assert_eq!(parsed.warnings, []);
     }
 }
 

@@ -5,44 +5,37 @@ mod render;
 pub use item::*;
 
 use crate::{ButtonLikeRounding, prelude::*};
-use gpui::relative;
+use gpui::{Corners, Edges, relative};
+use mcsapi_nearest::Nearest;
 
-/// The position of a [`ToggleButton`] within a group of buttons.
+/// The position of a [`ToggleButton`] within a group of buttons: the edges of the
+/// group that the button touches.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
-pub struct ToggleButtonPosition {
-    /// The toggle button is one of the leftmost of the group.
-    leftmost: bool,
-    /// The toggle button is one of the rightmost of the group.
-    rightmost: bool,
-    /// The toggle button is one of the topmost of the group.
-    topmost: bool,
-    /// The toggle button is one of the bottommost of the group.
-    bottommost: bool,
-}
+pub struct ToggleButtonPosition(Edges<bool>);
 
 impl ToggleButtonPosition {
-    pub const HORIZONTAL_FIRST: Self = Self {
-        leftmost: true,
-        ..Self::HORIZONTAL_MIDDLE
-    };
-    pub const HORIZONTAL_MIDDLE: Self = Self {
-        leftmost: false,
-        rightmost: false,
-        topmost: true,
-        bottommost: true,
-    };
-    pub const HORIZONTAL_LAST: Self = Self {
-        rightmost: true,
-        ..Self::HORIZONTAL_MIDDLE
-    };
+    pub const HORIZONTAL_FIRST: Self = Self::in_row(true, false);
+    pub const HORIZONTAL_MIDDLE: Self = Self::in_row(false, false);
+    pub const HORIZONTAL_LAST: Self = Self::in_row(false, true);
+
+    /// A place in a group that has only one row.
+    const fn in_row(left: bool, right: bool) -> Self {
+        Self(Edges {
+            top: true,
+            right,
+            bottom: true,
+            left,
+        })
+    }
 
     pub(crate) fn to_rounding(self) -> ButtonLikeRounding {
-        ButtonLikeRounding {
-            top_left: self.topmost && self.leftmost,
-            top_right: self.topmost && self.rightmost,
-            bottom_right: self.bottommost && self.rightmost,
-            bottom_left: self.bottommost && self.leftmost,
-        }
+        let touched = self.0;
+        ButtonLikeRounding(Corners {
+            top_left: touched.top && touched.left,
+            top_right: touched.top && touched.right,
+            bottom_right: touched.bottom && touched.right,
+            bottom_left: touched.bottom && touched.left,
+        })
     }
 }
 
@@ -114,16 +107,19 @@ impl<T: ButtonBuilder, const COLS: usize> ToggleButtonGroup<T, COLS, 2> {
 }
 
 impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> ToggleButtonGroup<T, COLS, ROWS> {
+    #[must_use]
     pub fn style(mut self, style: ToggleButtonGroupStyle) -> Self {
         self.style = style;
         self
     }
 
+    #[must_use]
     pub fn size(mut self, size: ToggleButtonGroupSize) -> Self {
         self.size = size;
         self
     }
 
+    #[must_use]
     pub fn selected_index(mut self, index: usize) -> Self {
         self.selected_index = index;
         self
@@ -131,11 +127,13 @@ impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> ToggleButtonGroup<T
 
     /// Makes the button group size itself to fit the content of the buttons,
     /// rather than filling the full width of its parent.
+    #[must_use]
     pub fn auto_width(mut self) -> Self {
         self.auto_width = true;
         self
     }
 
+    #[must_use]
     pub fn label_size(mut self, label_size: LabelSize) -> Self {
         self.label_size = label_size;
         self
@@ -144,14 +142,17 @@ impl<T: ButtonBuilder, const COLS: usize, const ROWS: usize> ToggleButtonGroup<T
     /// Sets the tab index for the toggle button group.
     /// The tab index is set to the initial value provided, then the
     /// value is incremented by the number of buttons in the group.
+    #[must_use]
     pub fn tab_index(mut self, tab_index: &mut isize) -> Self {
         self.tab_index = Some(*tab_index);
-        *tab_index += (COLS * ROWS) as isize;
+        let buttons: isize = (COLS * ROWS).nearest();
+        *tab_index += buttons;
         self
     }
 
-    const fn button_width() -> DefiniteLength {
-        relative(1. / COLS as f32)
+    fn button_width() -> DefiniteLength {
+        let columns: f32 = COLS.nearest();
+        relative(1. / columns)
     }
 }
 

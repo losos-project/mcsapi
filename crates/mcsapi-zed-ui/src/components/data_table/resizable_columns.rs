@@ -34,10 +34,12 @@ impl ResizableColumnsState {
         }
     }
 
+    #[must_use]
     pub fn cols(&self) -> usize {
         self.widths.cols()
     }
 
+    #[must_use]
     pub fn resize_behavior(&self) -> &TableRow<TableResizeBehavior> {
         &self.resize_behavior
     }
@@ -67,7 +69,7 @@ impl ResizableColumnsState {
             .fold(px(0.), |acc, x| acc + x);
 
         let new_width = drag_x - left_edge;
-        let new_width = self.apply_min_size(new_width, self.resize_behavior[col_idx], rem_size);
+        let new_width = Self::apply_min_size(new_width, self.resize_behavior[col_idx], rem_size);
 
         self.widths[col_idx] = AbsoluteLength::Pixels(new_width);
     }
@@ -88,6 +90,7 @@ impl ResizableColumnsState {
         self.widths[col_idx] = self.initial_widths[col_idx];
     }
 
+    #[must_use]
     pub fn pinned_width(&self, pinned_cols: usize, rem_size: Pixels) -> Pixels {
         self.widths[..pinned_cols]
             .iter()
@@ -95,6 +98,7 @@ impl ResizableColumnsState {
             .fold(px(0.), |acc, x| acc + x)
     }
 
+    #[must_use]
     pub fn scrollable_width(&self, pinned_cols: usize, rem_size: Pixels) -> Pixels {
         self.widths[pinned_cols..]
             .iter()
@@ -102,12 +106,7 @@ impl ResizableColumnsState {
             .fold(px(0.), |acc, x| acc + x)
     }
 
-    fn apply_min_size(
-        &self,
-        width: Pixels,
-        behavior: TableResizeBehavior,
-        rem_size: Pixels,
-    ) -> Pixels {
+    fn apply_min_size(width: Pixels, behavior: TableResizeBehavior, rem_size: Pixels) -> Pixels {
         match behavior.min_size() {
             Some(min_rems) => {
                 let min_px = rem_size * min_rems;

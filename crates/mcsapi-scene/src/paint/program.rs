@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use glow::HasContext as _;
 use mcsapi_canvas::Mesh;
+use mcsapi_nearest::Nearest;
 
 use crate::shader;
 
@@ -44,7 +45,7 @@ const CORNER: i32 = 20;
 
 /// Draws triangles with a colour and a picture at each corner.
 pub(super) struct Program {
-    program: glow::Program,
+    linked: glow::Program,
     screen: Option<glow::UniformLocation>,
     array: glow::VertexArray,
     corners: glow::Buffer,
@@ -72,7 +73,7 @@ impl Program {
             gl.bind_vertex_array(None);
             Ok(Self {
                 screen: gl.get_uniform_location(program, "u_screen"),
-                program,
+                linked: program,
                 array,
                 corners,
                 indices,
@@ -88,10 +89,10 @@ impl Program {
     pub(super) unsafe fn load<'a>(
         &self,
         gl: &glow::Context,
-        [w, h]: [u32; 2],
+        screen: [u32; 2],
         meshes: impl Iterator<Item = &'a Mesh>,
     ) {
-        let (mut corners, mut indices, mut count) = (Vec::new(), Vec::new(), 0);
+        let (mut corners, mut indices, mut count) = (Vec::new(), Vec::new(), 0_u32);
         for mesh in meshes {
             for v in &mesh.vertices {
                 for number in [v.pos.x, v.pos.y, v.uv.x, v.uv.y] {
@@ -102,11 +103,13 @@ impl Program {
             for index in &mesh.indices {
                 indices.extend((index + count).to_ne_bytes());
             }
-            count += mesh.vertices.len() as u32;
+            count += Nearest::<u32>::nearest(mesh.vertices.len());
         }
+        let [w, h] = screen.map(Nearest::nearest);
+        let [width, height] = screen.map(Nearest::nearest);
         // SAFETY: the caller guarantees the context.
         unsafe {
-            gl.viewport(0, 0, w as i32, h as i32);
+            gl.viewport(0, 0, w, h);
             gl.enable(glow::SCISSOR_TEST);
             gl.enable(glow::BLEND);
             gl.blend_func_separate(
@@ -116,8 +119,8 @@ impl Program {
                 glow::ONE,
             );
             gl.disable(glow::CULL_FACE);
-            gl.use_program(Some(self.program));
-            gl.uniform_2_f32(self.screen.as_ref(), w as f32, h as f32);
+            gl.use_program(Some(self.linked));
+            gl.uniform_2_f32(self.screen.as_ref(), width, height);
             gl.active_texture(glow::TEXTURE0);
             gl.bind_vertex_array(Some(self.array));
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.corners));
@@ -134,14 +137,13 @@ impl Program {
     ///
     /// As [`Program::load`], which must have come right before.
     pub(super) unsafe fn draw(
-        &self,
         gl: &glow::Context,
-        [w, h]: [u32; 2],
+        screen: [u32; 2],
         [left, top, right, bottom]: [i32; 4],
         texture: glow::Texture,
         indices: Range<usize>,
     ) {
-        let (w, h) = (w as i32, h as i32);
+        let [w, h] = screen.map(Nearest::nearest);
         let (left, right) = (left.clamp(0, w), right.clamp(0, w));
         let (top, bottom) = (top.clamp(0, h), bottom.clamp(0, h));
         let size = (right - left, bottom - top);
@@ -155,9 +157,9 @@ impl Program {
             gl.bind_texture(glow::TEXTURE_2D, Some(texture));
             gl.draw_elements(
                 glow::TRIANGLES,
-                indices.len() as i32,
+                indices.len().nearest(),
                 glow::UNSIGNED_INT,
-                (indices.start * size_of::<u32>()) as i32,
+                (indices.start * size_of::<u32>()).nearest(),
             );
         }
     }

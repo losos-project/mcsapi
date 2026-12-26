@@ -21,16 +21,19 @@ impl ListSubHeader {
         }
     }
 
+    #[must_use]
     pub fn left_icon(mut self, left_icon: Option<IconName>) -> Self {
         self.start_slot = left_icon;
         self
     }
 
+    #[must_use]
     pub fn end_slot(mut self, end_slot: AnyElement) -> Self {
         self.end_slot = Some(end_slot);
         self
     }
 
+    #[must_use]
     pub fn inset(mut self, inset: bool) -> Self {
         self.inset = inset;
         self
@@ -55,7 +58,7 @@ impl RenderOnce for ListSubHeader {
             .child(
                 div()
                     .h_5()
-                    .when(self.inset, |this| this.px_2())
+                    .when(self.inset, gpui::Styled::px_2)
                     .when(self.selected, |this| {
                         this.bg(cx.theme().colors().ghost_element_selected)
                     })

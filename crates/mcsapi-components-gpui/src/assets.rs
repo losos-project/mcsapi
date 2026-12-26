@@ -22,6 +22,7 @@ pub struct Assets {
 
 impl Assets {
     /// Only the embedded icons.
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }

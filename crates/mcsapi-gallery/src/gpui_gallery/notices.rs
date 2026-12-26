@@ -51,7 +51,7 @@ pub(super) fn toast_demo(
                             cx,
                             "Event has been created",
                             Some("Sunday, December 03, 2023 at 9:00 AM".into()),
-                        )
+                        );
                     })),
             ],
         ),

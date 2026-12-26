@@ -1,6 +1,7 @@
 //! Making and filling textures.
 
 use glow::HasContext as _;
+use mcsapi_nearest::Nearest;
 
 /// A picture's rows, top to bottom, four premultiplied bytes to a pixel.
 #[derive(Clone, Copy)]
@@ -15,12 +16,11 @@ pub struct Pixels<'a> {
 pub struct Textures<'a>(pub &'a glow::Context);
 
 impl Textures<'_> {
-    /// A texture with nothing in it yet, bound, that is drawn smoothly at
-    /// any size, and `past` its edge.
-    ///
+    /// An empty, bound texture, drawn smoothly at any size and `past` its edge.
     /// # Safety
-    ///
     /// A GL context must be current.
+    /// # Errors
+    /// When the context cannot make a texture.
     pub unsafe fn empty(&self, past: u32) -> Result<glow::Texture, String> {
         let gl = self.0;
         // SAFETY: the caller guarantees a current context.
@@ -33,17 +33,17 @@ impl Textures<'_> {
                 (glow::TEXTURE_WRAP_S, past),
                 (glow::TEXTURE_WRAP_T, past),
             ] {
-                gl.tex_parameter_i32(glow::TEXTURE_2D, param, value as i32);
+                gl.tex_parameter_i32(glow::TEXTURE_2D, param, value.cast_signed());
             }
             Ok(texture)
         }
     }
 
     /// A texture of the picture's size, filled with it.
-    ///
     /// # Safety
-    ///
     /// A GL context must be current.
+    /// # Errors
+    /// When the context cannot make a texture.
     pub unsafe fn make(&self, pixels: Pixels<'_>, past: u32) -> Result<glow::Texture, String> {
         // SAFETY: the caller guarantees a current context.
         unsafe {
@@ -60,14 +60,24 @@ impl Textures<'_> {
     /// A GL context must be current, and `texture` its own.
     pub unsafe fn fill(&self, texture: glow::Texture, pixels: Pixels<'_>, allocate: bool) {
         let gl = self.0;
-        let [w, h] = pixels.size.map(|side| side as i32);
+        let [w, h] = pixels.size.map(Nearest::nearest);
         let data = glow::PixelUnpackData::Slice(Some(pixels.rgba));
         let (target, format, bytes) = (glow::TEXTURE_2D, glow::RGBA, glow::UNSIGNED_BYTE);
         // SAFETY: the caller guarantees a current context and its texture.
         unsafe {
             gl.bind_texture(target, Some(texture));
             if allocate {
-                gl.tex_image_2d(target, 0, format as i32, w, h, 0, format, bytes, data);
+                gl.tex_image_2d(
+                    target,
+                    0,
+                    format.cast_signed(),
+                    w,
+                    h,
+                    0,
+                    format,
+                    bytes,
+                    data,
+                );
             } else {
                 gl.tex_sub_image_2d(target, 0, 0, 0, w, h, format, bytes, data);
             }

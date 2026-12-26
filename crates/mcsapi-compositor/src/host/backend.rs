@@ -49,19 +49,18 @@ impl Backend {
     }
 
     /// The refresh rate of the monitor showing the session window, checked
-    /// again each time (the window can move between monitors). `None` on the
-    /// bare seat, where the mode is the refresh rate and never changes.
-    pub(super) fn monitor_refresh(&self) -> Option<u32> {
+    /// again each time (the window can move between monitors), or of the bare
+    /// seat's output.
+    pub(super) fn monitor_refresh(&self) -> u32 {
         match self {
-            Self::Winit(b) => Some(
-                b.window()
-                    .current_monitor()
-                    .and_then(|m| m.refresh_rate_millihertz())
-                    .filter(|&r| r >= 1_000)
-                    .unwrap_or(60_000),
-            ),
+            Self::Winit(b) => b
+                .window()
+                .current_monitor()
+                .and_then(|m| m.refresh_rate_millihertz())
+                .filter(|&r| r >= 1_000)
+                .unwrap_or(60_000),
             #[cfg(feature = "kms")]
-            Self::Kms(_) => None,
+            Self::Kms(k) => k.refresh_mhz(),
         }
     }
 

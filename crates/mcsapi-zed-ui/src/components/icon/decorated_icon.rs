@@ -9,6 +9,7 @@ pub struct DecoratedIcon {
 }
 
 impl DecoratedIcon {
+    #[must_use]
     pub fn new(icon: Icon, decoration: Option<IconDecoration>) -> Self {
         Self { icon, decoration }
     }

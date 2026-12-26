@@ -16,7 +16,7 @@ impl RenderOnce for Checkbox {
 
         let icon = match self.toggle_state {
             ToggleState::Selected => {
-                if self.placeholder {
+                if self.look.placeholder {
                     None
                 } else {
                     Some(
@@ -55,14 +55,14 @@ impl RenderOnce for Checkbox {
                     .bg(bg_color)
                     .border_1()
                     .border_color(border_color)
-                    .when(self.disabled, |this| this.cursor_not_allowed())
+                    .when(self.disabled, gpui::Styled::cursor_not_allowed)
                     .when(self.disabled, |this| {
                         this.bg(cx.theme().colors().element_disabled.opacity(0.6))
                     })
-                    .when(!self.disabled && !self.visualization, |this| {
+                    .when(!self.disabled && !self.look.visualization, |this| {
                         this.group_hover(group_id.clone(), |el| el.border_color(hover_border_color))
                     })
-                    .when(self.placeholder, |this| {
+                    .when(self.look.placeholder, |this| {
                         this.child(
                             div()
                                 .flex_none()
@@ -79,7 +79,7 @@ impl RenderOnce for Checkbox {
             .map(|this| {
                 if self.disabled {
                     this.cursor_not_allowed()
-                } else if self.visualization {
+                } else if self.look.visualization {
                     this.cursor_default()
                 } else {
                     this.cursor_pointer()
@@ -101,7 +101,7 @@ impl RenderOnce for Checkbox {
                 self.on_click.filter(|_| !self.disabled),
                 |this, on_click| {
                     this.on_click(move |click, window, cx| {
-                        on_click(&self.toggle_state.inverse(), click, window, cx)
+                        on_click(&self.toggle_state.inverse(), click, window, cx);
                     })
                 },
             )

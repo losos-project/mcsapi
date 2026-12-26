@@ -25,7 +25,7 @@ impl ContextMenu {
 
         self.open_submenu(
             ix,
-            builder.clone(),
+            &builder.clone(),
             SubmenuOpenTrigger::Keyboard,
             window,
             cx,

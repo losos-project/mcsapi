@@ -57,7 +57,7 @@ impl RenderOnce for Switch {
         let on = self.on;
         let on_click = self.on_change.map(|handler| {
             Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                handler(&!on, window, cx)
+                handler(&!on, window, cx);
             }) as Handler<ClickEvent>
         });
         // Off is a dark, bordered pill with a dim knob, like the web

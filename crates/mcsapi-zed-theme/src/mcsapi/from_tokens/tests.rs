@@ -1,5 +1,6 @@
 //! That the mapped roles follow the tokens.
 
+use super::roles::ACCENT_TEXT_CONTRAST;
 use super::*;
 
 #[test]

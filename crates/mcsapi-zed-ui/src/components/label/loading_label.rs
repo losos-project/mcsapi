@@ -1,5 +1,6 @@
 use crate::prelude::*;
 use gpui::{Animation, AnimationExt, FontWeight};
+use mcsapi_nearest::Nearest;
 use std::time::Duration;
 
 #[derive(IntoElement)]
@@ -93,16 +94,17 @@ impl RenderOnce for LoadingLabel {
             move |mut label, animation_ix, delta| {
                 match animation_ix {
                     0 => {
+                        let text_len: f32 = text.len().nearest();
                         let byte_end =
-                            text.floor_char_boundary((delta * text.len() as f32).ceil() as usize);
+                            text.floor_char_boundary((delta * text_len).ceil().nearest());
                         let visible_text = SharedString::new(&text[0..byte_end]);
                         label.set_text(visible_text);
                     }
                     1 => match delta {
                         ..0.25 => label.set_text(text.clone()),
-                        ..0.5 => label.set_text(format!("{}.", text)),
-                        ..0.75 => label.set_text(format!("{}..", text)),
-                        _ => label.set_text(format!("{}...", text)),
+                        ..0.5 => label.set_text(format!("{text}.")),
+                        ..0.75 => label.set_text(format!("{text}..")),
+                        _ => label.set_text(format!("{text}...")),
                     },
                     _ => {}
                 }

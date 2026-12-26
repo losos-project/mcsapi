@@ -1,5 +1,6 @@
 //! What a blur covers, what it reads around that, and how strong it is.
 
+use mcsapi_nearest::Nearest;
 use mcsapi_shell::Blur;
 
 /// The most halving passes; four already blur over 16× the pixel offset.
@@ -26,10 +27,33 @@ pub(super) struct GlRect {
     pub h: i32,
 }
 
+/// The rounded rectangle a blur is cut to, in framebuffer coordinates.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Shape {
+    /// Its left, its bottom, its width and its height.
+    pub rect: [f32; 4],
+    /// Of its corners, at most half of its shorter side.
+    pub radius: f32,
+}
+
+impl Shape {
+    pub fn of(blur: &Blur, screen_height: u32) -> Self {
+        let (at, size) = (blur.area.loc, blur.area.size);
+        let [x, y, w, h]: [f32; 4] = [at.x, at.y, size.w, size.h].map(Nearest::nearest);
+        let screen_height: f32 = screen_height.nearest();
+        Self {
+            rect: [x, screen_height - (y + h), w, h],
+            radius: f32::from(blur.corner_radius)
+                .min(w.max(0.0) / 2.0)
+                .min(h.max(0.0) / 2.0),
+        }
+    }
+}
+
 /// The region to blur and the area to sample for it, in framebuffer
 /// coordinates, or `None` when the region is off screen.
 pub fn regions(blur: &Blur, screen: [u32; 2]) -> Option<(GlRect, GlRect)> {
-    let (sw, sh) = (screen[0] as i32, screen[1] as i32);
+    let [sw, sh] = screen.map(Nearest::<i32>::nearest);
     let g = blur.area;
     let (x0, x1) = (g.loc.x.max(0), g.loc.x.saturating_add(g.size.w).min(sw));
     let (top, bottom) = (g.loc.y.max(0), g.loc.y.saturating_add(g.size.h).min(sh));
@@ -44,7 +68,8 @@ pub fn regions(blur: &Blur, screen: [u32; 2]) -> Option<(GlRect, GlRect)> {
         h: bottom - top,
     };
     let (passes, offset) = passes(blur.strength);
-    let margin = (offset * (1 << passes) as f32).ceil() as i32 * 2;
+    let reach: i32 = (offset * f32::from(1_u8 << passes)).ceil().nearest();
+    let margin = reach * 2;
     let sx0 = (region.x - margin).max(0);
     let sy0 = (region.y - margin).max(0);
     let sx1 = (region.x + region.w + margin).min(sw);
@@ -115,6 +140,15 @@ mod tests {
                 w: 50,
                 h: 100
             }
+        );
+    }
+
+    #[test]
+    fn the_shape_is_measured_from_the_bottom_of_the_screen() {
+        let shape = Shape::of(&blur(10, 20, 30, 40, 1), 800);
+        assert_eq!(
+            shape.rect.map(f32::to_bits),
+            [10.0, 740.0, 30.0, 40.0].map(f32::to_bits)
         );
     }
 }

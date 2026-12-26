@@ -1,6 +1,6 @@
 //! The fonts and sizes an mcsapi theme gives `ui`.
 
-use gpui::{App, Font, FontFeatures, FontWeight, Pixels, px};
+use gpui::{App, Font, FontFeatures, FontStyle, FontWeight, Pixels, px};
 
 use crate::{ThemeSettingsProvider, UiDensity};
 
@@ -17,13 +17,14 @@ pub struct McsapiThemeSettings {
 
 impl McsapiThemeSettings {
     /// The fonts of `fonts`, at the default density.
+    #[must_use]
     pub fn new(fonts: &mcsapi_theme::Fonts) -> Self {
         let font = |family: &str, weight: f32| Font {
             family: family.to_owned().into(),
             features: FontFeatures::default(),
             fallbacks: None,
             weight: FontWeight(weight),
-            style: Default::default(),
+            style: FontStyle::default(),
         };
         Self {
             ui_font: font(&fonts.sans, f32::from(fonts.sans_weight)),
@@ -35,6 +36,7 @@ impl McsapiThemeSettings {
     }
 
     /// These settings at another density.
+    #[must_use]
     pub fn with_density(mut self, density: UiDensity) -> Self {
         self.ui_density = density;
         self

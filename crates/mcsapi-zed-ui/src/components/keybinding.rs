@@ -73,6 +73,7 @@ impl KeyBinding {
         }
     }
 
+    #[must_use]
     pub fn from_keystrokes(keystrokes: Rc<[KeybindingKeystroke]>, vim_mode: bool) -> Self {
         Self {
             source: Source::Keystrokes { keystrokes },
@@ -86,24 +87,28 @@ impl KeyBinding {
     }
 
     /// Sets the [`PlatformStyle`] for this [`KeyBinding`].
+    #[must_use]
     pub fn platform_style(mut self, platform_style: PlatformStyle) -> Self {
         self.platform_style = platform_style;
         self
     }
 
     /// Sets the size for this [`KeyBinding`].
+    #[must_use]
     pub fn size(mut self, size: impl Into<AbsoluteLength>) -> Self {
         self.size = Some(size.into());
         self
     }
 
     /// Sets how this keybinding is presented.
+    #[must_use]
     pub fn style(mut self, style: KeyBindingStyle) -> Self {
         self.style = style;
         self
     }
 
     /// Sets the color used to render the keybinding.
+    #[must_use]
     pub fn color(mut self, color: Color) -> Self {
         self.color = Some(color);
         self
@@ -111,6 +116,7 @@ impl KeyBinding {
 
     /// Sets whether this keybinding is currently disabled.
     /// Disabled keybinds will be rendered in a dimmed state.
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self

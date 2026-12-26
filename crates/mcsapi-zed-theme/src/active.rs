@@ -49,6 +49,7 @@ impl Global for GlobalTheme {}
 
 impl GlobalTheme {
     /// Creates a new [`GlobalTheme`] with the given theme.
+    #[must_use]
     pub fn new(theme: Arc<Theme>) -> Self {
         Self { theme }
     }

@@ -33,24 +33,28 @@ impl CircularProgress {
     }
 
     /// Sets the current progress value.
+    #[must_use]
     pub fn value(mut self, value: f32) -> Self {
         self.value = value;
         self
     }
 
     /// Sets the maximum value for the progress indicator.
+    #[must_use]
     pub fn max_value(mut self, max_value: f32) -> Self {
         self.max_value = max_value;
         self
     }
 
     /// Sets the size (diameter) of the circular progress indicator.
+    #[must_use]
     pub fn size(mut self, size: Pixels) -> Self {
         self.size = size;
         self
     }
 
     /// Sets the stroke width of the circular progress indicator.
+    #[must_use]
     pub fn stroke_width(mut self, stroke_width: Pixels) -> Self {
         self.stroke_width = stroke_width;
         self
@@ -61,18 +65,21 @@ impl CircularProgress {
     /// By default the radius is derived from the size and stroke width so
     /// the ring fills the box. Set it explicitly to draw a smaller ring
     /// inside the box, e.g. to match the padding of an icon glyph.
+    #[must_use]
     pub fn radius(mut self, radius: Pixels) -> Self {
         self.radius = Some(radius);
         self
     }
 
     /// Sets the background circle color.
+    #[must_use]
     pub fn bg_color(mut self, color: Hsla) -> Self {
         self.bg_color = color;
         self
     }
 
     /// Sets the progress arc color.
+    #[must_use]
     pub fn progress_color(mut self, color: Hsla) -> Self {
         self.progress_color = color;
         self
@@ -91,7 +98,7 @@ impl RenderOnce for CircularProgress {
 
         canvas(
             |_, _, _| {},
-            move |bounds, _, window, _cx| {
+            move |bounds, (), window, _cx| {
                 let current_value = value;
 
                 let center_x = bounds.origin.x + bounds.size.width / 2.0;

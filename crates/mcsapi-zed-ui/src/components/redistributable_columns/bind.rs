@@ -5,6 +5,7 @@ use gpui::{Bounds, Entity};
 use super::{DraggedColumn, RedistributableColumnsState};
 use crate::{Div, InteractiveElement, Pixels, components::data_table::table_row::TableRow};
 
+#[must_use]
 pub fn bind_redistributable_columns(
     container: Div,
     columns_state: Entity<RedistributableColumnsState>,

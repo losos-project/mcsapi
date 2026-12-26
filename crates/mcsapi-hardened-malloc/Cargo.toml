@@ -18,3 +18,6 @@ links = "hardened_malloc"
 # Use it only where the system preloads the light variant too, so the process
 # still has one allocator.
 light = []
+
+[lints]
+workspace = true
