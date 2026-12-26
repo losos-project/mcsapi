@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+mcsapi-nearest.workspace = true
 mcsapi-scene.workspace = true
 # Needs libdrm, libgbm, libinput, libudev and libseat.
 smithay = { workspace = true, features = [
@@ -21,3 +22,6 @@ smithay = { workspace = true, features = [
     "renderer_gl",
 ] }
 tracing.workspace = true
+
+[lints]
+workspace = true

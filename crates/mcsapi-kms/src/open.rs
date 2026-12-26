@@ -22,9 +22,9 @@ use mcsapi_scene::{Renderer as Rendering, held::Held};
 
 impl Kms {
     /// Takes the seat, the GPU and its connected displays, drawing the way
-    /// [`Rendering`] says. Where software cannot be had, in a Mesa without
-    /// llvmpipe or on a card whose scanout will not take what it draws, the
-    /// GPU draws instead.
+    /// [`Rendering`] says, or on the GPU where software cannot be had.
+    /// # Errors
+    /// When any of them cannot be taken, or no display is connected.
     pub fn open(requested: Option<Rendering>) -> Result<(Self, Sources)> {
         let from_env = Rendering::from_env();
         if requested.is_none()
@@ -35,6 +35,8 @@ impl Kms {
         }
         let wanted = requested.or(from_env).unwrap_or_default();
         match Self::open_with(wanted) {
+            // A Mesa without llvmpipe, or a card whose scanout will not take
+            // what it draws.
             Err(e) if wanted == Rendering::Software => {
                 warn!(error = %e, "cannot draw in software, drawing on the GPU");
                 Self::open_with(Rendering::Gpu)
@@ -119,6 +121,7 @@ impl Kms {
 
 /// Whether to run on the bare seat: `MCSAPI_BACKEND=kms` or `=winit` decides;
 /// otherwise when there is no Wayland or X11 session to nest in.
+#[must_use]
 pub fn wanted() -> bool {
     match std::env::var("MCSAPI_BACKEND").as_deref() {
         Ok("kms" | "drm") => true,

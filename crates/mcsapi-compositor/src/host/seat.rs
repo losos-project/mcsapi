@@ -27,7 +27,7 @@ impl<S: Shell + 'static> SeatHandler for Host<S> {
     type TouchFocus = WlSurface;
 
     fn seat_state(&mut self) -> &mut SeatState<Self> {
-        &mut self.seat_state
+        &mut self.globals.seat
     }
 
     fn cursor_image(&mut self, seat: &Seat<Self>, image: CursorImageStatus) {
@@ -46,7 +46,7 @@ impl<S: Shell + 'static> SeatHandler for Host<S> {
 
 impl<S: Shell + 'static> PrimarySelectionHandler for Host<S> {
     fn primary_selection_state(&self) -> &PrimarySelectionState {
-        &self.primary_selection_state
+        &self.globals.primary_selection
     }
 }
 

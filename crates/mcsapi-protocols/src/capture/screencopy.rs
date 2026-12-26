@@ -3,6 +3,7 @@
 use super::{CaptureHandler, Captures};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use mcsapi_nearest::Nearest;
 use smithay::{
     reexports::{
         wayland_protocols_wlr::screencopy::v1::server::{
@@ -88,7 +89,7 @@ impl<D: CaptureHandler> Dispatch<ZwlrScreencopyManagerV1, (), D> for Captures {
             frame.failed();
             return;
         }
-        let (w, h) = (region.size.w as u32, region.size.h as u32);
+        let [w, h] = [region.size.w, region.size.h].map(Nearest::<u32>::nearest);
         frame.buffer(Format::Xrgb8888, w, h, w * 4);
         if frame.version() >= 3 {
             if let Some(targets) = host.captures().dmabuf_targets() {

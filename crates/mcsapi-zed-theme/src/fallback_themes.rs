@@ -12,6 +12,7 @@ pub(crate) use one_dark::zed_default_dark;
 ///
 /// This is used to construct the default theme fallback values, as well as to
 /// have a theme available at compile time for tests.
+#[must_use]
 pub fn zed_default_themes() -> ThemeFamily {
     ThemeFamily {
         id: "zed-default".to_string(),
@@ -50,7 +51,7 @@ pub fn apply_theme_color_defaults(
 ) {
     if theme_colors.element_selection_background.is_none() {
         let mut selection = player_colors.local().selection;
-        if selection.a == 1.0 {
+        if selection.is_opaque() {
             selection.a = 0.25;
         }
         theme_colors.element_selection_background = Some(selection);

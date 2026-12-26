@@ -8,20 +8,23 @@ use smithay::{
 };
 use tracing::warn;
 
-use super::{Display, Kms};
+use super::{Kms, displays::Display};
 
 impl Kms {
     /// Entries per channel in the output's gamma ramp; none where its CRTC
     /// has no ramp.
+    #[must_use]
     pub fn gamma_size(&self) -> Option<u32> {
         self.displays
             .first()
             .and_then(|d| crtc_gamma_size(&self.drm, d.crtc))
     }
 
-    /// Sets the gamma ramp: `gamma_size` entries of red, then green, then
-    /// blue, on every display, each with as many entries as its own ramp
-    /// has. `None` puts back the ramps the first one replaced.
+    /// Sets every display's gamma ramp: `gamma_size` entries of red, then
+    /// green, then blue, resampled to each display's own ramp. `None` puts
+    /// back the ramps the first one replaced.
+    /// # Errors
+    /// When the output has no ramp, or `ramp` has another length or is refused.
     pub fn set_gamma(&mut self, ramp: Option<&[u16]>) -> io::Result<()> {
         let Some(n) = self.gamma_size().map(|n| n as usize) else {
             return Err(io::ErrorKind::Unsupported.into());

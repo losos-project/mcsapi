@@ -4,10 +4,12 @@ use smithay::input::keyboard::{FilterResult, KeysymHandle, ModifiersState};
 
 use super::Host;
 use mcsapi_protocols::input_method::InputMethod;
-use mcsapi_shell::{KeyInput, KeyRoute, Modifiers, Shell};
+use mcsapi_shell::{KeyInput, KeyRoute, Shell};
 
 #[cfg(feature = "kms")]
 use super::backend::Backend;
+#[cfg(feature = "kms")]
+use mcsapi_nearest::Nearest as _;
 
 impl<S: Shell + 'static> Host<S> {
     /// Routes a key: shell shortcut, chrome, or the focused client.
@@ -21,7 +23,7 @@ impl<S: Shell + 'static> Host<S> {
         // synthetic and never go to an input method.
         time: Option<u32>,
     ) -> FilterResult<()> {
-        let consumed_release = !pressed && self.consumed_keys.remove(&keycode);
+        let consumed_release = !pressed && self.routing.consumed_keys.remove(&keycode);
         let modified = handle.modified_sym();
         // Ctrl+Alt+F1–F12 on the bare seat: nothing else switches VTs once
         // the compositor owns the keyboard.
@@ -31,7 +33,7 @@ impl<S: Shell + 'static> Host<S> {
             let raw = modified.raw();
             if (first..first + 12).contains(&raw) {
                 if pressed {
-                    k.change_vt((raw - first + 1) as i32);
+                    k.change_vt((raw - first + 1).nearest());
                 }
                 return FilterResult::Intercept(());
             }
@@ -50,12 +52,7 @@ impl<S: Shell + 'static> Host<S> {
             sym,
             text,
             pressed,
-            mods: Modifiers {
-                logo: modifiers.logo,
-                shift: modifiers.shift,
-                ctrl: modifiers.ctrl,
-                alt: modifiers.alt,
-            },
+            mods: modifiers.into(),
         };
         if self.skydive_takes_key(&key, keycode) {
             return FilterResult::Intercept(());
@@ -73,11 +70,11 @@ impl<S: Shell + 'static> Host<S> {
         if self.overlay().is_some() {
             return forward(self);
         }
-        if self.layer_focus.is_some() || self.wlr_exclusive_keyboard().is_some() {
+        if self.panels.focus.is_some() || self.wlr_exclusive_keyboard().is_some() {
             return match shell_key_route(&mut self.shell, &key, consumed_release) {
                 KeyRoute::Consume => {
                     if pressed {
-                        self.consumed_keys.insert(keycode);
+                        self.routing.consumed_keys.insert(keycode);
                     }
                     FilterResult::Intercept(())
                 }
@@ -95,7 +92,7 @@ impl<S: Shell + 'static> Host<S> {
         match shell_route {
             KeyRoute::Consume => {
                 if pressed {
-                    self.consumed_keys.insert(keycode);
+                    self.routing.consumed_keys.insert(keycode);
                 }
             }
             // The chrome reads its keys in the shell; only what is pasted
@@ -125,7 +122,7 @@ mod tests {
     use mcsapi::WindowId;
 
     use super::*;
-    use mcsapi_shell::Placement;
+    use mcsapi_shell::{Modifiers, Placement};
 
     struct TestShell {
         keys: Vec<bool>,

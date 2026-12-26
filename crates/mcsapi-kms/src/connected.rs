@@ -1,5 +1,6 @@
 //! What the GPU says is plugged in: connectors, modes and refresh rates.
 
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     backend::drm::DrmDevice,
     reexports::drm::control::{Device as _, Mode, ModeTypeFlags, connector, crtc},
@@ -71,7 +72,7 @@ fn refresh_from_timings(clock_khz: u32, htotal: u16, vtotal: u16, vrefresh: u32)
     if total == 0 {
         return vrefresh.max(1) * 1000;
     }
-    (u64::from(clock_khz) * 1_000_000 / total) as u32
+    (u64::from(clock_khz) * 1_000_000 / total).nearest()
 }
 
 #[cfg(test)]

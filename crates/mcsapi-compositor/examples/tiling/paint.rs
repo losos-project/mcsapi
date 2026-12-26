@@ -1,21 +1,26 @@
 //! Painting title bars and the dock.
 
+use mcsapi::Geometry;
 use mcsapi_compositor::{
     Placement,
     canvas::{Canvas, Order, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2},
 };
 
+use mcsapi_nearest::Nearest;
+
 use super::{Tiling, layout::TITLE_BAR};
 
 impl Tiling {
+    fn rect(area: Geometry) -> Rect {
+        let (at, size) = (area.loc, area.size);
+        let [x, y, w, h] = [at.x, at.y, size.w, size.h].map(Nearest::nearest);
+        Rect::from_min_size(Pos2::new(x, y), Vec2::new(w, h))
+    }
+
     /// A window's title bar and border.
     pub(super) fn title_bar(&self, painter: &Painter, p: &Placement) {
-        let g = p.frame;
-        let frame = Rect::from_min_size(
-            Pos2::new(g.loc.x as f32, g.loc.y as f32),
-            Vec2::new(g.size.w as f32, g.size.h as f32),
-        );
-        let bar = Rect::from_min_size(frame.min, Vec2::new(frame.width(), TITLE_BAR as f32));
+        let frame = Self::rect(p.frame);
+        let bar = Rect::from_min_size(frame.min, Vec2::new(frame.width(), TITLE_BAR.nearest()));
         let accent = if p.focused {
             self.theme.accent
         } else {
@@ -27,11 +32,7 @@ impl Tiling {
 
     /// The dock, over what is blurred behind it.
     pub(super) fn paint_dock(&self, canvas: &Canvas) {
-        let g = self.dock();
-        let dock = Rect::from_min_size(
-            Pos2::new(g.loc.x as f32, g.loc.y as f32),
-            Vec2::new(g.size.w as f32, g.size.h as f32),
-        );
+        let dock = Self::rect(self.dock());
         // A translucent fill over the blurred backdrop.
         let painter = canvas.painter(Order::Background);
         painter.rect_filled(dock, 16.0, self.theme.surface.gamma_multiply(0.55));

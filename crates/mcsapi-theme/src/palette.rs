@@ -14,6 +14,7 @@ pub enum Scheme {
 
 impl Scheme {
     /// `"dark"` or `"light"`, as written in theme files.
+    #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Dark => "dark",
@@ -22,6 +23,7 @@ impl Scheme {
     }
 
     /// Parses `"dark"` or `"light"`.
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         match text {
             "dark" => Some(Self::Dark),
@@ -93,6 +95,7 @@ pub struct Tokens {
 
 impl Tokens {
     /// Derives the roles from `palette`, with controls rounded by `radius`.
+    #[must_use]
     pub fn derive(palette: &Palette, radius: u8) -> Self {
         let p = palette;
         let destructive_foreground = if p.destructive.is_light() {

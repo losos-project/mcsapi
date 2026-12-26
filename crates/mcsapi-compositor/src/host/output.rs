@@ -1,5 +1,6 @@
 //! The session's one output, and the nested window that shows it.
 
+use mcsapi_nearest::Nearest as _;
 use smithay::{
     backend::winit::WinitEvent,
     output::{Mode as OutputMode, Output, PhysicalProperties, Subpixel},
@@ -33,7 +34,7 @@ pub(super) fn open_output<S: Shell + 'static>(
     let _global = output.create_global::<Host<S>>(dh);
     let mode = OutputMode {
         size: backend.size(),
-        refresh: refresh_mhz as i32,
+        refresh: refresh_mhz.nearest(),
     };
     output.change_current_state(
         Some(mode),
@@ -51,7 +52,7 @@ impl<S: Shell + 'static> Host<S> {
     pub(super) fn resize_output(&mut self, size: Size<i32, Physical>) {
         let mode = OutputMode {
             size,
-            refresh: self.refresh_mhz as i32,
+            refresh: self.refresh_mhz.nearest(),
         };
         self.output
             .change_current_state(Some(mode), None, None, None);
@@ -63,7 +64,7 @@ impl<S: Shell + 'static> Host<S> {
         // A resize, or the window shown again after being covered; input
         // says itself whether it changes the scene (see `input`).
         if !matches!(event, WinitEvent::Input(_)) {
-            self.dirty = true;
+            self.redraw.dirty = true;
         }
         match event {
             WinitEvent::Resized { size, .. } => self.resize_output(size),
@@ -71,10 +72,10 @@ impl<S: Shell + 'static> Host<S> {
             WinitEvent::CloseRequested => self.signal.stop(),
             #[cfg(feature = "atspi")]
             WinitEvent::Focus(focused) => {
-                if let Some(atspi) = &mut self.atspi
+                if let Some(atspi) = &mut self.access.atspi
                     && !atspi.focused(focused)
                 {
-                    self.atspi = None;
+                    self.access.atspi = None;
                 }
             }
             #[cfg(not(feature = "atspi"))]

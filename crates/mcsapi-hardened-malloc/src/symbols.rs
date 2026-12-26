@@ -8,23 +8,24 @@ use core::ptr;
 pub enum Binding {
     /// Every symbol [`HardenedMalloc`](crate::HardenedMalloc) calls resolves
     /// into the object that defines `malloc_object_size`, which only
-    /// hardened_malloc exports.
+    /// `hardened_malloc` exports.
     Hardened,
     /// At least one resolves elsewhere: another allocator was preloaded
-    /// ahead of hardened_malloc, so the Rust heap would mix two allocators.
+    /// ahead of `hardened_malloc`, so the Rust heap would mix two allocators.
     Mixed,
-    /// hardened_malloc is not loaded at all. A program that links this crate
+    /// `hardened_malloc` is not loaded at all. A program that links this crate
     /// but never calls into it gets this: the linker drops a library nothing
     /// references.
     Absent,
 }
 
+/// glibc's `Dl_info`: which loaded object an address is in, and which symbol.
 #[repr(C)]
 struct DlInfo {
-    dli_fname: *const c_char,
-    dli_fbase: *mut c_void,
-    dli_sname: *const c_char,
-    dli_saddr: *mut c_void,
+    file: *const c_char,
+    base: *mut c_void,
+    symbol: *const c_char,
+    address: *mut c_void,
 }
 
 unsafe extern "C" {
@@ -40,21 +41,22 @@ const RTLD_DEFAULT: *mut c_void = ptr::null_mut();
 
 fn object_of(symbol: &core::ffi::CStr) -> *mut c_void {
     let mut info = DlInfo {
-        dli_fname: ptr::null(),
-        dli_fbase: ptr::null_mut(),
-        dli_sname: ptr::null(),
-        dli_saddr: ptr::null_mut(),
+        file: ptr::null(),
+        base: ptr::null_mut(),
+        symbol: ptr::null(),
+        address: ptr::null_mut(),
     };
     unsafe {
         let addr = dlsym(RTLD_DEFAULT, symbol.as_ptr());
-        if addr.is_null() || dladdr(addr, &mut info) == 0 {
+        if addr.is_null() || dladdr(addr, &raw mut info) == 0 {
             return ptr::null_mut();
         }
     }
-    info.dli_fbase
+    info.base
 }
 
 /// Checks where `malloc` and the rest bind in this process.
+#[must_use]
 pub fn binding() -> Binding {
     let hardened = object_of(c"malloc_object_size");
     let all = [
@@ -77,7 +79,7 @@ pub fn binding() -> Binding {
 /// Runs [`binding`] before `main` in every program that links this crate, and
 /// aborts if it is [`Binding::Mixed`]: a heap split between two allocators
 /// crashes later, somewhere unrelated, and silently loses the hardening until
-/// then. LD_PRELOAD of another allocator (jemalloc, a leak checker) is how a
+/// then. `LD_PRELOAD` of another allocator (jemalloc, a leak checker) is how a
 /// process gets there. [`Binding::Absent`] is fine: nothing calls in.
 extern "C" fn check_binding() {
     if binding() == Binding::Mixed {

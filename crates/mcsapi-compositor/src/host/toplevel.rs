@@ -15,6 +15,8 @@
 //!   launches, so a window brings itself forward only when the user just
 //!   asked for it.
 
+use std::sync::{Mutex, PoisonError};
+
 use mcsapi::WindowId;
 use smithay::{
     delegate_xdg_dialog, delegate_xdg_foreign, delegate_xdg_system_bell,
@@ -97,7 +99,7 @@ impl<S: Shell + 'static> Host<S> {
             self.shell.window_hint(id, WindowHint::Icon(icon));
         }
         let pending = &mut self.toplevels.pending_activation;
-        pending.retain(|s| s.is_alive());
+        pending.retain(Resource::is_alive);
         if let Some(i) = pending.iter().position(|s| s == surface) {
             pending.swap_remove(i);
             self.shell.activate(id);
@@ -132,7 +134,7 @@ impl<S: Shell + 'static> Host<S> {
             let last = states
                 .data_map
                 .get_or_insert_threadsafe(CommittedSize::default);
-            let mut last = last.0.lock().unwrap_or_else(|e| e.into_inner());
+            let mut last = last.0.lock().unwrap_or_else(PoisonError::into_inner);
             last.replace(size) != Some(size)
         });
         if changed {
@@ -153,7 +155,7 @@ fn is_modal(surface: &WlSurface) -> bool {
 
 /// The content size last told to the shell.
 #[derive(Default)]
-struct CommittedSize(std::sync::Mutex<Option<(i32, i32)>>);
+struct CommittedSize(Mutex<Option<(i32, i32)>>);
 
 impl<S: Shell + 'static> XdgDialogHandler for Host<S> {
     fn modal_changed(&mut self, toplevel: ToplevelSurface, is_modal: bool) {

@@ -11,7 +11,7 @@ impl ContextMenu {
     }
 
     pub fn select_first(&mut self, _: &SelectFirst, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(ix) = self.items.iter().position(|item| item.is_selectable()) {
+        if let Some(ix) = self.items.iter().position(ContextMenuItem::is_selectable) {
             self.select_index(ix, window, cx);
         }
         cx.notify();
@@ -69,13 +69,12 @@ impl ContextMenu {
             if self.items.len() <= next_index {
                 self.select_first(&SelectFirst, window, cx);
                 return;
-            } else {
-                for (ix, item) in self.items.iter().enumerate().skip(next_index) {
-                    if item.is_selectable() {
-                        self.select_index(ix, window, cx);
-                        cx.notify();
-                        return;
-                    }
+            }
+            for (ix, item) in self.items.iter().enumerate().skip(next_index) {
+                if item.is_selectable() {
+                    self.select_index(ix, window, cx);
+                    cx.notify();
+                    return;
                 }
             }
         }

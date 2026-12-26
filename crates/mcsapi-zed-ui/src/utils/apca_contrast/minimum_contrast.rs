@@ -5,10 +5,11 @@ use gpui::Hsla;
 use super::{APCAConstants, apca_contrast, srgb_to_y};
 
 /// Adjusts the foreground color to meet the minimum APCA contrast against the background.
-/// The minimum_apca_contrast should be an absolute value (e.g., 75 for Lc 75).
+/// The `minimum_apca_contrast` should be an absolute value (e.g., 75 for Lc 75).
 ///
 /// This implementation gradually adjusts the lightness while preserving the hue and
 /// saturation as much as possible, only falling back to black/white when necessary.
+#[must_use]
 pub fn ensure_minimum_contrast(
     foreground: Hsla,
     background: Hsla,
@@ -82,7 +83,7 @@ fn adjust_lightness_for_contrast(
     let mut best_l = foreground.l;
 
     for _ in 0..20 {
-        let mid = (low + high) / 2.0;
+        let mid = f32::midpoint(low, high);
         let test_color = Hsla {
             h: foreground.h,
             s: foreground.s,

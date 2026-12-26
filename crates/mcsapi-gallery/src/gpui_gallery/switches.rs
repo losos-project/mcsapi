@@ -16,24 +16,30 @@ pub(super) fn toggle(
             t,
             "Interactive",
             [
-                any(Toggle::new("B", view.bold).on_toggle(cx.listener(
-                    |this, on: &bool, _, cx| {
-                        this.bold = *on;
-                        cx.notify();
-                    },
-                ))),
-                any(Toggle::new("I", view.italic).on_toggle(cx.listener(
-                    |this, on: &bool, _, cx| {
-                        this.italic = *on;
-                        cx.notify();
-                    },
-                ))),
-                any(Toggle::new("U", view.underline).on_toggle(cx.listener(
-                    |this, on: &bool, _, cx| {
-                        this.underline = *on;
-                        cx.notify();
-                    },
-                ))),
+                any(
+                    Toggle::new("B", view.text_style.bold).on_toggle(cx.listener(
+                        |this, on: &bool, _, cx| {
+                            this.text_style.bold = *on;
+                            cx.notify();
+                        },
+                    )),
+                ),
+                any(
+                    Toggle::new("I", view.text_style.italic).on_toggle(cx.listener(
+                        |this, on: &bool, _, cx| {
+                            this.text_style.italic = *on;
+                            cx.notify();
+                        },
+                    )),
+                ),
+                any(
+                    Toggle::new("U", view.text_style.underline).on_toggle(cx.listener(
+                        |this, on: &bool, _, cx| {
+                            this.text_style.underline = *on;
+                            cx.notify();
+                        },
+                    )),
+                ),
             ],
         ),
         row(
@@ -63,16 +69,16 @@ pub(super) fn checkbox(
             t,
             "Interactive",
             [
-                any(Checkbox::new("terms", view.terms)
+                any(Checkbox::new("terms", view.agreed.terms)
                     .label("Accept terms and conditions")
                     .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.terms = *on;
+                        this.agreed.terms = *on;
                         cx.notify();
                     }))),
-                any(Checkbox::new("updates", view.updates)
+                any(Checkbox::new("updates", view.agreed.updates)
                     .label("Email me about updates")
                     .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.updates = *on;
+                        this.agreed.updates = *on;
                         cx.notify();
                     }))),
             ],
@@ -110,16 +116,16 @@ pub(super) fn switch(
             t,
             "Interactive",
             [
-                any(Switch::new("airplane", view.airplane)
+                any(Switch::new("airplane", view.network.airplane)
                     .label("Airplane mode")
                     .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.airplane = *on;
+                        this.network.airplane = *on;
                         cx.notify();
                     }))),
-                any(Switch::new("wifi", view.wifi)
+                any(Switch::new("wifi", view.network.wifi)
                     .label("Wi-Fi")
                     .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.wifi = *on;
+                        this.network.wifi = *on;
                         cx.notify();
                     }))),
             ],

@@ -9,6 +9,7 @@ use crate::{
 };
 
 mod colors;
+mod content;
 mod syntax;
 
 const ADDED_COLOR: Hsla = Hsla {

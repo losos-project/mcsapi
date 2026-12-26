@@ -4,6 +4,7 @@
 /// when in two opposing states, like checkboxes or switches.
 pub trait Toggleable {
     /// Sets whether the element is selected.
+    #[must_use]
     fn toggle_state(self, selected: bool) -> Self;
 }
 
@@ -23,6 +24,7 @@ impl ToggleState {
     /// Returns the inverse of the current selection status.
     ///
     /// Indeterminate states become selected if inverted.
+    #[must_use]
     pub fn inverse(&self) -> Self {
         match self {
             Self::Unselected | Self::Indeterminate => Self::Selected,
@@ -31,6 +33,7 @@ impl ToggleState {
     }
 
     /// Creates a `ToggleState` from the given `any_checked` and `all_checked` flags.
+    #[must_use]
     pub fn from_any_and_all(any_checked: bool, all_checked: bool) -> Self {
         match (any_checked, all_checked) {
             (true, true) => Self::Selected,
@@ -40,6 +43,7 @@ impl ToggleState {
     }
 
     /// Returns whether this toggle state is selected
+    #[must_use]
     pub fn selected(&self) -> bool {
         match self {
             ToggleState::Indeterminate | ToggleState::Unselected => false,

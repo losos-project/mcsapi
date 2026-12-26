@@ -4,7 +4,7 @@
 //! The library exports the standard names, not `h_`-prefixed ones (that
 //! prefix exists only for builds that define `H_MALLOC_PREFIX`), so these
 //! bind to whichever object comes first in the process's symbol scope. The
-//! link order makes that hardened_malloc, and [`binding`](crate::binding) checks it.
+//! link order makes that `hardened_malloc`, and [`binding`](crate::binding) checks it.
 
 use core::ffi::{c_int, c_void};
 
@@ -22,7 +22,7 @@ unsafe extern "C" {
 
     pub fn malloc_usable_size(ptr: *mut c_void) -> usize;
     /// The bytes left from `ptr` to the end of its allocation, or
-    /// `usize::MAX` when hardened_malloc cannot tell. Checks the
+    /// `usize::MAX` when `hardened_malloc` cannot tell. Checks the
     /// allocator's metadata, so it can abort on a corrupted heap.
     pub fn malloc_object_size(ptr: *const c_void) -> usize;
     /// [`malloc_object_size`] without the metadata checks.
@@ -35,5 +35,5 @@ unsafe extern "C" {
     pub fn mallopt(param: c_int, value: c_int) -> c_int;
 }
 
-/// `mallopt`'s purge request, from h_malloc.h.
+/// `mallopt`'s purge request, from `h_malloc.h`.
 pub const M_PURGE: c_int = -101;

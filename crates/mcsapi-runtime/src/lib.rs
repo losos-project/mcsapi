@@ -24,56 +24,9 @@
 
 use std::{collections::BTreeMap, fmt, num::NonZeroU64};
 
-/// A stable, reverse-DNS style app identifier such as `org.example.hello`.
-#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct AppId(Box<str>);
+mod app;
 
-impl AppId {
-    /// Creates an identifier from ASCII letters, digits, `.`, `-`, and `_`.
-    ///
-    /// Returns `None` for an empty identifier, one with other characters, or
-    /// one that starts or ends with `.` or contains `..`.
-    pub fn new(id: &str) -> Option<Self> {
-        let valid = !id.is_empty()
-            && id
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
-            && !id.starts_with('.')
-            && !id.ends_with('.')
-            && !id.contains("..");
-        valid.then(|| Self(id.into()))
-    }
-
-    /// Returns the identifier text.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Display for AppId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-/// Describes an installable app.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Manifest {
-    /// The app's identifier.
-    pub id: AppId,
-    /// Human-readable name.
-    pub name: String,
-}
-
-impl Manifest {
-    /// Creates a manifest.
-    pub fn new(id: AppId, name: impl Into<String>) -> Self {
-        Self {
-            id,
-            name: name.into(),
-        }
-    }
-}
+pub use app::{AppId, Manifest};
 
 /// A runtime-assigned identity for one running copy of an app.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -81,6 +34,7 @@ pub struct InstanceId(NonZeroU64);
 
 impl InstanceId {
     /// Returns the numeric identity.
+    #[must_use]
     pub const fn get(self) -> u64 {
         self.0.get()
     }
@@ -130,11 +84,15 @@ pub struct Runtime {
 
 impl Runtime {
     /// Creates an empty runtime.
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Registers an app so it can be launched.
+    ///
+    /// # Errors
+    /// When an app with the same identifier is registered already.
     pub fn register(&mut self, manifest: Manifest) -> Result<(), Error> {
         if self.apps.contains_key(&manifest.id) {
             return Err(Error::DuplicateApp(manifest.id));
@@ -144,6 +102,9 @@ impl Runtime {
     }
 
     /// Removes an app that has no running instances.
+    ///
+    /// # Errors
+    /// When the app is running, or not registered.
     pub fn unregister(&mut self, id: &AppId) -> Result<Manifest, Error> {
         if self.instances.values().any(|app| app == id) {
             return Err(Error::AppRunning(id.clone()));
@@ -154,16 +115,21 @@ impl Runtime {
     }
 
     /// Returns a registered app's manifest.
+    #[must_use]
     pub fn app(&self, id: &AppId) -> Option<&Manifest> {
         self.apps.get(id)
     }
 
     /// Registered apps, ordered by identifier.
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn apps(&self) -> impl ExactSizeIterator<Item = &Manifest> {
         self.apps.values()
     }
 
     /// Starts a new instance of a registered app.
+    ///
+    /// # Errors
+    /// When the app is not registered, or no instance identity is left.
     pub fn launch(&mut self, id: &AppId) -> Result<InstanceId, Error> {
         if !self.apps.contains_key(id) {
             return Err(Error::UnknownApp(id.clone()));
@@ -176,6 +142,9 @@ impl Runtime {
     }
 
     /// Stops a running instance and returns its app.
+    ///
+    /// # Errors
+    /// When the instance is not running.
     pub fn stop(&mut self, instance: InstanceId) -> Result<AppId, Error> {
         self.instances
             .remove(&instance)
@@ -183,6 +152,7 @@ impl Runtime {
     }
 
     /// Running instances with their apps, ordered by launch.
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn instances(&self) -> impl ExactSizeIterator<Item = (InstanceId, &AppId)> {
         self.instances
             .iter()

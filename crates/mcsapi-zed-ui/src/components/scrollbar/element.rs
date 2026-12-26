@@ -119,14 +119,14 @@ impl<T: ScrollableHandle> Element for ScrollbarElement<T> {
             }
 
             self.state.update(cx, |state, _| {
-                state.last_prepaint_state = Some(prepaint_state)
+                state.last_prepaint_state = Some(prepaint_state);
             });
 
             self.listen_for_mouse_down(capture_phase, window);
             self.listen_for_scroll_wheel(window);
             self.listen_for_mouse_move(capture_phase, window);
             self.listen_for_mouse_up(capture_phase, window);
-        })
+        });
     }
 }
 

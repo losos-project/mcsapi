@@ -1,8 +1,8 @@
 //! The keyboard as a GPUI window takes it.
 
-use smithay_gpui::{Input, Modifier, Mods};
+use smithay_gpui::{Input, Modifier as GpuiModifier, Mods};
 
-use crate::{KeyInput, Keysym};
+use crate::{KeyInput, Keysym, Modifier};
 
 impl KeyInput {
     /// What the key is to a GPUI window: the modifiers held, and the key
@@ -41,22 +41,22 @@ impl KeyInput {
 
     fn gpui_mods(&self) -> Mods {
         [
-            (self.mods.ctrl, Modifier::Control),
-            (self.mods.alt, Modifier::Alt),
-            (self.mods.shift, Modifier::Shift),
-            (self.mods.logo, Modifier::Logo),
+            (Modifier::Control, GpuiModifier::Control),
+            (Modifier::Alt, GpuiModifier::Alt),
+            (Modifier::Shift, GpuiModifier::Shift),
+            (Modifier::Logo, GpuiModifier::Logo),
         ]
         .into_iter()
-        .filter(|(held, _)| *held)
-        .fold(Mods::default(), |mods, (_, modifier)| mods.with(modifier))
+        .filter(|(ours, _)| self.mods.holds(*ours))
+        .fold(Mods::default(), |mods, (_, theirs)| mods.with(theirs))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use smithay_gpui::{Input, Modifier, Mods};
+    use smithay_gpui::{Input, Modifier as GpuiModifier, Mods};
 
-    use crate::{KeyInput, Keysym, Modifiers};
+    use crate::{KeyInput, Keysym, Modifier, Modifiers};
 
     #[test]
     fn a_capital_is_its_key_with_shift_and_the_text_it_types() {
@@ -64,15 +64,12 @@ mod tests {
             sym: Keysym::a,
             text: Some('A'),
             pressed: true,
-            mods: Modifiers {
-                shift: true,
-                ..Modifiers::default()
-            },
+            mods: Modifiers::default().with(Modifier::Shift),
         };
         assert_eq!(
             key.gpui_inputs(),
             [
-                Input::Modifiers(Mods::default().with(Modifier::Shift)),
+                Input::Modifiers(Mods::default().with(GpuiModifier::Shift)),
                 Input::Key {
                     key: "a".to_owned(),
                     text: Some("A".to_owned()),

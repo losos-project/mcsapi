@@ -12,6 +12,7 @@
 
 use std::time::Duration;
 
+use mcsapi_nearest::Nearest;
 use smithay::{
     backend::renderer::{
         element::{
@@ -123,7 +124,8 @@ impl Lock {
         let Some(surface) = &self.surface else {
             return;
         };
-        let size = (size.0.max(1) as u32, size.1.max(1) as u32).into();
+        let [width, height] = [size.0.max(1), size.1.max(1)].map(Nearest::<u32>::nearest);
+        let size = (width, height).into();
         let changed = surface.with_pending_state(|state| state.size.replace(size) != Some(size));
         if changed {
             surface.send_configure();
@@ -139,11 +141,11 @@ impl<S: Shell + 'static> SessionLockHandler for Host<S> {
     fn lock(&mut self, confirmation: SessionLocker) {
         let was = self.lock.locked;
         self.lock.locked = true;
-        self.dirty = true;
+        self.redraw.dirty = true;
         self.lock.confirm = Some(confirmation);
         // A press that started before the lock must not finish on what is
         // now hidden.
-        if self.route.is_some() {
+        if self.routing.route.is_some() {
             self.cancel_pointer_route();
         }
         self.skydive_hidden();
@@ -155,7 +157,7 @@ impl<S: Shell + 'static> SessionLockHandler for Host<S> {
 
     fn unlock(&mut self) {
         self.lock.locked = false;
-        self.dirty = true;
+        self.redraw.dirty = true;
         self.lock.confirm = None;
         self.lock.surface = None;
         self.shell.session_locked(false);

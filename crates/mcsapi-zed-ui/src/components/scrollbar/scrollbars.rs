@@ -30,6 +30,7 @@ pub trait ScrollbarVisibility: 'static {
 pub struct ScrollbarAutoHide(pub bool);
 
 impl ScrollbarAutoHide {
+    #[must_use]
     pub fn should_hide(&self) -> bool {
         self.0
     }

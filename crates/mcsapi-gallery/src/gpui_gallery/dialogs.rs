@@ -6,7 +6,7 @@ use mcsapi_components_gpui::{
     typography,
 };
 
-use super::{GalleryView, any, row, rows};
+use super::{GalleryView, OpenDialog, any, row, rows};
 
 pub(super) fn dialog(
     view: &mut GalleryView,
@@ -23,32 +23,30 @@ pub(super) fn dialog(
             any(Button::new("Open dialog")
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.profile_open = true;
+                    this.open_dialog = Some(OpenDialog::Profile);
                     cx.notify();
                 }))),
-            any(Dialog::new(view.profile_open, "Edit profile")
-                .description("Make changes to your profile here. Click save when you're done.")
-                .on_close(move |_, cx| {
-                    entity.update(cx, |this, cx| {
-                        this.profile_open = false;
-                        cx.notify();
-                    })
-                })
-                .child(Label::new("Name"))
-                .child(Input::new(&view.profile_name))
-                .child(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .child(Button::new("Save changes").on_click(cx.listener(
-                            move |this, _, _, cx| {
-                                this.profile_open = false;
-                                let saved = name.read(cx).text().to_owned();
-                                toast(cx, "Profile saved", Some(saved.into()));
-                                cx.notify();
-                            },
-                        ))),
-                )),
+            any(Dialog::new(
+                view.open_dialog == Some(OpenDialog::Profile),
+                "Edit profile",
+            )
+            .description("Make changes to your profile here. Click save when you're done.")
+            .on_close(move |_, cx| {
+                entity.update(cx, |this, cx| {
+                    this.open_dialog = None;
+                    cx.notify();
+                });
+            })
+            .child(Label::new("Name"))
+            .child(Input::new(&view.profile_name))
+            .child(div().flex().justify_end().child(
+                Button::new("Save changes").on_click(cx.listener(move |this, _, _, cx| {
+                    this.open_dialog = None;
+                    let saved = name.read(cx).text().to_owned();
+                    toast(cx, "Profile saved", Some(saved.into()));
+                    cx.notify();
+                })),
+            ))),
         ],
     )])
 }
@@ -62,8 +60,7 @@ pub(super) fn alert_dialog(
     let answered = |dialog: &'static str| {
         cx.listener(
             move |this: &mut GalleryView, action: &AlertDialogAction, _, cx| {
-                this.delete_open = false;
-                this.publish_open = false;
+                this.open_dialog = None;
                 let verb = match action {
                     AlertDialogAction::Confirm => "confirmed",
                     _ => "cancelled",
@@ -80,27 +77,33 @@ pub(super) fn alert_dialog(
             any(Button::new("Delete account")
                 .variant(ButtonVariant::Destructive)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.delete_open = true;
+                    this.open_dialog = Some(OpenDialog::Delete);
                     cx.notify();
                 }))),
             any(Button::new("Publish")
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.publish_open = true;
+                    this.open_dialog = Some(OpenDialog::Publish);
                     cx.notify();
                 }))),
-            any(AlertDialog::new(view.delete_open, "Are you absolutely sure?")
-                .description(
-                    "This permanently deletes your account and removes your data from our servers.",
-                )
-                .confirm_text("Delete")
-                .destructive(true)
-                .on_action(answered("Delete"))),
-            any(AlertDialog::new(view.publish_open, "Publish this post?")
-                .description("Everyone with the link will be able to read it.")
-                .confirm_text("Publish")
-                .cancel_text("Not yet")
-                .on_action(answered("Publish"))),
+            any(AlertDialog::new(
+                view.open_dialog == Some(OpenDialog::Delete),
+                "Are you absolutely sure?",
+            )
+            .description(
+                "This permanently deletes your account and removes your data from our servers.",
+            )
+            .confirm_text("Delete")
+            .destructive(true)
+            .on_action(answered("Delete"))),
+            any(AlertDialog::new(
+                view.open_dialog == Some(OpenDialog::Publish),
+                "Publish this post?",
+            )
+            .description("Everyone with the link will be able to read it.")
+            .confirm_text("Publish")
+            .cancel_text("Not yet")
+            .on_action(answered("Publish"))),
         ],
     )];
     if let Some(answer) = &view.answer {

@@ -41,6 +41,7 @@ pub trait Component {
     ///
     /// Used to access previews, or state for more
     /// complex, stateful components.
+    #[must_use]
     fn id() -> ComponentId {
         ComponentId(Self::name())
     }
@@ -48,6 +49,7 @@ pub trait Component {
     ///
     /// This scope is used to determine how components and
     /// their previews are displayed and organized.
+    #[must_use]
     fn scope() -> ComponentScope {
         ComponentScope::None
     }
@@ -59,6 +61,7 @@ pub trait Component {
     /// - `Deprecated`: No longer recommended for use.
     ///
     /// Defaults to [`Live`](ComponentStatus::Live).
+    #[must_use]
     fn status() -> ComponentStatus {
         ComponentStatus::Live
     }
@@ -66,6 +69,7 @@ pub trait Component {
     ///
     /// This name is used to identify the component
     /// and is usually derived from the component's type.
+    #[must_use]
     fn name() -> &'static str {
         std::any::type_name::<Self>()
     }
@@ -77,11 +81,12 @@ pub trait Component {
     ///
     /// For example, to group related components together when sorted:
     ///
-    /// - Button      -> ButtonA
-    /// - IconButton  -> ButtonBIcon
-    /// - ToggleButton -> ButtonCToggle
+    /// - Button      -> `ButtonA`
+    /// - `IconButton`  -> `ButtonBIcon`
+    /// - `ToggleButton` -> `ButtonCToggle`
     ///
     /// This naming scheme keeps these components together and allows them to /// be sorted in a logical order.
+    #[must_use]
     fn sort_name() -> &'static str {
         Self::name()
     }

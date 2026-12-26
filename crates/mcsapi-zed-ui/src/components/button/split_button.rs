@@ -17,19 +17,19 @@ pub enum SplitButtonStyle {
 }
 
 pub enum SplitButtonKind {
-    ButtonLike(ButtonLike),
-    IconButton(IconButton),
+    ButtonLike(Box<ButtonLike>),
+    IconButton(Box<IconButton>),
 }
 
 impl From<IconButton> for SplitButtonKind {
     fn from(icon_button: IconButton) -> Self {
-        Self::IconButton(icon_button)
+        Self::IconButton(Box::new(icon_button))
     }
 }
 
 impl From<ButtonLike> for SplitButtonKind {
     fn from(button_like: ButtonLike) -> Self {
-        Self::ButtonLike(button_like)
+        Self::ButtonLike(Box::new(button_like))
     }
 }
 
@@ -55,6 +55,7 @@ impl SplitButton {
         }
     }
 
+    #[must_use]
     pub fn style(mut self, style: SplitButtonStyle) -> Self {
         self.style = style;
         self

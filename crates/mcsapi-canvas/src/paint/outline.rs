@@ -20,7 +20,7 @@ impl Outline {
     }
 
     /// Into how many lines a quarter of a circle is cut.
-    fn steps(radius: f32) -> usize {
+    fn steps(radius: f32) -> u8 {
         match radius {
             r if r <= 0.0 => 0,
             r if r <= 2.0 => 2,
@@ -114,7 +114,7 @@ impl Outline {
             } else {
                 (quarter, step)
             };
-            let turn = step as f32 / steps.max(1) as f32 * std::f32::consts::FRAC_PI_2;
+            let turn = f32::from(step) / f32::from(steps.max(1)) * std::f32::consts::FRAC_PI_2;
             let (down, right) = turn.sin_cos();
             let mut way = Vec2::new(right, down);
             for _ in 0..quarter {
@@ -124,9 +124,9 @@ impl Outline {
         })
     }
 
-    /// How many points there are.
-    pub(super) fn len(&self) -> usize {
-        self.points.len()
+    /// How many points there are, as a mesh numbers them.
+    pub(super) fn len(&self) -> u32 {
+        u32::try_from(self.points.len()).unwrap_or(u32::MAX)
     }
 
     /// The points, all `by` further out.

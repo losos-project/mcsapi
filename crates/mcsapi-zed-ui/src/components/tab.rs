@@ -46,9 +46,7 @@ impl Tab {
     pub fn new(id: impl Into<ElementId>) -> Self {
         let id = id.into();
         Self {
-            div: div()
-                .id(id.clone())
-                .debug_selector(|| format!("TAB-{}", id)),
+            div: div().id(id.clone()).debug_selector(|| format!("TAB-{id}")),
             selected: false,
             position: TabPosition::First,
             close_side: TabCloseSide::End,
@@ -58,21 +56,25 @@ impl Tab {
         }
     }
 
+    #[must_use]
     pub fn position(mut self, position: TabPosition) -> Self {
         self.position = position;
         self
     }
 
+    #[must_use]
     pub fn close_side(mut self, close_side: TabCloseSide) -> Self {
         self.close_side = close_side;
         self
     }
 
+    #[must_use]
     pub fn start_slot<E: IntoElement>(mut self, element: impl Into<Option<E>>) -> Self {
         self.start_slot = element.into().map(IntoElement::into_any_element);
         self
     }
 
+    #[must_use]
     pub fn end_slot<E: IntoElement>(mut self, element: impl Into<Option<E>>) -> Self {
         self.end_slot = element.into().map(IntoElement::into_any_element);
         self
@@ -104,26 +106,26 @@ impl Toggleable for Tab {
 
 impl ParentElement for Tab {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
 impl RenderOnce for Tab {
-    #[allow(refining_impl_trait)]
-    fn render(self, _: &mut Window, cx: &mut App) -> Stateful<Div> {
-        let (text_color, tab_bg, _tab_hover_bg, _tab_active_bg) = match self.selected {
-            false => (
-                cx.theme().colors().text_muted,
-                cx.theme().colors().tab_inactive_background,
-                cx.theme().colors().ghost_element_hover,
-                cx.theme().colors().ghost_element_active,
-            ),
-            true => (
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (text_color, tab_bg, _tab_hover_bg, _tab_active_bg) = if self.selected {
+            (
                 cx.theme().colors().text,
                 cx.theme().colors().tab_active_background,
                 cx.theme().colors().element_hover,
                 cx.theme().colors().element_active,
-            ),
+            )
+        } else {
+            (
+                cx.theme().colors().text_muted,
+                cx.theme().colors().tab_inactive_background,
+                cx.theme().colors().ghost_element_hover,
+                cx.theme().colors().ghost_element_active,
+            )
         };
 
         let (start_slot, end_slot) = {

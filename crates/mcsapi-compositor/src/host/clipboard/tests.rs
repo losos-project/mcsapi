@@ -50,7 +50,7 @@ fn reads_every_type_whatever_order_they_come_in() {
     );
     writer.join().unwrap();
     let mut names: Vec<_> = read.iter().map(|(m, b)| (m.as_str(), b.len())).collect();
-    names.sort();
+    names.sort_unstable();
     assert_eq!(names, [("a", 1), ("b", 256 << 10)]);
 }
 
@@ -73,6 +73,7 @@ fn a_selection_over_the_limit_is_not_kept() {
     let writer = std::thread::spawn(move || {
         let _ = File::from(write).write_all(&vec![0; 1 << 20]);
     });
-    assert!(read_all(vec![("a".into(), read)], Duration::from_secs(5), 1000).is_empty());
+    let read = read_all(vec![("a".into(), read)], Duration::from_secs(5), 1000);
+    assert_eq!(read.len(), 0);
     writer.join().unwrap();
 }

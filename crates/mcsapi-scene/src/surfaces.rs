@@ -1,6 +1,7 @@
 //! Drawing client surfaces and the cursor into a frame.
 
 use mcsapi::Geometry;
+use mcsapi_nearest::Nearest;
 use smithay::{
     backend::renderer::{
         Frame, Texture,
@@ -17,6 +18,8 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Draws the cursor into `frame`, and returns the client buffers it drew,
 /// to be held until the frame is on screen.
+/// # Errors
+/// When the renderer cannot draw it.
 pub fn draw_cursor(
     frame: &mut GlesFrame<'_, '_>,
     cursor: cursor::Drawn,
@@ -46,6 +49,10 @@ pub fn draw_cursor(
 }
 
 /// Draws one window's surfaces; Smithay lists them topmost first.
+///
+/// # Errors
+///
+/// When the renderer cannot draw one of them.
 pub fn draw_surfaces(
     frame: &mut GlesFrame<'_, '_>,
     elements: &[impl RenderElement<GlesRenderer>],
@@ -57,6 +64,8 @@ pub fn draw_surfaces(
 
 /// [`draw_surfaces`], stretched from the window's frame to where its
 /// [`Motion`] draws it. Their alpha was given when the elements were made.
+/// # Errors
+/// When the renderer cannot draw one of them.
 pub fn draw_moved_surfaces(
     frame: &mut GlesFrame<'_, '_>,
     elements: &[impl RenderElement<GlesRenderer>],
@@ -92,13 +101,11 @@ fn moved_rect(
     m: Motion,
     r: Rectangle<i32, Physical>,
 ) -> Rectangle<i32, Physical> {
-    let (x0, y0) = m.map(window, (r.loc.x as f32, r.loc.y as f32));
-    let (x1, y1) = m.map(
-        window,
-        ((r.loc.x + r.size.w) as f32, (r.loc.y + r.size.h) as f32),
-    );
-    let (x0, y0) = (x0.floor() as i32, y0.floor() as i32);
-    let (x1, y1) = (x1.ceil() as i32, y1.ceil() as i32);
+    let drawn_at = |x: i32, y: i32| m.map(window, (x.nearest(), y.nearest()));
+    let (left, top) = drawn_at(r.loc.x, r.loc.y);
+    let (right, bottom) = drawn_at(r.loc.x + r.size.w, r.loc.y + r.size.h);
+    let [x0, y0] = [left, top].map(|side| Nearest::<i32>::nearest(side.floor()));
+    let [x1, y1] = [right, bottom].map(|side| Nearest::<i32>::nearest(side.ceil()));
     Rectangle::new((x0, y0).into(), ((x1 - x0).max(0), (y1 - y0).max(0)).into())
 }
 

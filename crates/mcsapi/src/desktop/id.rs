@@ -8,6 +8,7 @@ pub struct WindowId(NonZeroU64);
 
 impl WindowId {
     /// Creates an identity; zero is reserved and returns `None`.
+    #[must_use]
     pub const fn new(value: u64) -> Option<Self> {
         match NonZeroU64::new(value) {
             Some(value) => Some(Self(value)),
@@ -16,6 +17,7 @@ impl WindowId {
     }
 
     /// Returns the numeric identity.
+    #[must_use]
     pub const fn get(self) -> u64 {
         self.0.get()
     }
@@ -33,6 +35,7 @@ pub struct WorkspaceId(NonZeroU64);
 
 impl WorkspaceId {
     /// Creates an identity; zero is reserved and returns `None`.
+    #[must_use]
     pub const fn new(value: u64) -> Option<Self> {
         match NonZeroU64::new(value) {
             Some(value) => Some(Self(value)),
@@ -41,6 +44,7 @@ impl WorkspaceId {
     }
 
     /// Returns the numeric identity.
+    #[must_use]
     pub const fn get(self) -> u64 {
         self.0.get()
     }

@@ -158,11 +158,11 @@ impl<S: Shell + 'static> WlrLayerShellHandler for Host<S> {
             map.unmap_layer(&layer);
         }
         drop(map);
-        if self.layer_focus.as_ref() == Some(surface.wl_surface()) {
-            self.layer_focus = None;
+        if self.panels.focus.as_ref() == Some(surface.wl_surface()) {
+            self.panels.focus = None;
         }
-        if self.route == Some(Route::Layer) {
-            self.route = None;
+        if self.routing.route == Some(Route::Layer) {
+            self.routing.route = None;
         }
         self.sync();
     }

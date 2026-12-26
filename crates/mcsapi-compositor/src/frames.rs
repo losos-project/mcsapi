@@ -9,6 +9,7 @@
 
 use std::time::{Duration, Instant};
 
+use mcsapi_nearest::Nearest;
 use tracing::{Level, debug, enabled};
 
 mod laps;
@@ -116,7 +117,7 @@ impl FrameStats {
             // Too few frames in a row for periods: an idle screen.
             debug!(
                 target: "mcsapi_compositor::frames",
-                fps = format_args!("{:.1}", self.draws.len() as f64 / span.as_secs_f64()),
+                fps = format_args!("{:.1}", self.fps(span)),
                 target_fps = format_args!("{:.1}", 1.0 / target.as_secs_f64()),
                 skipped = self.skipped,
                 idle = self.idle,
@@ -130,6 +131,12 @@ impl FrameStats {
         };
     }
 
+    /// Frames drawn per second over `span`.
+    fn fps(&self, span: Duration) -> f64 {
+        let drawn: f64 = self.draws.len().nearest();
+        drawn / span.as_secs_f64()
+    }
+
     /// The window's frames over `span`, or `None` before two frames.
     pub(crate) fn summary(&mut self, span: Duration, target: Duration) -> Option<Summary> {
         if self.periods.is_empty() {
@@ -139,7 +146,7 @@ impl FrameStats {
         self.draws.sort_unstable();
         let late = target + target / 2;
         Some(Summary {
-            fps: self.draws.len() as f64 / span.as_secs_f64(),
+            fps: self.fps(span),
             period: percentiles(&self.periods),
             draw: percentiles(&self.draws),
             late: self.periods.iter().filter(|p| **p > late).count(),
@@ -149,8 +156,10 @@ impl FrameStats {
 
 /// The 50th and 99th percentile and the largest of sorted, non-empty `v`.
 fn percentiles(v: &[Duration]) -> [Duration; 3] {
-    let at = |q: f64| v[((v.len() - 1) as f64 * q).round() as usize];
-    [at(0.5), at(0.99), v[v.len() - 1]]
+    let last = v.len() - 1;
+    let end: f64 = last.nearest();
+    let at = |q: f64| v[Nearest::<usize>::nearest((end * q).round())];
+    [at(0.5), at(0.99), v[last]]
 }
 
 /// Milliseconds to a tenth, for the log.

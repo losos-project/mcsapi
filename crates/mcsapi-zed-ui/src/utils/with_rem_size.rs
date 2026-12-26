@@ -11,7 +11,7 @@ pub struct WithRemSize {
 }
 
 impl WithRemSize {
-    /// Create a new [WithRemSize] element, which sets a
+    /// Create a new [`WithRemSize`] element, which sets a
     /// particular rem size for its children.
     pub fn new(rem_size: impl Into<Pixels>) -> Self {
         Self {
@@ -24,6 +24,7 @@ impl WithRemSize {
     /// The fluent API equivalent to [`Interactivity::occlude_mouse`]
     ///
     /// [`Interactivity::occlude_mouse`]: gpui::Interactivity::occlude_mouse
+    #[must_use]
     pub fn occlude(mut self) -> Self {
         self.div = self.div.occlude();
         self
@@ -38,7 +39,7 @@ impl Styled for WithRemSize {
 
 impl ParentElement for WithRemSize {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.div.extend(elements)
+        self.div.extend(elements);
     }
 }
 
@@ -100,8 +101,8 @@ impl Element for WithRemSize {
                 prepaint,
                 window,
                 cx,
-            )
-        })
+            );
+        });
     }
 }
 

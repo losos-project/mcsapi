@@ -1,7 +1,11 @@
 mod header;
 mod section;
 
-use gpui::{prelude::FluentBuilder, *};
+use gpui::{
+    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
+    ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window, div,
+    prelude::FluentBuilder,
+};
 use smallvec::SmallVec;
 use theme::ActiveTheme;
 
@@ -24,7 +28,7 @@ impl Modal {
     pub fn new(id: impl Into<SharedString>, scroll_handle: Option<ScrollHandle>) -> Self {
         let id = id.into();
 
-        let container_id = ElementId::Name(format!("{}_container", id).into());
+        let container_id = ElementId::Name(format!("{id}_container").into());
         Self {
             id: ElementId::Name(id),
             header: ModalHeader::new(),
@@ -35,26 +39,31 @@ impl Modal {
         }
     }
 
+    #[must_use]
     pub fn header(mut self, header: ModalHeader) -> Self {
         self.header = header;
         self
     }
 
+    #[must_use]
     pub fn section(mut self, section: Section) -> Self {
         self.children.push(section.into_any_element());
         self
     }
 
+    #[must_use]
     pub fn footer(mut self, footer: ModalFooter) -> Self {
         self.footer = Some(footer);
         self
     }
 
+    #[must_use]
     pub fn show_dismiss(mut self, show: bool) -> Self {
         self.header.show_dismiss_button = show;
         self
     }
 
+    #[must_use]
     pub fn show_back(mut self, show: bool) -> Self {
         self.header.show_back_button = show;
         self
@@ -63,7 +72,7 @@ impl Modal {
 
 impl ParentElement for Modal {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
@@ -106,6 +115,7 @@ impl Default for ModalRow {
 }
 
 impl ModalRow {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             children: SmallVec::new(),
@@ -115,7 +125,7 @@ impl ModalRow {
 
 impl ParentElement for ModalRow {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.children.extend(elements)
+        self.children.extend(elements);
     }
 }
 
@@ -138,6 +148,7 @@ impl Default for ModalFooter {
 }
 
 impl ModalFooter {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             start_slot: None,
@@ -145,11 +156,13 @@ impl ModalFooter {
         }
     }
 
+    #[must_use]
     pub fn start_slot<E: IntoElement>(mut self, start_slot: impl Into<Option<E>>) -> Self {
         self.start_slot = start_slot.into().map(IntoElement::into_any_element);
         self
     }
 
+    #[must_use]
     pub fn end_slot<E: IntoElement>(mut self, end_slot: impl Into<Option<E>>) -> Self {
         self.end_slot = end_slot.into().map(IntoElement::into_any_element);
         self
@@ -166,7 +179,7 @@ impl RenderOnce for ModalFooter {
             .gap_1()
             .border_t_1()
             .border_color(cx.theme().colors().border_variant)
-            .child(div().when_some(self.start_slot, |this, start_slot| this.child(start_slot)))
-            .child(div().when_some(self.end_slot, |this, end_slot| this.child(end_slot)))
+            .child(div().when_some(self.start_slot, gpui::ParentElement::child))
+            .child(div().when_some(self.end_slot, gpui::ParentElement::child))
     }
 }
