@@ -17,11 +17,12 @@ mod tests;
 
 pub use column_width::*;
 pub use interaction::*;
-pub use render_context::TableRenderContext;
+pub use render_context::{TableRenderContext, TableRowLook};
 pub use render_header::render_table_header;
 pub use render_row::render_table_row;
 pub use resizable_columns::*;
 
+use crate::handlers::ElementBuilder;
 use crate::{
     AnyElement, App, Div, ElementId, IntoElement, RegisterComponent, Window,
     table_row::{IntoTableRow as _, TableRow},
@@ -34,19 +35,20 @@ use std::{ops::Range, rc::Rc};
 /// Will be converted into `TableRow<T>` internally
 pub type UncheckedTableRow<T> = Vec<T>;
 
+/// Changes a row, which comes with its index, after the table drew it.
+type RowMapper = Rc<dyn Fn((usize, Stateful<Div>), &mut Window, &mut App) -> AnyElement>;
+
 /// A table component
 #[derive(RegisterComponent, IntoElement)]
 pub struct Table {
-    striped: bool,
-    show_row_borders: bool,
-    show_row_hover: bool,
+    row_look: TableRowLook,
     headers: Option<TableRow<AnyElement>>,
     rows: TableContents,
     interaction_state: Option<WeakEntity<TableInteractionState>>,
     column_width_config: ColumnWidthConfig,
-    map_row: Option<Rc<dyn Fn((usize, Stateful<Div>), &mut Window, &mut App) -> AnyElement>>,
+    map_row: Option<RowMapper>,
     use_ui_font: bool,
-    empty_table_callback: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>>,
+    empty_table_callback: Option<ElementBuilder>,
     /// The number of columns in the table. Used to assert column numbers in `TableRow` collections
     cols: usize,
     disable_base_cell_style: bool,
@@ -58,12 +60,11 @@ pub struct Table {
 
 impl Table {
     /// Creates a new table with the specified number of columns.
+    #[must_use]
     pub fn new(cols: usize) -> Self {
         Self {
             cols,
-            striped: false,
-            show_row_borders: true,
-            show_row_hover: true,
+            row_look: TableRowLook::default(),
             headers: None,
             rows: TableContents::Vec(Vec::new()),
             interaction_state: None,
@@ -81,6 +82,7 @@ impl Table {
     /// The provided function will be passed directly to the `uniform_list` element.
     /// Therefore, if this method is called, any calls to [`Table::row`] before or after
     /// this method is called will be ignored.
+    #[must_use]
     pub fn uniform_list(
         mut self,
         id: impl Into<ElementId>,
@@ -109,6 +111,7 @@ impl Table {
     /// - `row_count`: The total number of rows in the table.
     /// - `list_state`: The [`ListState`] used for managing scroll position and virtualization. This must be initialized and managed by the caller, and should be kept in sync with the number of rows.
     /// - `render_row_fn`: A closure that renders a single row, given the row index, a mutable reference to [`Window`], and a mutable reference to [`App`]. It should return an array of [`AnyElement`]s, one for each column.
+    #[must_use]
     pub fn variable_row_height_list(
         mut self,
         row_count: usize,
@@ -123,6 +126,7 @@ impl Table {
         self
     }
 
+    #[must_use]
     pub fn header(mut self, headers: UncheckedTableRow<impl IntoElement>) -> Self {
         self.headers = Some(
             headers
@@ -132,6 +136,7 @@ impl Table {
         self
     }
 
+    #[must_use]
     pub fn row(mut self, items: UncheckedTableRow<impl IntoElement>) -> Self {
         if let Some(rows) = self.rows.rows_mut() {
             rows.push(
@@ -144,6 +149,7 @@ impl Table {
     }
 
     /// Provide a callback that is invoked when the table is rendered without any rows
+    #[must_use]
     pub fn empty_table_callback(
         mut self,
         callback: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,

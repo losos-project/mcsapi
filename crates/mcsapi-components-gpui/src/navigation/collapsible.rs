@@ -77,7 +77,7 @@ impl RenderOnce for Collapsible {
         .text_size(px(14.0))
         .font_weight(FontWeight::MEDIUM)
         .text_color(t.foreground)
-        .hover(|style| style.underline())
+        .hover(gpui::Styled::underline)
         .child(div().min_w_0().truncate().child(self.title))
         .child(
             div()
@@ -108,7 +108,7 @@ impl RenderOnce for Collapsible {
     }
 }
 
-/// shadcn's AccordionItem: a [`Collapsible`] with a rule under it. Stack
+/// shadcn's `AccordionItem`: a [`Collapsible`] with a rule under it. Stack
 /// several to build an accordion.
 pub fn accordion_item(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Collapsible {
     Collapsible {

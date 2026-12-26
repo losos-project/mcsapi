@@ -14,6 +14,7 @@ pub(super) use takeover::Takeover;
 
 use super::Host;
 use mcsapi_canvas::Pos2;
+use mcsapi_nearest::Nearest;
 use mcsapi_shell::{
     Command, KeyInput, Shell,
     skydive::{AgentCursorState, KillSwitchAction, StopReason},
@@ -64,7 +65,7 @@ impl<S: Shell> Host<S> {
         } = command
         {
             self.skydive.cursor = AgentCursorState {
-                pos: Pos2::new(x as f32, y as f32),
+                pos: Pos2::new(x.nearest(), y.nearest()),
                 clicking,
                 label,
                 active,
@@ -74,10 +75,8 @@ impl<S: Shell> Host<S> {
 
     /// Where the person's own pointer is, whatever the agent does.
     fn human_pos(&self) -> Pos2 {
-        Pos2::new(
-            self.routing.human_pointer.x as f32,
-            self.routing.human_pointer.y as f32,
-        )
+        let pointer = self.routing.human_pointer;
+        Pos2::new(pointer.x.nearest(), pointer.y.nearest())
     }
 
     /// Where the person's cursor is drawn: `pointer`, except while Skydive

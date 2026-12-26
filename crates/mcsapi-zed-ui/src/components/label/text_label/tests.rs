@@ -8,13 +8,13 @@ fn test_single_line_replaces_control_characters() {
     // File names are allowed to contain these, and rendering them verbatim
     // breaks the layout of tabs and project panel entries.
     let label = Label::new("a\nb\rc\td").single_line();
-    assert_eq!(label.label, "a⏎b␍c␉d");
+    assert_eq!(label.text, "a⏎b␍c␉d");
 }
 
 #[test]
 fn test_single_line_leaves_printable_text_alone() {
     let label = Label::new("main.rs").single_line();
-    assert_eq!(label.label, "main.rs");
+    assert_eq!(label.text, "main.rs");
 }
 
 #[test]

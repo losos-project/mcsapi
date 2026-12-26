@@ -1,11 +1,11 @@
+mod preview;
+
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{
-    AnyElement, App, ClipboardItem, Context, ElementId, Entity, IntoElement, ParentElement,
-    RenderOnce, Styled, Window,
-};
+use gpui::{App, ClipboardItem, Context, ElementId, Entity, IntoElement, RenderOnce, Window};
 
-use crate::{Tooltip, prelude::*};
+use crate::{Tooltip, handlers::SharedWindowHandler, prelude::*};
 
 const COPIED_STATE_DURATION: Duration = Duration::from_secs(2);
 
@@ -20,8 +20,7 @@ impl CopyButtonState {
 
     fn is_copied(&self) -> bool {
         self.copied_at
-            .map(|t| t.elapsed() < COPIED_STATE_DURATION)
-            .unwrap_or(false)
+            .is_some_and(|t| t.elapsed() < COPIED_STATE_DURATION)
     }
 
     fn mark_copied(&mut self) {
@@ -37,7 +36,7 @@ pub struct CopyButton {
     disabled: bool,
     tooltip_label: SharedString,
     visible_on_hover: Option<SharedString>,
-    custom_on_click: Option<Box<dyn Fn(&mut Window, &mut App) + 'static>>,
+    custom_on_click: Option<SharedWindowHandler>,
 }
 
 impl CopyButton {
@@ -53,31 +52,36 @@ impl CopyButton {
         }
     }
 
+    #[must_use]
     pub fn icon_size(mut self, icon_size: IconSize) -> Self {
         self.icon_size = icon_size;
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
+    #[must_use]
     pub fn tooltip_label(mut self, tooltip_label: impl Into<SharedString>) -> Self {
         self.tooltip_label = tooltip_label.into();
         self
     }
 
+    #[must_use]
     pub fn visible_on_hover(mut self, visible_on_hover: impl Into<SharedString>) -> Self {
         self.visible_on_hover = Some(visible_on_hover.into());
         self
     }
 
+    #[must_use]
     pub fn custom_on_click(
         mut self,
         custom_on_click: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Self {
-        self.custom_on_click = Some(Box::new(custom_on_click));
+        self.custom_on_click = Some(Rc::new(custom_on_click));
         self
     }
 }
@@ -121,7 +125,7 @@ impl RenderOnce for CopyButton {
                     cx.background_executor().timer(COPIED_STATE_DURATION).await;
                     cx.update(|cx| {
                         cx.notify(state_id);
-                    })
+                    });
                 })
                 .detach();
             });
@@ -131,70 +135,5 @@ impl RenderOnce for CopyButton {
         } else {
             button
         }
-    }
-}
-
-impl Component for CopyButton {
-    fn scope() -> ComponentScope {
-        ComponentScope::Input
-    }
-
-    fn description() -> &'static str {
-        "An icon button that encapsulates the logic to copy a string into the clipboard."
-    }
-
-    fn preview(_window: &mut Window, _cx: &mut App) -> AnyElement {
-        let label_text = "Here's an example label";
-
-        let examples = vec![
-            single_example(
-                "Default",
-                h_flex()
-                    .gap_1()
-                    .child(Label::new(label_text).size(LabelSize::Small))
-                    .child(CopyButton::new("preview-default", label_text))
-                    .into_any_element(),
-            ),
-            single_example(
-                "Multiple Icon Sizes",
-                h_flex()
-                    .gap_1()
-                    .child(Label::new(label_text).size(LabelSize::Small))
-                    .child(
-                        CopyButton::new("preview-xsmall", label_text).icon_size(IconSize::XSmall),
-                    )
-                    .child(
-                        CopyButton::new("preview-medium", label_text).icon_size(IconSize::Medium),
-                    )
-                    .child(
-                        CopyButton::new("preview-xlarge", label_text).icon_size(IconSize::XLarge),
-                    )
-                    .into_any_element(),
-            ),
-            single_example(
-                "Custom Tooltip Label",
-                h_flex()
-                    .gap_1()
-                    .child(Label::new(label_text).size(LabelSize::Small))
-                    .child(
-                        CopyButton::new("preview-tooltip", label_text)
-                            .tooltip_label("Custom tooltip label"),
-                    )
-                    .into_any_element(),
-            ),
-            single_example(
-                "Visible On Hover",
-                h_flex()
-                    .group("container")
-                    .gap_1()
-                    .child(Label::new(label_text).size(LabelSize::Small))
-                    .child(
-                        CopyButton::new("preview-hover", label_text).visible_on_hover("container"),
-                    )
-                    .into_any_element(),
-            ),
-        ];
-
-        example_group(examples).vertical().into_any_element()
     }
 }

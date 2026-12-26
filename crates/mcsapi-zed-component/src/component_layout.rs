@@ -84,11 +84,13 @@ impl ComponentExample {
         }
     }
 
+    #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
         self
     }
 
+    #[must_use]
     pub fn width(mut self, width: Pixels) -> Self {
         self.width = Some(width);
         self
@@ -106,6 +108,7 @@ pub fn empty_example(variant_name: impl Into<SharedString>) -> ComponentExample 
     ComponentExample::new(variant_name, div().w_full().text_center().items_center().text_xs().opacity(0.4).child("This space is intentionally left blank. It indicates a case that should render nothing.").into_any_element())
 }
 
+#[must_use]
 pub fn example_group(examples: Vec<ComponentExample>) -> ComponentExampleGroup {
     ComponentExampleGroup::new(examples)
 }

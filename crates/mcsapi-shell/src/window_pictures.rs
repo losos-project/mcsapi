@@ -17,6 +17,7 @@ pub struct WindowPictures {
 impl WindowPictures {
     /// The texture coordinates of `area` (logical, output-relative), for
     /// [`Painter::image`](mcsapi_canvas::Painter::image).
+    #[must_use]
     pub fn uv(&self, area: Rect) -> Rect {
         let u = |x: f32| x / self.size.x;
         // The copy keeps GL's rows, which run bottom to top.

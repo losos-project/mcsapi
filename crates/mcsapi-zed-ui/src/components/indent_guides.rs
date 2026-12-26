@@ -1,8 +1,10 @@
 mod decorations;
 mod element;
 mod layout;
+mod rendered;
 
 pub use layout::IndentGuideLayout;
+pub use rendered::{RenderIndentGuideParams, RenderedIndentGuide};
 
 use crate::prelude::*;
 use element::IndentGuidesElement;
@@ -36,24 +38,27 @@ impl IndentGuideColors {
 /// standard [`ListItem`](crate::ListItem)-based row.
 pub const LIST_ITEM_INDENT_GUIDE_LEFT_OFFSET: Pixels = px(15.);
 
+/// Works out how deep each row in a range is.
+type IndentsBuilder = Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> SmallVec<[usize; 64]>>;
+
+/// Places the guides, in place of the usual one line per depth.
+type GuidesBuilder = Box<
+    dyn Fn(RenderIndentGuideParams, &mut Window, &mut App) -> SmallVec<[RenderedIndentGuide; 12]>,
+>;
+
+/// Runs when a guide is clicked.
+type GuideClickHandler = Rc<dyn Fn(&IndentGuideLayout, &mut Window, &mut App)>;
+
 pub struct IndentGuides {
     colors: IndentGuideColors,
     indent_size: Pixels,
     left_offset: Pixels,
-    compute_indents_fn:
-        Option<Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> SmallVec<[usize; 64]>>>,
-    render_fn: Option<
-        Box<
-            dyn Fn(
-                RenderIndentGuideParams,
-                &mut Window,
-                &mut App,
-            ) -> SmallVec<[RenderedIndentGuide; 12]>,
-        >,
-    >,
-    on_click: Option<Rc<dyn Fn(&IndentGuideLayout, &mut Window, &mut App)>>,
+    compute_indents_fn: Option<IndentsBuilder>,
+    render_fn: Option<GuidesBuilder>,
+    on_click: Option<GuideClickHandler>,
 }
 
+#[must_use]
 pub fn indent_guides(indent_size: Pixels, colors: IndentGuideColors) -> IndentGuides {
     IndentGuides {
         colors,
@@ -70,12 +75,14 @@ impl IndentGuides {
     /// up with the icon column of the list's rows. Ignored when a custom render
     /// function is set via [`Self::with_render_fn`], which is responsible for its
     /// own positioning.
+    #[must_use]
     pub fn with_left_offset(mut self, left_offset: Pixels) -> Self {
         self.left_offset = left_offset;
         self
     }
 
     /// Sets the callback that will be called when the user clicks on an indent guide.
+    #[must_use]
     pub fn on_click(
         mut self,
         on_click: impl Fn(&IndentGuideLayout, &mut Window, &mut App) + 'static,
@@ -85,6 +92,7 @@ impl IndentGuides {
     }
 
     /// Sets the function that computes indents for uniform list decoration.
+    #[must_use]
     pub fn with_compute_indents_fn<V: Render>(
         mut self,
         entity: Entity<V>,
@@ -104,6 +112,7 @@ impl IndentGuides {
     }
 
     /// Sets a custom callback that will be called when the indent guides need to be rendered.
+    #[must_use]
     pub fn with_render_fn<V: Render>(
         mut self,
         entity: Entity<V>,
@@ -168,27 +177,4 @@ impl IndentGuides {
         };
         indent_guides.into_any_element()
     }
-}
-
-/// Parameters for rendering indent guides.
-pub struct RenderIndentGuideParams {
-    /// The calculated layouts for the indent guides to be rendered.
-    pub indent_guides: SmallVec<[IndentGuideLayout; 12]>,
-    /// The size of each indentation level in pixels.
-    pub indent_size: Pixels,
-    /// The height of each item in pixels.
-    pub item_height: Pixels,
-}
-
-/// Represents a rendered indent guide with its visual properties and interaction areas.
-pub struct RenderedIndentGuide {
-    /// The bounds of the rendered indent guide in pixels.
-    pub bounds: Bounds<Pixels>,
-    /// The layout information for the indent guide.
-    pub layout: IndentGuideLayout,
-    /// Indicates whether the indent guide is currently active.
-    pub is_active: bool,
-    /// Can be used to customize the hitbox of the indent guide,
-    /// if this is set to `None`, the bounds of the indent guide will be used.
-    pub hitbox: Option<Bounds<Pixels>>,
 }

@@ -36,14 +36,11 @@ impl ContextMenu {
                             let title = title.clone();
                             let action = action.boxed_clone();
                             move |_window, cx| {
-                                action_context
-                                    .as_ref()
-                                    .map(|focus| {
-                                        Tooltip::for_action_in(title.clone(), &*action, focus, cx)
-                                    })
-                                    .unwrap_or_else(|| {
-                                        Tooltip::for_action(title.clone(), &*action, cx)
-                                    })
+                                if let Some(focus) = &action_context {
+                                    Tooltip::for_action_in(title.clone(), &*action, focus, cx)
+                                } else {
+                                    Tooltip::for_action(title.clone(), &*action, cx)
+                                }
                             }
                         })
                         .on_click({

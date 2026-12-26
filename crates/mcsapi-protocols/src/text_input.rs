@@ -129,6 +129,7 @@ impl TextInputs {
 
     /// The enabled field on the focused surface: its object, which tells
     /// one field from another, the surface it is on and its state.
+    #[must_use]
     pub fn field(&self) -> Option<(&ZwpTextInputV3, &WlSurface, &Field)> {
         let i = self.active()?;
         Some((&i.object, i.entered.as_ref()?, &i.field))
@@ -139,11 +140,10 @@ impl TextInputs {
         std::mem::take(&mut self.dirty)
     }
 
-    /// Applies an input method's edit to the enabled field. Returns
-    /// `false` when there is none.
-    pub fn apply(&self, edit: Edit) -> bool {
+    /// Applies an input method's edit to the enabled field, if there is one.
+    pub fn apply(&self, edit: Edit) {
         let Some(instance) = self.active() else {
-            return false;
+            return;
         };
         // The protocol's order: delete, then commit, then the preedit,
         // which is cleared unless the edit sets one.
@@ -158,7 +158,6 @@ impl TextInputs {
             None => instance.object.preedit_string(None, 0, 0),
         }
         instance.object.done(instance.serial);
-        true
     }
 
     /// The field to report to the shell, if it changed since last time.
@@ -174,6 +173,7 @@ impl TextInputs {
 
     /// Commits `text` to the enabled field. Returns `false` when there is
     /// none, so the caller can fall back to synthesized key presses.
+    #[must_use]
     pub fn commit_string(&self, text: &str) -> bool {
         let Some(instance) = self.active() else {
             return false;

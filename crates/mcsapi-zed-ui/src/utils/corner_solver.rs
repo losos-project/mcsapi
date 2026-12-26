@@ -2,12 +2,13 @@ use gpui::Pixels;
 
 /// Calculates the child’s content-corner radius for a single nested level.
 ///
-/// child_content_radius = max(0, parent_radius - parent_border - parent_padding + self_border)
+/// `child_content_radius` = max(0, `parent_radius` - `parent_border` - `parent_padding` + `self_border`)
 ///
-/// - parent_radius: outer corner radius of the parent element
-/// - parent_border: border width of the parent element
-/// - parent_padding: padding of the parent element
-/// - self_border: border width of this child element (for content inset)
+/// - `parent_radius`: outer corner radius of the parent element
+/// - `parent_border`: border width of the parent element
+/// - `parent_padding`: padding of the parent element
+/// - `self_border`: border width of this child element (for content inset)
+#[must_use]
 pub fn inner_corner_radius(
     parent_radius: Pixels,
     parent_border: Pixels,
@@ -20,8 +21,8 @@ pub fn inner_corner_radius(
 /// Solver for arbitrarily deep nested corner radii.
 ///
 /// Each nested level’s outer border-box radius is:
-///   R₀ = max(0, root_radius - root_border - root_padding)
-///   Rᵢ = max(0, Rᵢ₋₁ - childᵢ₋₁_border - childᵢ₋₁_padding) for i > 0
+///   R₀ = max(0, `root_radius` - `root_border` - `root_padding`)
+///   Rᵢ = max(0, Rᵢ₋₁ - `childᵢ₋₁_border` - `childᵢ₋₁_padding`) for i > 0
 pub struct CornerSolver {
     root_radius: Pixels,
     root_border: Pixels,
@@ -30,6 +31,7 @@ pub struct CornerSolver {
 }
 
 impl CornerSolver {
+    #[must_use]
     pub fn new(root_radius: Pixels, root_border: Pixels, root_padding: Pixels) -> Self {
         Self {
             root_radius,
@@ -39,11 +41,13 @@ impl CornerSolver {
         }
     }
 
+    #[must_use]
     pub fn add_child(mut self, border: Pixels, padding: Pixels) -> Self {
         self.children.push((border, padding));
         self
     }
 
+    #[must_use]
     pub fn corner_radius(&self, level: usize) -> Pixels {
         if level == 0 {
             return (self.root_radius - self.root_border - self.root_padding).max(Pixels::ZERO);
@@ -52,8 +56,7 @@ impl CornerSolver {
             return Pixels::ZERO;
         }
         let mut r = (self.root_radius - self.root_border - self.root_padding).max(Pixels::ZERO);
-        for i in 0..level {
-            let (b, p) = self.children[i];
+        for &(b, p) in &self.children[..level] {
             r = (r - b - p).max(Pixels::ZERO);
         }
         r

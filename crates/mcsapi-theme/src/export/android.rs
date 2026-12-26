@@ -19,6 +19,7 @@ fn android(color: Color) -> String {
 /// Material themes are built from (`colorPrimary`, `colorAccent`,
 /// `colorSurface`, ...) are defined from those, so a theme overlay that
 /// references them restyles apps without knowing mcsapi's names.
+#[must_use]
 pub fn android_colors(theme: &Theme) -> String {
     let t = theme.tokens();
     let mut xml = String::from(

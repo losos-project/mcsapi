@@ -9,7 +9,7 @@ use super::TextInput;
 impl TextInput {
     /// The text as drawn: dots for a masked field.
     pub(crate) fn display_text(&self) -> String {
-        if self.masked {
+        if self.mode.masked {
             "•".repeat(self.content.chars().count())
         } else {
             self.content.clone()
@@ -18,7 +18,7 @@ impl TextInput {
 
     /// Maps a content byte offset to the drawn text.
     pub(super) fn to_display(&self, offset: usize) -> usize {
-        if self.masked {
+        if self.mode.masked {
             self.content[..offset].chars().count() * '•'.len_utf8()
         } else {
             offset
@@ -27,7 +27,7 @@ impl TextInput {
 
     /// Maps a drawn-text byte offset back to the content.
     pub(super) fn offset_from_display(&self, offset: usize) -> usize {
-        if self.masked {
+        if self.mode.masked {
             let chars = offset / '•'.len_utf8();
             self.content
                 .char_indices()

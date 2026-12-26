@@ -1,7 +1,7 @@
 //! The size and corners of a button, and where its icon and key binding go.
 
 use crate::prelude::*;
-use gpui::Rems;
+use gpui::{Corners, Rems};
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Clone, Copy, Default)]
 pub enum IconPosition {
@@ -17,38 +17,23 @@ pub enum KeybindingPosition {
     End,
 }
 
-/// Rounding for a button that may have straight edges.
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Clone, Copy)]
-pub(crate) struct ButtonLikeRounding {
-    /// Top-left corner rounding
-    pub top_left: bool,
-    /// Top-right corner rounding
-    pub top_right: bool,
-    /// Bottom-right corner rounding
-    pub bottom_right: bool,
-    /// Bottom-left corner rounding
-    pub bottom_left: bool,
-}
+/// The corners that are round on a button that may have straight edges.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub(crate) struct ButtonLikeRounding(pub(crate) Corners<bool>);
 
 impl ButtonLikeRounding {
-    pub const ALL: Self = Self {
-        top_left: true,
-        top_right: true,
-        bottom_right: true,
-        bottom_left: true,
-    };
-    pub const LEFT: Self = Self {
-        top_left: true,
-        top_right: false,
-        bottom_right: false,
-        bottom_left: true,
-    };
-    pub const RIGHT: Self = Self {
-        top_left: false,
-        top_right: true,
-        bottom_right: true,
-        bottom_left: false,
-    };
+    pub const ALL: Self = Self::sides(true, true);
+    pub const LEFT: Self = Self::sides(true, false);
+    pub const RIGHT: Self = Self::sides(false, true);
+
+    const fn sides(left: bool, right: bool) -> Self {
+        Self(Corners {
+            top_left: left,
+            top_right: right,
+            bottom_right: right,
+            bottom_left: left,
+        })
+    }
 }
 
 /// The height of a button.
@@ -65,6 +50,7 @@ pub enum ButtonSize {
 }
 
 impl ButtonSize {
+    #[must_use]
     pub fn rems(self) -> Rems {
         match self {
             ButtonSize::Large => rems_from_px(32_f32),

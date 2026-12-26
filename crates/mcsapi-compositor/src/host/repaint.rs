@@ -64,7 +64,7 @@ mod tests {
     fn requests_come_due_once() {
         let repaint = Repaint::default();
         let canvas = repaint.canvas();
-        assert!(!repaint.take_due(Instant::now() + Duration::from_secs(3600)));
+        assert!(!repaint.take_due(Instant::now() + Duration::from_hours(1)));
         canvas.request_repaint_after(Duration::from_secs(10));
         assert!(!repaint.take_due(Instant::now() + Duration::from_secs(5)));
         assert!(repaint.take_due(Instant::now() + Duration::from_secs(11)));

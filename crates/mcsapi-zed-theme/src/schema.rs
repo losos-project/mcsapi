@@ -14,6 +14,10 @@ pub enum AppearanceContent {
 }
 
 /// Parses a color string into an [`Hsla`] value.
+///
+/// # Errors
+///
+/// When `color` is not a hexadecimal color such as `#ff0000`.
 pub fn try_parse_color(color: &str) -> anyhow::Result<Hsla> {
     let rgba = gpui::Rgba::try_from(color)?;
     let rgba = palette::rgb::Srgba::from_components((rgba.r, rgba.g, rgba.b, rgba.a));

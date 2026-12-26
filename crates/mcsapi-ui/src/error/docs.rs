@@ -1,5 +1,6 @@
 //! Finding a section of the documentation and opening it.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use super::DocLink;
@@ -36,6 +37,7 @@ impl Docs {
     }
 
     /// An offline copy in `local`, the published site at `online`.
+    #[must_use]
     pub fn new(local: Option<PathBuf>, online: Option<String>) -> Self {
         Self {
             local,
@@ -44,6 +46,7 @@ impl Docs {
     }
 
     /// Whether there is no documentation at all, offline or online.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.local.is_none() && self.online.is_none()
     }
@@ -53,6 +56,7 @@ impl Docs {
     ///
     /// A heading the offline copy lacks, because the page was rewritten
     /// since the error named it, falls back to the top of the page.
+    #[must_use]
     pub fn url(&self, link: &DocLink) -> Option<String> {
         self.local_url(link).or_else(|| self.online_url(link))
     }
@@ -72,6 +76,7 @@ impl Docs {
     /// The address of `link` on the published site, whatever the offline
     /// copy has: the one to give a person who will read it on another
     /// device.
+    #[must_use]
     pub fn online_url(&self, link: &DocLink) -> Option<String> {
         let base = self.online.as_deref()?;
         // The index page is the site's root.
@@ -84,6 +89,9 @@ impl Docs {
 
     /// Opens `link` in the default browser with `xdg-open`, without waiting
     /// for it. `Ok(false)` when there is no documentation to open.
+    ///
+    /// # Errors
+    /// When `xdg-open` cannot be started.
     pub fn open(&self, link: &DocLink) -> std::io::Result<bool> {
         let Some(url) = self.url(link) else {
             return Ok(false);
@@ -109,7 +117,10 @@ fn file_url(path: &Path) -> String {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
                 url.push(char::from(*byte));
             }
-            _ => url.push_str(&format!("%{byte:02X}")),
+            _ => {
+                // Writing into a String cannot fail.
+                let _ = write!(url, "%{byte:02X}");
+            }
         }
     }
     url

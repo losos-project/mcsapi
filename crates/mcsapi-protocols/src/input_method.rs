@@ -102,6 +102,7 @@ struct Popup {
 
 impl InputMethod {
     /// Offers the global.
+    #[must_use]
     pub fn new<D: InputMethodHandler>(dh: &DisplayHandle) -> Self {
         dh.create_global::<D, ZwpInputMethodManagerV2, ()>(1, ());
         Self::default()
@@ -127,6 +128,7 @@ impl InputMethod {
     }
 
     /// The popup surface under `pointer`, with where it is.
+    #[must_use]
     pub fn surface_under(
         &self,
         pointer: Point<f64, Logical>,

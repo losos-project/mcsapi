@@ -17,6 +17,7 @@ impl Label {
         visibility: pub
     });
 
+    #[must_use]
     pub fn flex_1(mut self) -> Self {
         self.style().flex_grow = Some(1.);
         self.style().flex_shrink = Some(1.);
@@ -24,22 +25,26 @@ impl Label {
         self
     }
 
+    #[must_use]
     pub fn flex_none(mut self) -> Self {
         self.style().flex_grow = Some(0.);
         self.style().flex_shrink = Some(0.);
         self
     }
 
+    #[must_use]
     pub fn flex_grow(mut self) -> Self {
         self.style().flex_grow = Some(1.);
         self
     }
 
+    #[must_use]
     pub fn flex_shrink(mut self) -> Self {
         self.style().flex_shrink = Some(1.);
         self
     }
 
+    #[must_use]
     pub fn flex_shrink_0(mut self) -> Self {
         self.style().flex_shrink = Some(0.);
         self
@@ -158,8 +163,8 @@ impl LabelCommon for Label {
     }
 
     fn single_line(mut self) -> Self {
-        if let Cow::Owned(replaced) = replace_control_characters(&self.label) {
-            self.label = SharedString::from(replaced);
+        if let Cow::Owned(replaced) = replace_control_characters(&self.text) {
+            self.text = SharedString::from(replaced);
         }
         self.base = self.base.single_line();
         self

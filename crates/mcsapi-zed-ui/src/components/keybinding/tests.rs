@@ -25,7 +25,7 @@ fn test_text_for_keystroke() {
     let keystroke = Keystroke::parse("cmd-c").unwrap();
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Mac,
             false
@@ -34,7 +34,7 @@ fn test_text_for_keystroke() {
     );
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Linux,
             false
@@ -43,7 +43,7 @@ fn test_text_for_keystroke() {
     );
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Windows,
             false
@@ -54,7 +54,7 @@ fn test_text_for_keystroke() {
     let keystroke = Keystroke::parse("ctrl-alt-delete").unwrap();
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Mac,
             false
@@ -63,7 +63,7 @@ fn test_text_for_keystroke() {
     );
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Linux,
             false
@@ -72,7 +72,7 @@ fn test_text_for_keystroke() {
     );
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Windows,
             false
@@ -83,7 +83,7 @@ fn test_text_for_keystroke() {
     let keystroke = Keystroke::parse("shift-pageup").unwrap();
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Mac,
             false
@@ -92,7 +92,7 @@ fn test_text_for_keystroke() {
     );
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Linux,
             false,
@@ -101,7 +101,7 @@ fn test_text_for_keystroke() {
     );
     assert_eq!(
         keystroke_text(
-            &keystroke.modifiers,
+            keystroke.modifiers,
             &keystroke.key,
             PlatformStyle::Windows,
             false

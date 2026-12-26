@@ -6,6 +6,7 @@ use gpui::{Action, App};
 use std::rc::Rc;
 
 impl ContextMenu {
+    #[must_use]
     pub fn entry(
         mut self,
         label: impl Into<SharedString>,
@@ -34,6 +35,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn entry_with_end_slot(
         mut self,
         label: impl Into<SharedString>,
@@ -65,6 +67,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn entry_with_end_slot_on_hover(
         mut self,
         label: impl Into<SharedString>,
@@ -96,6 +99,7 @@ impl ContextMenu {
         self
     }
 
+    #[must_use]
     pub fn toggleable_entry(
         self,
         label: impl Into<SharedString>,
@@ -109,6 +113,7 @@ impl ContextMenu {
 
     /// Like [`Self::toggleable_entry`], but the entry is rendered disabled (and its handler is not
     /// invoked) when `disabled` is `true`.
+    #[must_use]
     pub fn toggleable_entry_disabled_when(
         mut self,
         label: impl Into<SharedString>,

@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use mcsapi::{WindowId, WorkspaceId};
 use mcsapi_compositor::{
-    Blur, Command, KeyInput, KeyRoute, Keysym, OutputTiming, Placement, Shell, WindowHint,
-    WorkspaceInfo,
+    Blur, Command, KeyInput, KeyRoute, Keysym, Modifier, OutputTiming, Placement, Shell,
+    WindowHint, WorkspaceInfo,
     canvas::{Canvas, Painter, Rect},
 };
 
@@ -99,7 +99,7 @@ impl Shell for Tiling {
     }
 
     fn key(&mut self, key: &KeyInput) -> KeyRoute {
-        if !key.mods.logo {
+        if !key.mods.holds(Modifier::Logo) {
             return KeyRoute::Client;
         }
         if !key.pressed {

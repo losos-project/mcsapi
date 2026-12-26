@@ -22,6 +22,9 @@ pub struct Desktop {
 
 impl Desktop {
     /// Creates workspaces ordered by ID and activates the first supplied ID.
+    ///
+    /// # Errors
+    /// When there are no IDs, or one is there twice.
     pub fn new(ids: impl IntoIterator<Item = WorkspaceId>) -> Result<Self, Error> {
         let mut workspaces = BTreeMap::new();
         let mut active = None;
@@ -46,11 +49,13 @@ impl Desktop {
     }
 
     /// Iterates over workspaces in ID order without allocating.
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn workspaces(&self) -> impl ExactSizeIterator<Item = &Workspace> + DoubleEndedIterator {
         self.workspaces.values()
     }
 
     /// Returns the active workspace.
+    #[must_use]
     pub fn active(&self) -> &Workspace {
         &self.workspaces[&self.active]
     }
@@ -67,6 +72,9 @@ impl Desktop {
     }
 
     /// Focuses a member of the active workspace, leaving state unchanged on error.
+    ///
+    /// # Errors
+    /// When the window is not in the active workspace.
     pub fn focus(&mut self, window: WindowId) -> Result<(), Error> {
         self.active_workspace_mut().focus(window)
     }
@@ -87,17 +95,20 @@ impl Desktop {
     }
 
     /// Activates an existing workspace, preserving each workspace's focus.
+    ///
+    /// # Errors
+    /// When there is no such workspace.
     pub fn switch_to(&mut self, id: WorkspaceId) -> Result<(), Error> {
-        self.check_workspace(id)?;
-        self.active = id;
+        self.active = self.workspace_mut(id)?.id;
         Ok(())
     }
 
     /// Adds a new window to the active workspace and focuses it.
     ///
-    /// A duplicate anywhere on the desktop is rejected without changing state.
+    /// # Errors
+    /// When the window is on the desktop already; nothing changes then.
     pub fn insert(&mut self, window: WindowId) -> Result<(), Error> {
-        if self.window_workspace(window).is_some() {
+        if self.workspace_with(window).is_some() {
             return Err(Error::DuplicateWindow(window));
         }
         self.active_workspace_mut().insert(window);
@@ -105,51 +116,42 @@ impl Desktop {
     }
 
     /// Removes a window from any workspace, repairing focus if necessary.
+    ///
+    /// # Errors
+    /// When the window is not on the desktop.
     pub fn remove(&mut self, window: WindowId) -> Result<(), Error> {
-        let workspace = self
-            .window_workspace(window)
-            .ok_or(Error::UnknownWindow(window))?;
-        self.workspaces
-            .get_mut(&workspace)
-            .expect("workspace exists")
+        self.workspace_with(window)
+            .ok_or(Error::UnknownWindow(window))?
             .remove(window);
         Ok(())
     }
 
-    /// Moves a window to another workspace and focuses it there.
+    /// Moves a window to another workspace and focuses it there, unless it is
+    /// there already. The active workspace is unchanged.
     ///
-    /// The active workspace is unchanged. Moving to its existing workspace is
-    /// a no-op. All identities are checked before changing state.
+    /// # Errors
+    /// When there is no such workspace or window; nothing changes then.
     pub fn move_window(&mut self, window: WindowId, target: WorkspaceId) -> Result<(), Error> {
-        self.check_workspace(target)?;
+        self.workspace_mut(target)?;
         let source = self
-            .window_workspace(window)
+            .workspace_with(window)
             .ok_or(Error::UnknownWindow(window))?;
-        if source != target {
-            self.workspaces
-                .get_mut(&source)
-                .expect("source exists")
-                .remove(window);
-            self.workspaces
-                .get_mut(&target)
-                .expect("target exists")
-                .insert(window);
+        if source.id != target {
+            source.remove(window);
+            self.workspace_mut(target)?.insert(window);
         }
         Ok(())
     }
 
-    fn check_workspace(&self, id: WorkspaceId) -> Result<(), Error> {
-        if self.workspaces.contains_key(&id) {
-            Ok(())
-        } else {
-            Err(Error::UnknownWorkspace(id))
-        }
+    fn workspace_mut(&mut self, id: WorkspaceId) -> Result<&mut Workspace, Error> {
+        self.workspaces
+            .get_mut(&id)
+            .ok_or(Error::UnknownWorkspace(id))
     }
 
-    fn window_workspace(&self, window: WindowId) -> Option<WorkspaceId> {
+    fn workspace_with(&mut self, window: WindowId) -> Option<&mut Workspace> {
         self.workspaces
-            .values()
-            .find(|ws| ws.windows.contains(&window))
-            .map(Workspace::id)
+            .values_mut()
+            .find(|workspace| workspace.windows.contains(&window))
     }
 }

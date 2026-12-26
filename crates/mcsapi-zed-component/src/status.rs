@@ -21,6 +21,7 @@ pub enum ComponentStatus {
 }
 
 impl ComponentStatus {
+    #[must_use]
     pub fn description(&self) -> &str {
         match self {
             ComponentStatus::WorkInProgress => {

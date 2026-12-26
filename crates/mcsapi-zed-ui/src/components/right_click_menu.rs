@@ -1,6 +1,7 @@
 mod element;
 mod open;
 
+use crate::handlers::{MenuBuilder, SharedMenu};
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
@@ -8,20 +9,25 @@ use gpui::{
     LayoutId, ManagedView, Pixels, Point, Window,
 };
 
+/// Makes the element to click. It gets whether the menu is open.
+type TriggerBuilder = Box<dyn FnOnce(bool, &mut Window, &mut App) -> AnyElement>;
+
 pub struct RightClickMenu<M: ManagedView> {
     id: ElementId,
-    child_builder: Option<Box<dyn FnOnce(bool, &mut Window, &mut App) -> AnyElement + 'static>>,
-    menu_builder: Option<Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static>>,
+    child_builder: Option<TriggerBuilder>,
+    menu_builder: Option<MenuBuilder<M>>,
     anchor: Option<Anchor>,
     attach: Option<Anchor>,
 }
 
 impl<M: ManagedView> RightClickMenu<M> {
+    #[must_use]
     pub fn menu(mut self, f: impl Fn(&mut Window, &mut App) -> Entity<M> + 'static) -> Self {
         self.menu_builder = Some(Rc::new(move |window, cx| Some(f(window, cx))));
         self
     }
 
+    #[must_use]
     pub fn maybe_menu(
         mut self,
         f: impl Fn(&mut Window, &mut App) -> Option<Entity<M>> + 'static,
@@ -30,6 +36,7 @@ impl<M: ManagedView> RightClickMenu<M> {
         self
     }
 
+    #[must_use]
     pub fn trigger<F, E>(mut self, e: F) -> Self
     where
         F: FnOnce(bool, &mut Window, &mut App) -> E + 'static,
@@ -43,12 +50,14 @@ impl<M: ManagedView> RightClickMenu<M> {
 
     /// anchor defines which corner of the menu to anchor to the attachment point
     /// (by default the cursor position, but see attach)
+    #[must_use]
     pub fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = Some(anchor);
         self
     }
 
     /// attach defines which corner of the handle to attach the menu's anchor to
+    #[must_use]
     pub fn attach(mut self, attach: Anchor) -> Self {
         self.attach = Some(attach);
         self
@@ -84,7 +93,7 @@ pub fn right_click_menu<M: ManagedView>(id: impl Into<ElementId>) -> RightClickM
 }
 
 pub struct MenuHandleElementState<M> {
-    menu: Rc<RefCell<Option<Entity<M>>>>,
+    menu: SharedMenu<M>,
     position: Rc<RefCell<Point<Pixels>>>,
 }
 
