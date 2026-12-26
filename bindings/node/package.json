@@ -30,13 +30,11 @@
   "scripts": {
     "build": "napi build --platform --release",
     "build:debug": "napi build --platform",
-    "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mts",
     "example": "node examples/engine.mts"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.10.8",
-    "@types/node": "^26.6.5",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.5"
   }
 }

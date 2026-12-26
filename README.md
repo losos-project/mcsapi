@@ -253,7 +253,6 @@ for `bindings/node`. With [nix-direnv](https://github.com/nix-community/nix-dire
 nix develop                # the dev shell
 nix build                  # mcsapi-mcp and x2mcsapi; also .#mcsapi-mcp, .#x2mcsapi
 nix flake check            # rustfmt, clippy, tests and docs (default and GPUI), the example
-nix fmt                    # nixfmt and rustfmt
 nix flake update nixpkgs   # bump one input by name
 ```
 
