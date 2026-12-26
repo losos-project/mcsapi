@@ -35,9 +35,9 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
 
-  - package-ecosystem: "npm"
+  - package-ecosystem: "bun"
     directories:
-      - "/bindings/node"
+      - "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -47,19 +47,19 @@ updates:
       - "dependencies"
       - "javascript"
     commit-message:
-      prefix: "deps(npm)"
+      prefix: "deps(bun)"
     cooldown:
       default-days: 3
     groups:
-      npm-minor-patch:
+      bun-minor-patch:
         applies-to: version-updates
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      npm-major:
+      bun-major:
         applies-to: version-updates
         patterns: ["*"]
         update-types: ["major"]
-      npm-security:
+      bun-security:
         applies-to: security-updates
         patterns: ["*"]
 
