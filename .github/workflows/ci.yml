@@ -123,11 +123,8 @@ jobs:
           echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
           export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
           rustup default stable
-        with:
-          targets: wasm32-unknown-unknown
-          components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Clippy
         run: >-
@@ -260,10 +257,8 @@ jobs:
           echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
           export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install stable --profile minimal --component llvm-tools-preview
           rustup default stable
-        with:
-          components: llvm-tools-preview
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-llvm-cov
