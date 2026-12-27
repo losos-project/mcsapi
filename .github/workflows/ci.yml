@@ -90,6 +90,9 @@ jobs:
         with: { persist-credentials: false }
       - name: Install Rust toolchain
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup
           rustup toolchain install stable --profile minimal --component clippy
           rustup default stable
@@ -116,6 +119,9 @@ jobs:
         with: { persist-credentials: false }
       - name: Install Rust
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
           rustup toolchain install stable --profile minimal
           rustup default stable
@@ -145,7 +151,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Install tools
-        run: nix profile add nixpkgs#rustup nixpkgs#jq nixpkgs#gcc nixpkgs#gnumake
+        run: zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
+          nix profile add nixpkgs#rustup nixpkgs#jq nixpkgs#gcc nixpkgs#gnumake
       - name: Build hardened_malloc
         run: |
           dir="$RUNNER_TEMP/hardened_malloc"
@@ -211,6 +220,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends $BASE_PACKAGES $GPUI_PACKAGES
       - name: Install Rust
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
           rustup toolchain install stable --profile minimal
           rustup default stable
@@ -244,6 +256,9 @@ jobs:
           echo "LD_LIBRARY_PATH=$dir/out" >> "$GITHUB_ENV"
       - name: Install Rust
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
           rustup toolchain install stable --profile minimal
           rustup default stable
@@ -279,6 +294,9 @@ jobs:
         with: { persist-credentials: false }
       - name: Install Rust
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
           rustup toolchain install stable --profile minimal
           rustup default stable
