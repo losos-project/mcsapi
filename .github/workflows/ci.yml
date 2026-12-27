@@ -48,6 +48,7 @@ jobs:
   changes:
     name: Changes
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 5
     outputs:
       code: ${{ steps.changes.outputs.code }}
@@ -66,12 +67,12 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
-        with:
-          components: rustfmt
+      - name: Install rustfmt
+        run: nix profile add nixpkgs#rustc nixpkgs#cargo nixpkgs#rustfmt
       - run: cargo fmt --all -- --check
 
   clippy:
@@ -79,6 +80,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     strategy:
       fail-fast: false
       matrix:
@@ -86,23 +88,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install system dependencies
+      - name: Install Rust toolchain
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends $BASE_PACKAGES \
-            ${{ matrix.features == 'gpui' && '$GPUI_PACKAGES' || '' }}
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
-        with:
-          components: clippy
+          nix profile add nixpkgs#rustup
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ matrix.features }}
       - name: Clippy
-        run: >-
-          cargo clippy --locked --workspace --all-targets
-          --features mcsapi-compositor/hotpatch,mcsapi-compositor/kms
-          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
-          -- -D warnings
+        run: |
+          nix develop --command bash -euo pipefail -c '
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo clippy --locked --workspace --all-targets               --features mcsapi-compositor/hotpatch,mcsapi-compositor/kms               ${{ matrix.features == '''gpui''' && '''--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui''' || '''''' }}               -- -D warnings
+          '
 
   # Derisk's web demo builds the core apps for wasm32, so what they share has
   # to keep building without Smithay.
@@ -111,10 +110,15 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: Install Rust
+        run: |
+          nix profile add nixpkgs#rustup nixpkgs#gcc
+          rustup toolchain install stable --profile minimal
+          rustup default stable
         with:
           targets: wasm32-unknown-unknown
           components: clippy
@@ -130,6 +134,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     strategy:
       fail-fast: false
       matrix:
@@ -139,11 +144,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends $BASE_PACKAGES \
-            ${{ matrix.features == 'gpui' && '$GPUI_PACKAGES' || '' }}
+      - name: Install tools
+        run: nix profile add nixpkgs#rustup nixpkgs#jq nixpkgs#gcc nixpkgs#gnumake
       - name: Build hardened_malloc
         run: |
           dir="$RUNNER_TEMP/hardened_malloc"
@@ -163,9 +165,10 @@ jobs:
           else
             echo "name=${{ matrix.toolchain }}" >> "$GITHUB_OUTPUT"
           fi
-      - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
-        with:
-          toolchain: ${{ steps.toolchain.outputs.name }}
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install "${{ steps.toolchain.outputs.name }}" --profile minimal
+          rustup default "${{ steps.toolchain.outputs.name }}"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ matrix.toolchain }}-${{ matrix.features }}
@@ -196,6 +199,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     env:
       RUSTDOCFLAGS: -D warnings
     steps:
@@ -205,7 +209,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends $BASE_PACKAGES $GPUI_PACKAGES
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: Install Rust
+        run: |
+          nix profile add nixpkgs#rustup nixpkgs#gcc
+          rustup toolchain install stable --profile minimal
+          rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo doc --locked --workspace --no-deps
       - run: cargo doc --locked --workspace --no-deps --features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui
@@ -215,6 +223,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -233,7 +242,11 @@ jobs:
           make -C "$dir" -j"$(nproc)" CONFIG_NATIVE=false
           echo "HARDENED_MALLOC_LIB_DIR=$dir/out" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$dir/out" >> "$GITHUB_ENV"
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: Install Rust
+        run: |
+          nix profile add nixpkgs#rustup nixpkgs#gcc
+          rustup toolchain install stable --profile minimal
+          rustup default stable
         with:
           components: llvm-tools-preview
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
@@ -260,10 +273,15 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: Install Rust
+        run: |
+          nix profile add nixpkgs#rustup nixpkgs#gcc
+          rustup toolchain install stable --profile minimal
+          rustup default stable
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-audit
@@ -274,13 +292,13 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     permissions:
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v31
       # Clippy, tests and docs for the default and GPUI builds, rustfmt, the
       # headless example and every package; see `checks` in flake.nix.
       - name: nix flake check
@@ -301,6 +319,7 @@ jobs:
     if: always()
     needs: [changes, fmt, clippy, wasm, test, docs, coverage, audit, nix]
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     steps:
       - name: Check required jobs
         run: |
