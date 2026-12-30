@@ -18,6 +18,7 @@ use smithay::{
 use tracing::warn;
 
 use super::{Captures, Drawn, Source, shm::fits};
+use mcsapi_gl::Gl;
 use mcsapi_scene::readback::read_frame;
 use mcsapi_shell::{Blur, Placement};
 
@@ -43,7 +44,7 @@ impl Captures {
     fn draw_alone(
         &mut self,
         renderer: &mut GlesRenderer,
-        gl: &glow::Context,
+        gl: &Gl,
         request: usize,
         rect: Rectangle<i32, Logical>,
         elements: &[impl RenderElement<GlesRenderer>],
@@ -74,9 +75,13 @@ impl Captures {
                     rect,
                     elements,
                     Turn::Flipped180,
-                    |_| read_frame(gl, [size.0.nearest(), size.1.nearest()]),
+                    |renderer| {
+                        let gl = gl.outside_frame(renderer)?;
+                        read_frame(&gl, [size.0.nearest(), size.1.nearest()])
+                    },
                 )
             })
+            .and_then(|picture| picture.map_err(|e| e.to_string()))
             .map(|picture| pending.alone = Some(picture)),
         };
         pending.drawn = match result {
@@ -144,7 +149,7 @@ impl Captures {
     /// placement) into the capture's buffer. Whether there were any.
     pub fn draw_windows_alone<D: CaptureHandler, E: RenderElement<GlesRenderer>>(
         host: &mut D,
-        gl: &glow::Context,
+        gl: &Gl,
         placements: &[Placement],
         surfaces: &[(Vec<Blur>, Vec<E>)],
         alone: &[WindowId],

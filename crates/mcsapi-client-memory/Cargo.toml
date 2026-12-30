@@ -1,0 +1,22 @@
+[package]
+name = "mcsapi-client-memory"
+description = "Safe reads and writes of the shared memory (wl_shm) that Wayland clients hand to mcsapi-compositor, through Smithay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+smithay.workspace = true
+thiserror.workspace = true
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

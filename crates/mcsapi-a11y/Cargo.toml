@@ -21,5 +21,11 @@ tracing = { workspace = true, optional = true }
 # Publish the tree over AT-SPI (D-Bus) for screen readers.
 atspi = ["dep:accesskit_unix", "dep:smithay", "dep:tracing"]
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

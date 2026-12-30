@@ -10,7 +10,8 @@
     openssl
     vulkan-loader
     libxcb
-    # mcsapi-kms: the display, the input devices and the seat.
+    # mcsapi-kms: the display (libgbm through mcsapi-gl), the input devices
+    # and the seat.
     libdrm
     libgbm
     libinput

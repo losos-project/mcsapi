@@ -8,7 +8,6 @@
 //! without a renderer.
 
 #![deny(missing_docs)]
-#![deny(unsafe_op_in_unsafe_fn)]
 
 mod blur;
 mod client;

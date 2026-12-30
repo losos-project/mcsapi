@@ -4,7 +4,8 @@
 use smithay::utils::{Physical, Rectangle};
 use tracing::warn;
 
-use super::stage::reset_gl;
+use mcsapi_gl::Current;
+use mcsapi_nearest::Nearest;
 use mcsapi_scene::blurrer;
 use mcsapi_shell::Blur;
 
@@ -70,7 +71,7 @@ pub(super) fn blur_rect(blur: &Blur) -> Rectangle<i32, Physical> {
 pub(super) fn blur_behind(
     blurrer: &mut Option<blurrer::Blurrer>,
     unavailable: &mut bool,
-    gl: &glow::Context,
+    gl: &Current<'_>,
     screen_px: [u32; 2],
     blurs: &[Blur],
 ) {
@@ -78,8 +79,7 @@ pub(super) fn blur_behind(
         return;
     }
     if blurrer.is_none() && !*unavailable {
-        // SAFETY: the frame's context is current while it is open.
-        match unsafe { blurrer::Blurrer::new(gl) } {
+        match blurrer::Blurrer::new(gl) {
             Ok(b) => *blurrer = Some(b),
             Err(e) => {
                 *unavailable = true;
@@ -88,11 +88,11 @@ pub(super) fn blur_behind(
         }
     }
     if let Some(blurrer) = blurrer {
-        // SAFETY: as above, with the frame's framebuffer bound.
-        if let Err(e) = unsafe { blurrer.apply(gl, screen_px, blurs) } {
+        if let Err(e) = blurrer.apply(gl, screen_px, blurs) {
             warn!(error = %e, "blur failed");
         }
-        reset_gl(gl, screen_px);
+        let [w, h] = screen_px.map(Nearest::nearest);
+        gl.back_to_smithay((w, h).into());
     }
 }
 

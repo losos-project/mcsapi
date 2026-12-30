@@ -1,0 +1,28 @@
+[package]
+name = "mcsapi-gl"
+description = "Safe calls to OpenGL (through glow) and to the EGL and GBM constructors of Smithay, as far as mcsapi draws with them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+glow = "0.18"
+libc.workspace = true
+smithay = { workspace = true, features = ["renderer_gl"] }
+thiserror.workspace = true
+
+[features]
+# Opens Mesa on a GBM device, which needs libgbm.
+gbm = ["smithay/backend_gbm"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

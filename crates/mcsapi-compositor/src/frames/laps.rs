@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use mcsapi_gl::Current;
 use tracing::debug;
 
 use super::FrameStats;
@@ -17,11 +18,11 @@ pub(crate) struct Laps {
 }
 
 impl Laps {
-    pub(crate) fn start(gl: &glow::Context) -> Self {
+    pub(crate) fn start(gl: &Current<'_>) -> Self {
         let on = FrameStats::enabled()
             && std::env::var_os("MCSAPI_PASS_TIMES").is_some_and(|v| v == "1");
         if on {
-            finish(gl);
+            gl.finish();
         }
         Self {
             last: on.then(Instant::now),
@@ -29,10 +30,15 @@ impl Laps {
         }
     }
 
+    /// Whether passes are timed at all.
+    pub(crate) fn on(&self) -> bool {
+        self.last.is_some()
+    }
+
     /// The pass named `name` ended here.
-    pub(crate) fn lap(&mut self, gl: &glow::Context, name: &'static str) {
+    pub(crate) fn lap(&mut self, gl: &Current<'_>, name: &'static str) {
         let Some(last) = self.last else { return };
-        finish(gl);
+        gl.finish();
         let now = Instant::now();
         self.laps.push((name, now - last));
         self.last = Some(now);
@@ -50,10 +56,4 @@ impl Laps {
             .collect();
         debug!(target: "mcsapi_compositor::frames", pixels, "passes (ms) {}", passes.join(" "));
     }
-}
-
-fn finish(gl: &glow::Context) {
-    use glow::HasContext as _;
-    // SAFETY: the frame's context is current while it is open.
-    unsafe { gl.finish() };
 }

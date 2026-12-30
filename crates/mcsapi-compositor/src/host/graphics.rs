@@ -3,11 +3,12 @@
 use std::sync::Arc;
 
 use mcsapi_canvas::TextureChange;
+use mcsapi_gl::Gl;
 use mcsapi_scene::{blurrer::Blurrer, paint::Painter, pictures::Pictures};
 
 #[derive(Default)]
 pub(super) struct Graphics {
-    pub(super) gl: Option<Arc<glow::Context>>,
+    pub(super) gl: Option<Arc<Gl>>,
     /// Draws the chrome and the decorations.
     pub(super) painter: Option<Painter>,
     /// What to do with pictures before the next frame is drawn.

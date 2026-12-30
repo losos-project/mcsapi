@@ -8,13 +8,20 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-glow = "0.18"
 mcsapi.workspace = true
+mcsapi-client-memory.workspace = true
+mcsapi-gl.workspace = true
 mcsapi-nearest.workspace = true
 mcsapi-scene.workspace = true
 mcsapi-shell.workspace = true
 smithay = { workspace = true, features = ["desktop", "renderer_gl"] }
 tracing.workspace = true
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

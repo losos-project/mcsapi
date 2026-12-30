@@ -14,11 +14,9 @@ use tracing::warn;
 use self::access::Access;
 use super::Host;
 use mcsapi_canvas::{TextureId, Vec2};
+use mcsapi_gl::{Current, Edge, Pixels, Texture};
 use mcsapi_nearest::Nearest;
-use mcsapi_scene::{
-    paint::Painter,
-    textures::{Pixels, Textures},
-};
+use mcsapi_scene::paint::Painter;
 use mcsapi_shell::{GpuiApp, GpuiPicture, GpuiPictures, Shell};
 
 /// The app's thread and a texture for each window it has drawn.
@@ -32,7 +30,7 @@ pub(super) struct Layer {
 }
 
 struct Picture {
-    texture: glow::Texture,
+    texture: Texture,
     id: TextureId,
     pixels: [u32; 2],
     size: Vec2,
@@ -105,7 +103,7 @@ impl Layer {
     /// textures, and every window that wants a frame gets its vblank now.
     /// Returns whether [`Layer::pictures`] changed. The shell built this
     /// frame's chrome from the old ones, so it needs another frame.
-    pub(super) fn upload(&mut self, gl: &glow::Context, painter: &mut Painter) -> bool {
+    pub(super) fn upload(&mut self, gl: &Current<'_>, painter: &mut Painter) -> bool {
         let mut tick = false;
         let mut changed = false;
         for event in self.runtime.events().collect::<Vec<_>>() {
@@ -134,7 +132,7 @@ impl Layer {
                     self.popups.remove(&window);
                     self.titles.remove(&window);
                     if let Some(picture) = self.windows.remove(&window) {
-                        painter.free(picture.id);
+                        painter.free(gl, picture.id);
                     }
                 }
                 Event::Copied(text) => {
@@ -153,7 +151,7 @@ impl Layer {
     /// Returns whether the window's picture is new or of another size.
     fn store(
         &mut self,
-        gl: &glow::Context,
+        gl: &Current<'_>,
         painter: &mut Painter,
         window: WindowId,
         frame: &Frame,
@@ -168,12 +166,12 @@ impl Layer {
         };
         if let Some(picture) = self.windows.get_mut(&window).filter(|p| p.pixels == pixels) {
             let old = std::mem::replace(&mut picture.size, size);
-            // SAFETY: the frame's context is current, and the texture is its own.
-            unsafe { Textures(gl).fill(picture.texture, shown, false) };
+            if let Err(error) = picture.texture.fill(gl, shown) {
+                warn!(%error, "a GPUI window's picture could not be shown");
+            }
             return old != size;
         }
-        // SAFETY: as above.
-        let texture = match unsafe { Textures(gl).make(shown, glow::CLAMP_TO_EDGE) } {
+        let texture = match Texture::new(gl, shown, Edge::Clamp) {
             Ok(texture) => texture,
             Err(error) => {
                 warn!(%error, "a GPUI window's texture could not be made");
@@ -182,7 +180,7 @@ impl Layer {
         };
         let old = self.windows.remove(&window);
         let id = old.map_or_else(TextureId::unique, |old| old.id);
-        painter.keep(id, texture);
+        painter.keep(gl, id, texture);
         self.windows.insert(
             window,
             Picture {

@@ -14,7 +14,6 @@
 //! - [`effects`] and [`tearing`]: hints on a surface.
 
 #![deny(missing_docs)]
-#![deny(unsafe_op_in_unsafe_fn)]
 
 pub mod capture;
 pub mod effects;

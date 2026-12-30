@@ -1,12 +1,9 @@
 //! The GL program behind the painter.
 
-use std::ops::Range;
-
-use glow::HasContext as _;
-use mcsapi_canvas::Mesh;
+use mcsapi_canvas::Mesh as Triangles;
+use mcsapi_gl::{Attribute, Blend, Current, Error, Given, Mesh, Numbers, Part, Uniform};
 use mcsapi_nearest::Nearest;
-
-use crate::shader;
+use smithay::utils::{Physical, Rectangle, Size};
 
 const VERTEX: &str = "#version 100
 precision highp float;
@@ -32,66 +29,47 @@ void main() {
     gl_FragColor = v_color * texture2D(u_picture, v_uv);
 }";
 
-/// A corner's attributes: how many numbers each is, of which kind, whether
-/// they are parts of one, and after how many bytes it starts.
-const ATTRIBUTES: [(&str, i32, u32, bool, i32); 3] = [
-    ("a_pos", 2, glow::FLOAT, false, 0),
-    ("a_uv", 2, glow::FLOAT, false, 8),
-    ("a_color", 4, glow::UNSIGNED_BYTE, true, 16),
+/// What a corner has, in the order [`Program::draw`] puts it there.
+const ATTRIBUTES: [Attribute; 3] = [
+    Attribute {
+        name: "a_pos",
+        numbers: Numbers::Two,
+    },
+    Attribute {
+        name: "a_uv",
+        numbers: Numbers::Two,
+    },
+    Attribute {
+        name: "a_color",
+        numbers: Numbers::FourParts,
+    },
 ];
-
-/// How many bytes a corner is.
-const CORNER: i32 = 20;
 
 /// Draws triangles with a colour and a picture at each corner.
 pub(super) struct Program {
-    linked: glow::Program,
-    screen: Option<glow::UniformLocation>,
-    array: glow::VertexArray,
-    corners: glow::Buffer,
-    indices: glow::Buffer,
+    linked: mcsapi_gl::Program,
+    screen: Uniform,
+    mesh: Mesh,
 }
 
 impl Program {
-    /// # Safety
-    ///
-    /// A GL context must be current.
-    pub(super) unsafe fn new(gl: &glow::Context) -> Result<Self, String> {
-        let names = ATTRIBUTES.map(|(name, ..)| name);
-        // SAFETY: the caller guarantees a current context.
-        unsafe {
-            let program = shader::link(gl, VERTEX, FRAGMENT, &names)?;
-            let array = gl.create_vertex_array()?;
-            let (corners, indices) = (gl.create_buffer()?, gl.create_buffer()?);
-            gl.bind_vertex_array(Some(array));
-            gl.bind_buffer(glow::ARRAY_BUFFER, Some(corners));
-            gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(indices));
-            for (at, (_, count, kind, parts, start)) in (0..).zip(ATTRIBUTES) {
-                gl.enable_vertex_attrib_array(at);
-                gl.vertex_attrib_pointer_f32(at, count, kind, parts, CORNER, start);
-            }
-            gl.bind_vertex_array(None);
-            Ok(Self {
-                screen: gl.get_uniform_location(program, "u_screen"),
-                linked: program,
-                array,
-                corners,
-                indices,
-            })
-        }
+    pub(super) fn new(gl: &Current<'_>) -> Result<Self, Error> {
+        let linked = mcsapi_gl::Program::new(gl, VERTEX, FRAGMENT, &ATTRIBUTES)?;
+        Ok(Self {
+            screen: linked.uniform(gl, "u_screen"),
+            linked,
+            mesh: Mesh::new(gl, &ATTRIBUTES)?,
+        })
     }
 
-    /// Hands `meshes` to the graphics card and gets ready to draw them.
-    ///
-    /// # Safety
-    ///
-    /// The context the program was made in must be current.
-    pub(super) unsafe fn load<'a>(
+    /// Hands `meshes` to the graphics card, and draws `parts` of them.
+    pub(super) fn draw<'a>(
         &self,
-        gl: &glow::Context,
+        gl: &Current<'_>,
         screen: [u32; 2],
-        meshes: impl Iterator<Item = &'a Mesh>,
-    ) {
+        meshes: impl Iterator<Item = &'a Triangles>,
+        parts: &[Part],
+    ) -> Result<(), Error> {
         let (mut corners, mut indices, mut count) = (Vec::new(), Vec::new(), 0_u32);
         for mesh in meshes {
             for v in &mesh.vertices {
@@ -100,67 +78,46 @@ impl Program {
                 }
                 corners.extend(v.color.to_array());
             }
-            for index in &mesh.indices {
-                indices.extend((index + count).to_ne_bytes());
-            }
+            indices.extend(mesh.indices.iter().map(|index| index + count));
             count += Nearest::<u32>::nearest(mesh.vertices.len());
         }
-        let [w, h] = screen.map(Nearest::nearest);
-        let [width, height] = screen.map(Nearest::nearest);
-        // SAFETY: the caller guarantees the context.
-        unsafe {
-            gl.viewport(0, 0, w, h);
-            gl.enable(glow::SCISSOR_TEST);
-            gl.enable(glow::BLEND);
-            gl.blend_func_separate(
-                glow::ONE,
-                glow::ONE_MINUS_SRC_ALPHA,
-                glow::ONE_MINUS_DST_ALPHA,
-                glow::ONE,
-            );
-            gl.disable(glow::CULL_FACE);
-            gl.use_program(Some(self.linked));
-            gl.uniform_2_f32(self.screen.as_ref(), width, height);
-            gl.active_texture(glow::TEXTURE0);
-            gl.bind_vertex_array(Some(self.array));
-            gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.corners));
-            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &corners, glow::STREAM_DRAW);
-            gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(self.indices));
-            gl.buffer_data_u8_slice(glow::ELEMENT_ARRAY_BUFFER, &indices, glow::STREAM_DRAW);
-        }
+        gl.viewport(Rectangle::from_size(Self::size(screen)));
+        gl.blend(Blend::OverKeepingAlpha);
+        let size: [f32; 2] = screen.map(Nearest::nearest);
+        let numbers: [Given<'_>; 1] = [(&self.screen, &size)];
+        let look = (&self.linked, &numbers[..]);
+        self.mesh.draw(gl, look, &corners, &indices, parts)
     }
 
-    /// Draws some of what was loaded, within a box given by its left, top,
-    /// right and bottom.
-    ///
-    /// # Safety
-    ///
-    /// As [`Program::load`], which must have come right before.
-    pub(super) unsafe fn draw(
-        gl: &glow::Context,
+    /// The box given by its left, top, right and bottom, as far as it is on
+    /// the screen, counted from the bottom left as GL does. None if it has no
+    /// pixel there.
+    pub(super) fn scissor(
         screen: [u32; 2],
         [left, top, right, bottom]: [i32; 4],
-        texture: glow::Texture,
-        indices: Range<usize>,
-    ) {
-        let [w, h] = screen.map(Nearest::nearest);
+    ) -> Option<Rectangle<i32, Physical>> {
+        let (w, h) = Self::size(screen).into();
         let (left, right) = (left.clamp(0, w), right.clamp(0, w));
         let (top, bottom) = (top.clamp(0, h), bottom.clamp(0, h));
         let size = (right - left, bottom - top);
-        if size.0 <= 0 || size.1 <= 0 {
-            return;
-        }
-        // SAFETY: the caller guarantees the context, and the range is of
-        // indices that `load` uploaded.
-        unsafe {
-            gl.scissor(left, h - bottom, size.0, size.1);
-            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
-            gl.draw_elements(
-                glow::TRIANGLES,
-                indices.len().nearest(),
-                glow::UNSIGNED_INT,
-                (indices.start * size_of::<u32>()).nearest(),
-            );
-        }
+        let shown = size.0 > 0 && size.1 > 0;
+        shown.then(|| Rectangle::new((left, h - bottom).into(), size.into()))
+    }
+
+    fn size([w, h]: [u32; 2]) -> Size<i32, Physical> {
+        (w.nearest(), h.nearest()).into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_box_is_cut_to_the_screen_and_counted_from_its_bottom() {
+        let cut = Program::scissor([100, 80], [-10, 10, 50, 30]);
+        assert_eq!(cut, Some(Rectangle::new((0, 50).into(), (50, 20).into())));
+        assert_eq!(Program::scissor([100, 80], [100, 0, 120, 80]), None);
+        assert_eq!(Program::scissor([100, 80], [50, 0, 20, 80]), None);
     }
 }
