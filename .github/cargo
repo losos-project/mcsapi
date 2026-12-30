@@ -24,10 +24,12 @@ if [ "$1" = toolchain ]; then
 fi
 
 # The dev shell puts its own cargo first, so the toolchain goes before it, and
-# names its own LLVM's coverage tools, which read other profiles.
+# names its own LLVM's coverage tools, which read other profiles. The runners
+# have no GPU, so Vulkan is Mesa's software driver.
 bin=$(dirname "$(rustup which cargo)")
 # shellcheck disable=SC2016 # the shell inside expands it
 exec nix develop --command bash -c '
   unset LLVM_COV LLVM_PROFDATA
+  export VK_DRIVER_FILES=$SOFTWARE_VULKAN
   PATH=$0:$PATH exec cargo "$@"
 ' "$bin" "$@"

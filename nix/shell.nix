@@ -9,6 +9,9 @@
 }:
 craneLib.devShell {
   inherit (commonArgs) LD_LIBRARY_PATH;
+  # Not VK_DRIVER_FILES itself: a developer's own GPU stays in use, and
+  # .github/cargo passes this on to CI's runners, which have none.
+  SOFTWARE_VULKAN = commonArgs.VK_DRIVER_FILES;
   # nixpkgs' rustc has no llvm-tools component, so a cargo-llvm-cov
   # of one's own uses the LLVM rustc was built with instead.
   LLVM_COV = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-cov";
