@@ -10,12 +10,12 @@ use smithay::{
     },
     wayland::{
         compositor::with_states,
-        shm::with_buffer_contents,
         xdg_toplevel_icon::{ToplevelIconCachedState, XdgToplevelIconHandler},
     },
 };
 
 use super::super::Host;
+use mcsapi_client_memory::read;
 use mcsapi_shell::{Icon, IconImage, Shell, WindowHint};
 
 impl<S: Shell + 'static> Host<S> {
@@ -41,35 +41,15 @@ pub(super) fn icon_of(surface: &WlSurface) -> Option<Icon> {
             current.buffers().to_vec(),
         )
     });
-    // The protocol only allows square ARGB8888 shm buffers; the largest one
-    // has the most detail to scale down from.
+    // The largest one has the most detail to scale down from.
     let image = buffers
         .iter()
         .filter_map(|(buffer, _scale)| {
-            with_buffer_contents(buffer, |ptr, len, data| {
-                let size = u32::try_from(data.width).ok()?;
-                let stride = usize::try_from(data.stride).ok()?;
-                let offset = usize::try_from(data.offset).ok()?;
-                let rows = usize::try_from(data.height).ok()?;
-                let row_bytes = size as usize * 4;
-                let end = offset.checked_add(stride.checked_mul(rows)?)?;
-                if end > len || stride < row_bytes {
-                    return None;
-                }
-                // SAFETY: smithay maps the pool for the duration of this
-                // closure, and the range was checked against its length.
-                let pool = unsafe { std::slice::from_raw_parts(ptr, len) };
-                let mut rgba = Vec::with_capacity(row_bytes * rows);
-                for row in pool[offset..end].chunks_exact(stride) {
-                    // Little-endian ARGB8888 is B, G, R, A in memory.
-                    for p in row[..row_bytes].as_chunks::<4>().0 {
-                        rgba.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
-                    }
-                }
-                Some(IconImage { size, rgba })
-            })
-            .ok()
-            .flatten()
+            let image = read(buffer).ok()?;
+            // The protocol only allows square ones.
+            let size = u32::try_from(image.width).ok()?;
+            let rgba = image.rgba;
+            (image.width == image.height).then_some(IconImage { size, rgba })
         })
         .max_by_key(|image| image.size);
     (name.is_some() || image.is_some()).then_some(Icon { name, image })

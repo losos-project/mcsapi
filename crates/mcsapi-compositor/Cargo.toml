@@ -15,6 +15,7 @@ glow = "0.18"
 mcsapi.workspace = true
 mcsapi-a11y.workspace = true
 mcsapi-canvas.workspace = true
+mcsapi-client-memory.workspace = true
 mcsapi-kms = { workspace = true, optional = true }
 mcsapi-nearest.workspace = true
 mcsapi-protocols.workspace = true
