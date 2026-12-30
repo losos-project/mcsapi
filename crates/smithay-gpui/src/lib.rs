@@ -17,10 +17,10 @@
 //! // the `Event::Frame` that follows is the new picture.
 //! ```
 //!
-//! Drawing runs through GPUI's own wgpu renderer, on Mesa's software Vulkan
-//! where the machine has no GPU, so the processor does the work and the GPU
-//! stays free for other jobs. Everything here needs the `gpui` feature; without
-//! it the crate is empty.
+//! Drawing runs through GPUI's own wgpu renderer, on a GPU where there is one.
+//! A host that loads Mesa's software Vulkan first (`Runtime::load_driver`) has
+//! the processor do the work, and the GPU stays free for other jobs.
+//! Everything here needs the `gpui` feature; without it the crate is empty.
 #![cfg(feature = "gpui")]
 
 mod display;
