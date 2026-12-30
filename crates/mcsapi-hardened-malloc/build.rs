@@ -1,5 +1,5 @@
-// Links the system's libhardened_malloc.so; nothing here compiles a copy.
-//
+//! Links the system's `libhardened_malloc.so`; nothing here compiles a copy.
+
 // hardened_malloc reserves its whole address space up front and keeps its
 // metadata in that reservation, so two copies in one process (a static one
 // here and the one /etc/ld.so.preload puts in every process) would be two

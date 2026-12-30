@@ -49,6 +49,16 @@ impl Backend {
         }
     }
 
+    /// The refresh rate to start with, in thousandths of a hertz. A window's
+    /// is not known until its first frame.
+    pub(super) fn first_refresh_mhz(&self) -> u32 {
+        match self {
+            Self::Winit(_) => 60_000,
+            #[cfg(feature = "kms")]
+            Self::Kms(k) => k.refresh_mhz(),
+        }
+    }
+
     /// What draws the desktop's own pictures. Never the GPU in a window,
     /// whose frame is drawn as the parent session wants.
     pub(super) fn rendering(&self) -> Renderer {
@@ -64,10 +74,8 @@ impl Backend {
     #[cfg(feature = "gpui")]
     pub(super) fn load_gpui_driver(&self) {
         let load = smithay_gpui::Runtime::load_driver;
-        // SAFETY: this is before GPUI's thread starts, and the threads Mesa
-        // draws on read nothing of the environment.
-        let loaded = unsafe { self.rendering().loading(load) };
-        if let Err(e) = loaded {
+        let loaded = self.rendering().loading(load);
+        if let Err(e) = loaded.map_err(Into::into).and_then(|loaded| loaded) {
             tracing::warn!(error = %e, "no driver draws the desktop's windows");
         }
     }

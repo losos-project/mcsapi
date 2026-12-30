@@ -3,12 +3,15 @@
 use std::{
     fs::File,
     io::{self, Read},
-    os::fd::{AsRawFd, OwnedFd},
+    os::fd::OwnedFd,
     sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant},
 };
 
-use mcsapi_nearest::Nearest as _;
+use rustix::{
+    event::{PollFd, PollFlags, Timespec, poll},
+    fs::{OFlags, fcntl_getfl, fcntl_setfl},
+};
 use tracing::warn;
 
 pub(super) const MAX_SELECTION_TRANSFERS: usize = 4;
@@ -55,22 +58,16 @@ pub(super) fn pipe() -> Option<(OwnedFd, OwnedFd)> {
 }
 
 pub(super) fn set_nonblocking(fd: &OwnedFd) -> io::Result<()> {
-    let raw_fd = fd.as_raw_fd();
-    // SAFETY: fcntl is called with a valid owned file descriptor.
-    let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-    if flags == -1 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: fcntl is called with a valid owned file descriptor and its existing flags.
-    if unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } == -1 {
-        return Err(io::Error::last_os_error());
-    }
+    fcntl_setfl(fd, fcntl_getfl(fd)? | OFlags::NONBLOCK)?;
     Ok(())
 }
 
-/// How long `poll` may wait, in milliseconds: at least one.
-pub(super) fn poll_timeout(remaining: Duration) -> i32 {
-    remaining.as_millis().max(1).nearest()
+/// Waits until one of `descriptors` is ready, for `remaining` but at least a
+/// millisecond. Returns how many are.
+pub(super) fn wait_for(descriptors: &mut [PollFd<'_>], remaining: Duration) -> io::Result<usize> {
+    let timeout = Timespec::try_from(remaining.max(Duration::from_millis(1)))
+        .map_err(|_| io::ErrorKind::InvalidInput)?;
+    Ok(poll(descriptors, Some(&timeout))?)
 }
 
 /// Reads every pipe to its end, all at once, since a client may write them
@@ -97,31 +94,22 @@ pub(super) fn read_all(
         if remaining.is_zero() {
             break;
         }
-        let mut descriptors: Vec<libc::pollfd> = open
+        let mut descriptors: Vec<PollFd<'_>> = open
             .iter()
-            .map(|(_, file, _)| libc::pollfd {
-                fd: file.as_raw_fd(),
-                events: libc::POLLIN,
-                revents: 0,
-            })
+            .map(|(_, file, _)| PollFd::new(file, PollFlags::IN))
             .collect();
-        // SAFETY: descriptors holds initialized pollfds for files that stay open.
-        let woken = unsafe {
-            libc::poll(
-                descriptors.as_mut_ptr(),
-                descriptors.len() as libc::nfds_t,
-                poll_timeout(remaining),
-            )
-        };
-        if woken == -1 {
-            if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
-                continue;
-            }
-            break;
+        match wait_for(&mut descriptors, remaining) {
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
         }
+        let woken: Vec<bool> = descriptors
+            .iter()
+            .map(|descriptor| !descriptor.revents().is_empty())
+            .collect();
         // Back to front, so removing one leaves the rest where they were.
         for i in (0..open.len()).rev() {
-            if descriptors[i].revents == 0 {
+            if !woken[i] {
                 continue;
             }
             let (_, file, bytes) = &mut open[i];

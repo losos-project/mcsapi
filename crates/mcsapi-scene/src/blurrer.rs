@@ -14,8 +14,7 @@
 //! once, with four bilinear taps, the last pass is one bilinear tap, and a
 //! region with square corners is drawn without the corner arithmetic.
 
-use glow::HasContext as _;
-
+use mcsapi_gl::{Blend, Current, Error, Framebuffer, Quad, Texture};
 use mcsapi_shell::Blur;
 
 use self::{
@@ -39,117 +38,91 @@ pub struct Blurrer {
     /// and for blurs of two passes or more, whose half-size level is
     /// already smooth. `MCSAPI_BLUR=full` or `cheap` decides.
     cheap: bool,
-    quad: glow::Buffer,
-    fbo: glow::Framebuffer,
-    levels: Vec<glow::Texture>,
+    quad: Quad,
+    fbo: Framebuffer,
+    levels: Vec<Texture>,
     size: [u32; 2],
 }
 
 impl Blurrer {
-    /// # Safety
-    /// A GL context must be current.
+    /// A filter that draws in the context of `gl`.
     /// # Errors
     /// When the context cannot make one of the filter's objects.
-    pub unsafe fn new(gl: &glow::Context) -> Result<Self, String> {
-        // SAFETY: the caller guarantees a current context.
-        unsafe {
-            // Only the processor's path uses the last three.
-            let programs =
-                [DOWN, UP, LAST, DOWN4, PLAIN].map(|fragment| Program::new(gl, fragment));
-            let [down, up, last, down4, plain] = match programs {
-                [Ok(down), Ok(up), Ok(last), Ok(down4), Ok(plain)] => {
-                    [down, up, last, down4, plain]
-                }
-                some_failed => {
-                    let mut first_error = String::new();
-                    for program in some_failed {
-                        match program {
-                            Ok(program) => gl.delete_program(program.linked),
-                            Err(e) if first_error.is_empty() => first_error = e,
-                            Err(_) => {}
-                        }
-                    }
-                    return Err(first_error);
-                }
-            };
-            let fail = |e: String, quad: Option<glow::Buffer>| {
-                for program in [&down, &up, &last, &down4, &plain] {
-                    gl.delete_program(program.linked);
-                }
-                if let Some(quad) = quad {
-                    gl.delete_buffer(quad);
-                }
-                Err(e)
-            };
-            let quad = match gl.create_buffer() {
-                Ok(quad) => quad,
-                Err(e) => return fail(e, None),
-            };
-            gl.bind_buffer(glow::ARRAY_BUFFER, Some(quad));
-            let corners: [f32; 8] = [-1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0];
-            let bytes: Vec<u8> = corners.iter().flat_map(|f| f.to_ne_bytes()).collect();
-            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &bytes, glow::STATIC_DRAW);
-            gl.bind_buffer(glow::ARRAY_BUFFER, None);
-            let fbo = match gl.create_framebuffer() {
-                Ok(fbo) => fbo,
-                Err(e) => return fail(e, Some(quad)),
-            };
-            let cheap = match std::env::var("MCSAPI_BLUR").as_deref() {
-                Ok("full") => false,
-                Ok("cheap") => true,
-                _ => crate::rasterizer::drawing_in_software(gl),
-            };
-            Ok(Self {
-                down,
-                up,
-                last,
-                down4,
-                plain,
-                cheap,
-                quad,
-                fbo,
-                levels: Vec::new(),
-                size: [0, 0],
-            })
+    pub fn new(gl: &Current<'_>) -> Result<Self, Error> {
+        let quad = Quad::new(gl)?;
+        let fbo = match Framebuffer::new(gl) {
+            Ok(fbo) => fbo,
+            Err(error) => {
+                quad.delete(gl);
+                return Err(error);
+            }
+        };
+        // Only the processor's path uses the last three.
+        let programs = [DOWN, UP, LAST, DOWN4, PLAIN].map(|fragment| Program::new(gl, fragment));
+        let [down, up, last, down4, plain] = match programs {
+            [Ok(down), Ok(up), Ok(last), Ok(down4), Ok(plain)] => [down, up, last, down4, plain],
+            some_failed => {
+                quad.delete(gl);
+                fbo.delete(gl);
+                return Err(Self::first_error(gl, some_failed));
+            }
+        };
+        let cheap = match std::env::var("MCSAPI_BLUR").as_deref() {
+            Ok("full") => false,
+            Ok("cheap") => true,
+            _ => crate::rasterizer::is_software(gl.renderer_name()),
+        };
+        Ok(Self {
+            down,
+            up,
+            last,
+            down4,
+            plain,
+            cheap,
+            quad,
+            fbo,
+            levels: Vec::new(),
+            size: [0, 0],
+        })
+    }
+
+    /// The first error of `programs`, whose others are forgotten.
+    fn first_error(gl: &Current<'_>, programs: [Result<Program, Error>; 5]) -> Error {
+        let mut first = None;
+        for program in programs {
+            match program {
+                Ok(program) => program.linked.delete(gl),
+                Err(error) => first = first.or(Some(error)),
+            }
         }
+        first.unwrap_or(Error::NotCurrent)
     }
 
     /// Blurs the framebuffer under each region, in order.
-    /// # Safety
-    /// A GL context must be current with the frame's framebuffer bound.
     /// # Errors
     /// When the context cannot make the textures the filter works in.
-    pub unsafe fn apply(
+    pub fn apply(
         &mut self,
-        gl: &glow::Context,
+        gl: &Current<'_>,
         screen: [u32; 2],
         blurs: &[Blur],
-    ) -> Result<(), String> {
+    ) -> Result<(), Error> {
         if blurs.is_empty() || screen[0] == 0 || screen[1] == 0 {
             return Ok(());
         }
-        // SAFETY: the caller guarantees a current context; every object used
-        // below was created on it.
-        unsafe {
-            self.ensure_levels(gl, screen)?;
-            let target = gl.get_parameter_framebuffer(glow::FRAMEBUFFER_BINDING);
-            gl.disable(glow::BLEND);
-            gl.disable(glow::SCISSOR_TEST);
-            gl.active_texture(glow::TEXTURE0);
-            gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.quad));
-            gl.enable_vertex_attrib_array(0);
-            gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 0, 0);
-            for blur in blurs {
-                if blur.strength == 0 {
-                    continue;
-                }
-                if let Some((region, sample)) = regions(blur, screen) {
-                    self.blur_one(gl, target, screen, blur, region, sample);
-                }
+        self.ensure_levels(gl, screen)?;
+        let target = gl.target()?;
+        gl.blend(Blend::Off);
+        gl.scissor(None);
+        for blur in blurs {
+            if blur.strength == 0 {
+                continue;
             }
-            gl.disable_vertex_attrib_array(0);
-            gl.bind_framebuffer(glow::FRAMEBUFFER, target);
+            if let Some((region, sample)) = regions(blur, screen) {
+                self.blur_one(gl, target, screen, blur, region, sample);
+            }
         }
+        gl.draw_into(target);
         Ok(())
     }
 }

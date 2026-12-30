@@ -23,5 +23,11 @@ tracing.workspace = true
 # Pictures of GPUI windows, for a shell that draws with them.
 gpui = ["dep:smithay-gpui", "smithay-gpui/gpui"]
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

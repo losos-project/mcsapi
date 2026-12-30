@@ -5,6 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use mcsapi_gl::NotSafeHere;
+
 /// What draws the frame on the bare seat (the nested window draws with
 /// whatever GL its parent session gives).
 ///
@@ -57,39 +59,17 @@ impl Renderer {
     }
 
     /// Runs `load`, which loads drivers into this process, so that they draw
-    /// this way. The variables are put back after it: programs started later
-    /// and the GPU's copier in `mcsapi-kms` choose their own drivers.
+    /// this way. Programs started later and the GPU's copier in `mcsapi-kms`
+    /// choose their own drivers.
     ///
-    /// # Safety
+    /// # Errors
     ///
-    /// No other thread may read the environment through C while this runs.
-    pub unsafe fn loading<T>(self, load: impl FnOnce() -> T) -> T {
-        if self == Self::Gpu {
-            return load();
+    /// When the environment cannot say so here ([`mcsapi_gl::in_software`]).
+    pub fn loading<T>(self, load: impl FnOnce() -> T) -> Result<T, NotSafeHere> {
+        match self {
+            Self::Gpu => Ok(load()),
+            Self::Software => mcsapi_gl::in_software(load),
         }
-        // The first gives GBM buffers in memory, which a display can show.
-        // NVIDIA's drivers stay in EGL's list, which it reads only once.
-        let software = [
-            ("GBM_ALWAYS_SOFTWARE", "1"),
-            ("LIBGL_ALWAYS_SOFTWARE", "1"),
-            ("VK_LOADER_DRIVERS_SELECT", "lvp_icd*"),
-        ];
-        let before = software.map(|(name, _)| (name, std::env::var_os(name)));
-        for (name, value) in software {
-            // SAFETY: the caller keeps other threads from reading it.
-            unsafe { std::env::set_var(name, value) };
-        }
-        let loaded = load();
-        for (name, value) in before {
-            // SAFETY: as above.
-            unsafe {
-                match value {
-                    Some(value) => std::env::set_var(name, value),
-                    None => std::env::remove_var(name),
-                }
-            }
-        }
-        loaded
     }
 
     /// Mesa's entry in the lists that EGL finds its drivers by.
@@ -129,11 +109,10 @@ mod tests {
     fn the_variables_are_put_back_after_loading() {
         let select = || std::env::var("VK_LOADER_DRIVERS_SELECT").ok();
         let before = select();
-        // SAFETY: no other test reads the environment through C.
-        assert_eq!(unsafe { Renderer::Gpu.loading(select) }, before);
-        // SAFETY: as above.
-        let during = unsafe { Renderer::Software.loading(select) };
-        assert_eq!(during.as_deref(), Some("lvp_icd*"));
+        assert_eq!(Renderer::Gpu.loading(select), Ok(before.clone()));
+        if let Ok(during) = Renderer::Software.loading(select) {
+            assert_eq!(during.as_deref(), Some("lvp_icd*"));
+        }
         assert_eq!(select(), before);
     }
 }

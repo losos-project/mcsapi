@@ -7,7 +7,6 @@ use smithay::{
     backend::{
         allocator::{Buffer as _, Fourcc, dmabuf::Dmabuf, format::FormatSet, gbm::GbmDevice},
         drm::{DrmNode, NodeType},
-        egl::{EGLContext, EGLDisplay},
         renderer::{
             Bind as _, ExportMem as _, Frame, ImportDma as _, Offscreen as _, Renderer as _,
             Texture as _,
@@ -74,11 +73,8 @@ impl Copier {
         let fd = open(path, OFlags::RDWR | OFlags::CLOEXEC, Mode::empty())
             .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
         let gbm = GbmDevice::new(DeviceFd::from(fd))?;
-        // SAFETY: the display keeps the GBM device it is made of.
-        let egl = unsafe { EGLDisplay::new(gbm)? };
-        let context = EGLContext::new(&egl)?;
-        // SAFETY: the context is new and used by nothing else.
-        Ok(unsafe { GlesRenderer::new(context)? })
+        let (renderer, _) = mcsapi_gl::open(gbm)?;
+        Ok(renderer)
     }
 
     /// The buffers it can copy.

@@ -24,5 +24,12 @@ napi-derive = "3"
 [build-dependencies]
 napi-build = "2"
 
-[lints]
-workspace = true
+[lints.rust]
+# `deny`, not `forbid`: what `#[napi]` writes for Node allows it for itself.
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

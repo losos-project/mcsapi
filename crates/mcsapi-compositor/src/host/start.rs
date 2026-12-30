@@ -99,6 +99,7 @@ impl<S: Shell + 'static> Host<S> {
             },
             popups: PopupManager::default(),
             seat: setup.seat,
+            keymap: setup.keymap,
             space: setup.space,
             output: setup.output,
             backend: setup.backend,

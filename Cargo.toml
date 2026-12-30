@@ -30,6 +30,8 @@ mcsapi-kms = { path = "crates/mcsapi-kms", version = "0.1.0" }
 mcsapi-protocols = { path = "crates/mcsapi-protocols", version = "0.1.0" }
 mcsapi-scene = { path = "crates/mcsapi-scene", version = "0.1.0" }
 mcsapi-shell = { path = "crates/mcsapi-shell", version = "0.1.0" }
+mcsapi-gl = { path = "crates/mcsapi-gl", version = "0.1.0" }
+mcsapi-client-memory = { path = "crates/mcsapi-client-memory", version = "0.1.0" }
 mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
 serde_json = "1"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
@@ -59,6 +61,9 @@ mcsapi-zed-ui = { path = "crates/mcsapi-zed-ui", version = "0.1.0" }
 mcsapi-zed-ui-macros = { path = "crates/mcsapi-zed-ui-macros", version = "0.1.0" }
 accesskit = "0.25.2"
 libc = "0.2"
+# Safe system calls: rustix first, and nix for what rustix leaves out.
+nix = { version = "0.31", default-features = false }
+rustix = { version = "1.1", default-features = false, features = ["std"] }
 # Libraries emit `tracing` events and leave where they go to the binary that
 # links them; binaries install a `tracing-subscriber` writing to stderr.
 tracing = "0.1.44"

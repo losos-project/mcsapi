@@ -70,12 +70,7 @@ impl<S: Shell + 'static> InputMethodHandler for Host<S> {
     }
 
     fn keymap(&mut self) -> Option<KeymapFile> {
-        let keyboard = self.seat.get_keyboard()?;
-        keyboard.with_xkb_state(self, |context| {
-            let xkb = context.xkb().lock().ok()?;
-            // SAFETY: the keymap is only borrowed while the lock is held.
-            Some(KeymapFile::new(unsafe { xkb.keymap() }))
-        })
+        Some(self.keymap.file())
     }
 }
 

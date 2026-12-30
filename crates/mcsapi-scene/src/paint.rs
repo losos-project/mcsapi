@@ -1,49 +1,38 @@
 //! Drawing a [`Pass`] with GL.
 
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 
-use glow::HasContext as _;
 use mcsapi_canvas::{Clipped, Filter, Mesh, TextureChange, TextureId};
+use mcsapi_gl::{Current, Edge, Error, Part, Pixels, Texture};
 use mcsapi_nearest::Nearest;
 use tracing::warn;
 
-use crate::{
-    pass::Pass,
-    textures::{Pixels, Textures},
-};
+use crate::pass::Pass;
 
 mod program;
 
 /// The program that draws meshes, and every picture on them.
 pub struct Painter {
-    gl: Arc<glow::Context>,
     program: program::Program,
     /// What a mesh without a picture shows: one white pixel.
-    plain: glow::Texture,
-    textures: HashMap<TextureId, glow::Texture>,
+    plain: Texture,
+    textures: HashMap<TextureId, Texture>,
     /// Pictures nobody holds any more, which this frame may still show.
     gone: Vec<TextureId>,
 }
 
 impl Painter {
-    /// # Safety
-    /// `gl` must be current now and whenever the painter is used.
+    /// A painter that draws in the context of `gl`.
     /// # Errors
     /// When the context cannot make the painter's program or its texture.
-    pub unsafe fn new(gl: Arc<glow::Context>) -> Result<Self, String> {
+    pub fn new(gl: &Current<'_>) -> Result<Self, Error> {
         let white = Pixels {
             size: [1, 1],
             rgba: &[255; 4],
         };
-        // SAFETY: the caller guarantees a current context.
-        let (program, plain) = unsafe {
-            let program = program::Program::new(&gl)?;
-            (program, Textures(&gl).make(white, glow::CLAMP_TO_EDGE)?)
-        };
         Ok(Self {
-            gl,
-            program,
-            plain,
+            program: program::Program::new(gl)?,
+            plain: Texture::new(gl, white, Edge::Clamp)?,
             textures: HashMap::new(),
             gone: Vec::new(),
         })
@@ -51,7 +40,7 @@ impl Painter {
 
     /// Brings pictures up to date, before anything of the frame is drawn.
     /// The ones to forget stay until [`Painter::forget`].
-    pub fn update(&mut self, changes: impl IntoIterator<Item = TextureChange>) {
+    pub fn update(&mut self, gl: &Current<'_>, changes: impl IntoIterator<Item = TextureChange>) {
         for change in changes {
             let (id, image, filter) = match change {
                 TextureChange::Set { id, image, filter } => (id, image, filter),
@@ -61,72 +50,80 @@ impl Painter {
                 }
             };
             let past = match filter {
-                Filter::Smooth => glow::CLAMP_TO_EDGE,
-                Filter::Tiled => glow::REPEAT,
+                Filter::Smooth => Edge::Clamp,
+                Filter::Tiled => Edge::Repeat,
             };
             let pixels = Pixels {
                 size: image.size().map(Nearest::nearest),
                 rgba: image.rgba(),
             };
-            // SAFETY: the context is current, see `new`.
-            match unsafe { Textures(&self.gl).make(pixels, past) } {
-                Ok(texture) => self.keep(id, texture),
+            match Texture::new(gl, pixels, past) {
+                Ok(texture) => self.keep(gl, id, texture),
                 Err(error) => warn!(%error, "a picture's texture could not be made"),
             }
         }
     }
 
     /// Forgets the pictures nobody holds, once the frame is drawn.
-    pub fn forget(&mut self) {
+    pub fn forget(&mut self, gl: &Current<'_>) {
         for id in std::mem::take(&mut self.gone) {
-            self.free(id);
+            self.free(gl, id);
         }
     }
 
     /// Shows `texture` as `id`, instead of what was.
-    pub fn keep(&mut self, id: TextureId, texture: glow::Texture) {
+    pub fn keep(&mut self, gl: &Current<'_>, id: TextureId, texture: Texture) {
         if let Some(old) = self.textures.insert(id, texture) {
-            // SAFETY: the context is current, and the texture was its own.
-            unsafe { self.gl.delete_texture(old) };
+            old.delete(gl);
         }
     }
 
     /// Forgets `id`.
-    pub fn free(&mut self, id: TextureId) {
+    pub fn free(&mut self, gl: &Current<'_>, id: TextureId) {
         if let Some(texture) = self.textures.remove(&id) {
-            // SAFETY: as in `keep`.
-            unsafe { self.gl.delete_texture(texture) };
+            texture.delete(gl);
         }
     }
 
     /// Draws a layer into the bound framebuffer. Leaves GL state behind.
-    pub fn draw(&self, screen: [u32; 2], Pass(meshes): &Pass) {
+    /// # Errors
+    /// When a mesh names corners it does not have, or `gl` is another
+    /// context than the painter's.
+    pub fn draw(
+        &self,
+        gl: &Current<'_>,
+        screen: [u32; 2],
+        Pass(meshes): &Pass,
+    ) -> Result<(), Error> {
         let shown: Vec<_> = meshes
             .iter()
             .filter_map(|mesh| Some((self.texture(&mesh.what)?, mesh)))
             .collect();
         if shown.is_empty() {
-            return;
+            return Ok(());
         }
-        let meshes = shown.iter().map(|(_, mesh)| &mesh.what);
-        // SAFETY: the context is current, see `new`.
-        unsafe { self.program.load(&self.gl, screen, meshes) };
-        let mut from = 0;
+        let (mut parts, mut from) = (Vec::new(), 0);
         for part in shown.chunk_by(|a, b| a.0 == b.0 && a.1.clip == b.1.clip) {
             let (texture, Clipped { clip, .. }) = part[0];
             let count: usize = part.iter().map(|(_, mesh)| mesh.what.indices.len()).sum();
             let corners = [clip.min.x, clip.min.y, clip.max.x, clip.max.y];
             let corners = corners.map(|side| side.round().nearest());
-            // SAFETY: as above, and the texture is the context's.
-            unsafe {
-                program::Program::draw(&self.gl, screen, corners, texture, from..from + count);
+            if let Some(within) = program::Program::scissor(screen, corners) {
+                let indices = from..from + count;
+                parts.push(Part {
+                    texture,
+                    within,
+                    indices,
+                });
             }
             from += count;
         }
+        let meshes = shown.iter().map(|(_, mesh)| &mesh.what);
+        self.program.draw(gl, screen, meshes, &parts)
     }
 
     /// The mesh's picture, unless that is gone or was never made.
-    fn texture(&self, mesh: &Mesh) -> Option<glow::Texture> {
+    fn texture(&self, mesh: &Mesh) -> Option<Texture> {
         let Some(id) = mesh.texture else {
             return Some(self.plain);
         };
