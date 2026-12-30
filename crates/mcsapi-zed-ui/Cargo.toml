@@ -54,6 +54,7 @@ gpui = [
 ]
 
 [lints.rust]
+unsafe_code = "forbid"
 unexpected_cfgs = { level = "allow" }
 
 # Zed's doc comments link items these copies leave out and carry bare URLs;

@@ -1,6 +1,6 @@
 //! The textures the filter halves and doubles a region through.
 
-use glow::HasContext as _;
+use mcsapi_gl::{Current, Edge, Error, Texture};
 use mcsapi_nearest::Nearest;
 
 use super::{
@@ -48,47 +48,21 @@ impl Corner {
 }
 
 impl Blurrer {
-    /// # Safety
-    ///
-    /// A GL context must be current.
-    pub(super) unsafe fn ensure_levels(
+    /// Makes the textures again when the screen has another size.
+    pub(super) fn ensure_levels(
         &mut self,
-        gl: &glow::Context,
+        gl: &Current<'_>,
         screen: [u32; 2],
-    ) -> Result<(), String> {
+    ) -> Result<(), Error> {
         if self.size == screen && !self.levels.is_empty() {
             return Ok(());
         }
-        // SAFETY: the caller guarantees a current context.
-        unsafe {
-            for texture in self.levels.drain(..) {
-                gl.delete_texture(texture);
-            }
-            for level in 0..=MAX_PASSES {
-                let texture = gl.create_texture()?;
-                gl.bind_texture(glow::TEXTURE_2D, Some(texture));
-                for (param, value) in [
-                    (glow::TEXTURE_MIN_FILTER, glow::LINEAR),
-                    (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
-                    (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
-                    (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
-                ] {
-                    gl.tex_parameter_i32(glow::TEXTURE_2D, param, value.cast_signed());
-                }
-                gl.tex_image_2d(
-                    glow::TEXTURE_2D,
-                    0,
-                    glow::RGB.cast_signed(),
-                    (screen[0] >> level).max(1).nearest(),
-                    (screen[1] >> level).max(1).nearest(),
-                    0,
-                    glow::RGB,
-                    glow::UNSIGNED_BYTE,
-                    glow::PixelUnpackData::Slice(None),
-                );
-                self.levels.push(texture);
-            }
-            gl.bind_texture(glow::TEXTURE_2D, None);
+        for texture in self.levels.drain(..) {
+            texture.delete(gl);
+        }
+        for level in 0..=MAX_PASSES {
+            let size = screen.map(|side| (side >> level).max(1));
+            self.levels.push(Texture::opaque(gl, size, Edge::Clamp)?);
         }
         self.size = screen;
         Ok(())

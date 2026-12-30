@@ -2,6 +2,7 @@
 
 use mcsapi_nearest::Nearest;
 use mcsapi_shell::Blur;
+use smithay::utils::{Physical, Rectangle};
 
 /// The most halving passes; four already blur over 16× the pixel offset.
 pub(super) const MAX_PASSES: u32 = 4;
@@ -25,6 +26,12 @@ pub(super) struct GlRect {
     pub y: i32,
     pub w: i32,
     pub h: i32,
+}
+
+impl From<GlRect> for Rectangle<i32, Physical> {
+    fn from(rect: GlRect) -> Self {
+        Self::new((rect.x, rect.y).into(), (rect.w, rect.h).into())
+    }
 }
 
 /// The rounded rectangle a blur is cut to, in framebuffer coordinates.
