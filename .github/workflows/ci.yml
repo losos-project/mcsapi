@@ -25,18 +25,6 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   RUST_BACKTRACE: 1
-  # Packages Smithay needs for the default build and the bare-seat `kms`
-  # feature (libinput, udev, GBM, libseat, libdrm).
-  BASE_PACKAGES: libxkbcommon-dev pkg-config libinput-dev libudev-dev libgbm-dev libseat-dev libdrm-dev
-  # Extra packages the native Wayland GPUI integration needs.
-  GPUI_PACKAGES: >-
-    libwayland-dev libxkbcommon-x11-dev libfontconfig1-dev libssl-dev
-    libvulkan-dev mesa-vulkan-drivers
-  # mcsapi-hardened-malloc links the system's libhardened_malloc.so, which
-  # Ubuntu does not package; the jobs that link the workspace build release 14
-  # (tag 14), by commit: the repository also has a branch named 14, which a
-  # `clone --branch 14` picks instead.
-  HARDENED_MALLOC_COMMIT: 3bee8d3e0e4fd82b684521891373f40ab4982a5a
 
 jobs:
   # Whether the change can affect the code (.github/changes): one that only
@@ -89,22 +77,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Install Rust toolchain
-        run: |
-          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
-          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
-          nix profile add nixpkgs#rustup
-          rustup toolchain install stable --profile minimal --component clippy
-          rustup default stable
+        run: .github/cargo toolchain stable --component clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ matrix.features }}
       - name: Clippy
-        run: |
-          nix develop --command bash -euo pipefail -c '
-            export PATH="$HOME/.cargo/bin:$PATH"
-            cargo clippy --locked --workspace --all-targets               --features mcsapi-compositor/hotpatch,mcsapi-compositor/kms               ${{ matrix.features == '''gpui''' && '''--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui''' || '''''' }}               -- -D warnings
-          '
+        run: >-
+          .github/cargo clippy --locked --workspace --all-targets
+          --features mcsapi-compositor/hotpatch,mcsapi-compositor/kms
+          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
+          -- -D warnings
 
   # Derisk's web demo builds the core apps for wasm32, so what they share has
   # to keep building without Smithay.
@@ -118,17 +100,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Install Rust
-        run: |
-          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
-          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
-          nix profile add nixpkgs#rustup nixpkgs#gcc
-          rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
-          rustup default stable
+        run: .github/cargo toolchain stable --component clippy --target wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Clippy
         run: >-
-          cargo clippy --locked --target wasm32-unknown-unknown
+          .github/cargo clippy --locked --target wasm32-unknown-unknown
           -p mcsapi-ui -p mcsapi-runtime -p mcsapi-theme
           -- -D warnings
 
@@ -147,58 +123,33 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install tools
-        run: zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
-          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
-          nix profile add nixpkgs#rustup nixpkgs#jq nixpkgs#gcc nixpkgs#gnumake
-      - name: Build hardened_malloc
-        run: |
-          dir="$RUNNER_TEMP/hardened_malloc"
-          git init --quiet "$dir"
-          git -C "$dir" fetch --quiet --depth 1 \
-            https://github.com/GrapheneOS/hardened_malloc "$HARDENED_MALLOC_COMMIT"
-          git -C "$dir" checkout --quiet FETCH_HEAD
-          # No -march=native: rust-cache can restore the build on another CPU.
-          make -C "$dir" -j"$(nproc)" CONFIG_NATIVE=false
-          echo "HARDENED_MALLOC_LIB_DIR=$dir/out" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$dir/out" >> "$GITHUB_ENV"
-      - name: Resolve toolchain
-        id: toolchain
-        run: |
-          if [ "${{ matrix.toolchain }}" = msrv ]; then
-            echo "name=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
-          else
-            echo "name=${{ matrix.toolchain }}" >> "$GITHUB_OUTPUT"
-          fi
       - name: Install Rust toolchain
-        run: |
-          rustup toolchain install "${{ steps.toolchain.outputs.name }}" --profile minimal
-          rustup default "${{ steps.toolchain.outputs.name }}"
+        run: .github/cargo toolchain ${{ matrix.toolchain }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ matrix.toolchain }}-${{ matrix.features }}
       - name: Build
         run: >-
-          cargo build --locked --workspace --all-targets --features mcsapi-compositor/kms
+          .github/cargo build --locked --workspace --all-targets --features mcsapi-compositor/kms
           ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
       - name: Test
         run: >-
-          cargo test --locked --workspace --all-targets --features mcsapi-compositor/kms
+          .github/cargo test --locked --workspace --all-targets --features mcsapi-compositor/kms
           ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
       # `--doc` runs a library's doc examples even when its manifest sets
       # `doctest = false`, so the packages that opt out (the vendored Zed
       # crates, whose examples name crates they do not depend on) are read
       # from cargo metadata and excluded.
       - name: Doc tests
-        run: >-
-          cargo test --locked --workspace --doc
-          $(cargo metadata --locked --no-deps --format-version 1
-          | jq -r '.packages[] | select(all(.targets[]; .doctest | not)) | "--exclude \(.name)"')
-          ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
+        run: |
+          nix profile add nixpkgs#jq
+          .github/cargo test --locked --workspace --doc \
+            $(cargo metadata --locked --no-deps --format-version 1 |
+              jq -r '.packages[] | select(all(.targets[]; .doctest | not)) | "--exclude \(.name)"') \
+            ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
       - name: Run headless example
         if: matrix.features == 'default'
-        run: cargo run --locked -p mcsapi --example desktop
+        run: .github/cargo run --locked -p mcsapi --example desktop
 
   docs:
     name: Docs
@@ -211,21 +162,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends $BASE_PACKAGES $GPUI_PACKAGES
       - name: Install Rust
-        run: |
-          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
-          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
-          nix profile add nixpkgs#rustup nixpkgs#gcc
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+        run: .github/cargo toolchain stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - run: cargo doc --locked --workspace --no-deps
-      - run: cargo doc --locked --workspace --no-deps --features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui
+      - run: .github/cargo doc --locked --workspace --no-deps
+      - run: .github/cargo doc --locked --workspace --no-deps --features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui
 
   coverage:
     name: Coverage
@@ -236,41 +177,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends $BASE_PACKAGES
-      - name: Build hardened_malloc
-        run: |
-          dir="$RUNNER_TEMP/hardened_malloc"
-          git init --quiet "$dir"
-          git -C "$dir" fetch --quiet --depth 1 \
-            https://github.com/GrapheneOS/hardened_malloc "$HARDENED_MALLOC_COMMIT"
-          git -C "$dir" checkout --quiet FETCH_HEAD
-          # No -march=native: rust-cache can restore the build on another CPU.
-          make -C "$dir" -j"$(nproc)" CONFIG_NATIVE=false
-          echo "HARDENED_MALLOC_LIB_DIR=$dir/out" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$dir/out" >> "$GITHUB_ENV"
       - name: Install Rust
-        run: |
-          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
-          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
-          nix profile add nixpkgs#rustup nixpkgs#gcc
-          rustup toolchain install stable --profile minimal --component llvm-tools-preview
-          rustup default stable
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
-        with:
-          tool: cargo-llvm-cov
+        run: .github/cargo toolchain stable --component llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install cargo-llvm-cov
+        run: .github/cargo install --locked cargo-llvm-cov@0.9.4
       - name: Collect coverage
-        run: cargo llvm-cov --locked --workspace --all-targets --lcov --output-path lcov.info
+        run: .github/cargo llvm-cov --locked --workspace --all-targets --lcov --output-path lcov.info
       - name: Summarize coverage
         run: |
           {
             echo '## Line coverage'
             echo '```'
-            cargo llvm-cov report --summary-only
+            .github/cargo llvm-cov report --summary-only
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -287,25 +206,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install Rust
-        run: |
-          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
-          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
-          nix profile add nixpkgs#rustup nixpkgs#gcc
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
-        with:
-          tool: cargo-audit
-      - run: cargo audit
+      - run: nix develop --command cargo audit
 
   nix:
     name: Nix flake
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    container: ghcr.io/losos-project/common:latest
+    # Privileged, for the namespaces Nix's sandbox is made of. The image turns
+    # the sandbox off, and without it a build that writes to its home
+    # directory stops every build after it.
+    container:
+      image: ghcr.io/losos-project/common:latest
+      options: --privileged
     permissions:
       contents: read
       issues: write
@@ -318,7 +231,7 @@ jobs:
         id: flake-check
         run: |
           set -o pipefail
-          nix flake check -L 2>&1 | tee "$RUNNER_TEMP/nix-build.log"
+          nix flake check -L --option sandbox true 2>&1 | tee "$RUNNER_TEMP/nix-build.log"
       - name: file an issue for the failed nix build
         if: failure() && steps.flake-check.outcome == 'failure'
         uses: ./.github/actions/nix-build-failure
