@@ -10,6 +10,7 @@ use smithay::{
 };
 
 use super::Result;
+use mcsapi_scene::Renderer;
 
 /// Where frames go and input comes from.
 pub(super) enum Backend {
@@ -45,6 +46,29 @@ impl Backend {
             Self::Winit(_) => None,
             #[cfg(feature = "kms")]
             Self::Kms(k) => k.capture_device(),
+        }
+    }
+
+    /// What draws the desktop's own pictures. Never the GPU in a window,
+    /// whose frame is drawn as the parent session wants.
+    pub(super) fn rendering(&self) -> Renderer {
+        match self {
+            Self::Winit(_) => Renderer::Software,
+            #[cfg(feature = "kms")]
+            Self::Kms(k) => k.rendering(),
+        }
+    }
+
+    /// Loads the driver GPUI's windows are drawn with, before the first of
+    /// them would: that one takes the GPU where there is one.
+    #[cfg(feature = "gpui")]
+    pub(super) fn load_gpui_driver(&self) {
+        let load = smithay_gpui::Runtime::load_driver;
+        // SAFETY: this is before GPUI's thread starts, and the threads Mesa
+        // draws on read nothing of the environment.
+        let loaded = unsafe { self.rendering().loading(load) };
+        if let Err(e) = loaded {
+            tracing::warn!(error = %e, "no driver draws the desktop's windows");
         }
     }
 
@@ -103,7 +127,7 @@ impl Opened {
     pub(super) fn open(
         title: String,
         (w, h): (i32, i32),
-        #[cfg(feature = "kms")] renderer: Option<mcsapi_scene::Renderer>,
+        #[cfg(feature = "kms")] renderer: Option<Renderer>,
     ) -> Result<Self> {
         #[cfg(feature = "kms")]
         if mcsapi_kms::wanted() {

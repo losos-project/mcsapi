@@ -119,6 +119,8 @@ impl<S: Shell + 'static> Host<S> {
             .env("WAYLAND_DISPLAY", &self.socket_name)
             .env("MCSAPI_ROLE", client.role.as_str())
             .env("XDG_SESSION_TYPE", "wayland")
+            // It is a part of the desktop, and draws where that does.
+            .envs(self.backend.rendering().environment())
             .env_remove("DISPLAY");
         // SAFETY: fcntl is async-signal-safe and touches only the child's
         // copy of `fd`, which stays open in the parent until spawn returns.

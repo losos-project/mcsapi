@@ -52,6 +52,12 @@ fn on_a_bus(path: &std::path::Path) -> bool {
 }
 
 impl Kms {
+    /// What draws the frame.
+    #[must_use]
+    pub fn rendering(&self) -> Rendering {
+        self.rendering
+    }
+
     /// The device captures of the screen are drawn into dma-bufs on, as a
     /// `dev_t`; none in software, whose captures go into shared memory.
     #[must_use]

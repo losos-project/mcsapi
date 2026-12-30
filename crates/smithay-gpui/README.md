@@ -21,9 +21,11 @@ compositor thread                          GPUI thread
 - **One frame per vblank.** A window asks for a frame with `FrameWanted`; the
   compositor answers with a `Tick` when it draws next. A window that has not
   changed costs nothing.
-- **On the processor.** GPUI's own wgpu renderer draws into a texture that is
-  read back. Without a GPU, Mesa's software Vulkan (lavapipe) does the work,
-  and the GPU stays free for other jobs.
+- **On the processor, if the host says so.** GPUI's own wgpu renderer draws
+  into a texture that is read back. It takes a GPU where it finds one, unless
+  the host has loaded another driver first, with `Runtime::load_driver`.
+  `mcsapi-compositor` loads Mesa's software Vulkan (lavapipe) that way, and
+  the GPU stays free for other jobs.
 - **See-through windows.** GPUI's headless renderer draws no alpha, so a
   window that asks for a transparent background is drawn twice, over black and
   over white, and the difference is its transparency. One that paints a

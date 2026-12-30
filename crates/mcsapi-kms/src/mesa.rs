@@ -10,39 +10,6 @@ use smithay::backend::{
 use super::Result;
 use mcsapi_scene::Renderer as Rendering;
 
-/// Mesa's own switches for drawing on the processor: GBM's allocates the
-/// scanout buffers as dumb buffers, and EGL then runs on llvmpipe.
-const SOFTWARE_MESA: [&str; 2] = ["GBM_ALWAYS_SOFTWARE", "LIBGL_ALWAYS_SOFTWARE"];
-
-/// Runs `open`, which loads Mesa's drivers, with Mesa told to draw in
-/// software when `rendering` says so. The switches are for this one
-/// load: they are put back after it, so the clients this compositor starts
-/// choose their own drivers, and the GPU that copies for the processor
-/// ([`super::Copier`]) gets its own too.
-fn with_mesa<T>(rendering: Rendering, open: impl FnOnce() -> T) -> T {
-    if rendering == Rendering::Gpu {
-        return open();
-    }
-    let before = SOFTWARE_MESA.map(|name| (name, std::env::var_os(name)));
-    for name in SOFTWARE_MESA {
-        // SAFETY: nothing else here reads or writes the environment while
-        // the compositor opens its display, which is first thing it does,
-        // before it starts a thread of its own.
-        unsafe { std::env::set_var(name, "1") };
-    }
-    let opened = open();
-    for (name, value) in before {
-        // SAFETY: as above.
-        unsafe {
-            match value {
-                Some(value) => std::env::set_var(name, value),
-                None => std::env::remove_var(name),
-            }
-        }
-    }
-    opened
-}
-
 /// What drew the first frame: the GL renderer string, to log and to check
 /// the choice was honoured.
 pub(super) fn renderer_name(renderer: &mut GlesRenderer) -> String {
@@ -70,7 +37,7 @@ pub(super) fn open_gl(
     fd: &DrmDeviceFd,
     rendering: Rendering,
 ) -> Result<(GbmDevice<DrmDeviceFd>, GlesRenderer, FormatSet)> {
-    with_mesa(rendering, || {
+    let open = || {
         let gbm = GbmDevice::new(fd.clone())?;
         // SAFETY: the GBM device lives as long as the display, which keeps a
         // clone of it.
@@ -80,5 +47,8 @@ pub(super) fn open_gl(
         // SAFETY: the context is new and used by nothing else.
         let renderer = unsafe { GlesRenderer::new(context)? };
         Ok((gbm, renderer, formats))
-    })
+    };
+    // SAFETY: the compositor opens its display first of all, before it
+    // starts a thread of its own.
+    unsafe { rendering.loading(open) }
 }
