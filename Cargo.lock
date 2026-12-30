@@ -4157,6 +4157,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-client-memory"
+version = "0.1.0"
+dependencies = [
+ "smithay",
+ "thiserror 2.0.27",
+]
+
+[[package]]
 name = "mcsapi-components-gpui"
 version = "0.1.0"
 dependencies = [
@@ -4181,6 +4189,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-a11y",
  "mcsapi-canvas",
+ "mcsapi-client-memory",
  "mcsapi-kms",
  "mcsapi-nearest",
  "mcsapi-protocols",
@@ -4266,6 +4275,7 @@ version = "0.1.0"
 dependencies = [
  "glow 0.18.0",
  "mcsapi",
+ "mcsapi-client-memory",
  "mcsapi-nearest",
  "mcsapi-scene",
  "mcsapi-shell",

@@ -28,6 +28,7 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 | `crates/mcsapi-protocols` | The Wayland protocols the compositor speaks beyond Smithay's: outputs, window and workspace lists, capture, input methods, background blur and tearing. Each is a state type and a handler trait. |
 | `crates/mcsapi-scene` | What a frame is drawn with: the canvas painter, the blur, the cursor, textures and the damage between frames. |
 | `crates/mcsapi-kms` | The bare seat behind the compositor's `kms` feature: DRM/KMS output, libinput input and seat access through libseat. |
+| `crates/mcsapi-client-memory` | Copies pictures out of and into the shared memory of Wayland clients. |
 | `crates/mcsapi-a11y` | One accessibility tree out of the shell chrome, the title bars and the apps' own trees, and with the `atspi` feature the AT-SPI bridge that publishes it. |
 | `crates/smithay-gpui` | GPUI with no display server: a `Runtime` runs a GPUI app, draws its windows offscreen and returns RGBA frames; `mcsapi-compositor`'s `gpui` feature textures them into the chrome. Needs the `gpui` feature, and Vulkan (lavapipe on a machine with no GPU) to run its tests. |
 | `crates/mcsapi-mcp` | Stateless MCP server exposing the policy as tools. |
