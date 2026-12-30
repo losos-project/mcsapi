@@ -96,6 +96,10 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let socket_name = sources::accept_clients(&handle)?;
     sources::read_requests(&handle, display)?;
 
+    #[cfg(feature = "gpui")]
+    if gpui.is_some() || skydive_overlay.is_some() {
+        backend.load_gpui_driver();
+    }
     let setup = Setup {
         shell,
         vrr,

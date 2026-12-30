@@ -19,6 +19,11 @@ impl Surface {
         })
     }
 
+    /// Loads the driver every surface draws with from then on.
+    pub(crate) fn load() -> anyhow::Result<()> {
+        WgpuHeadlessRenderer::new().map(drop)
+    }
+
     pub(crate) fn atlas(&self) -> Arc<dyn PlatformAtlas> {
         self.renderer.sprite_atlas()
     }
