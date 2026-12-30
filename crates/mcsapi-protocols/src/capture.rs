@@ -53,7 +53,6 @@ pub use self::{dmabuf::Blit, frame::ExtFrameData, screencopy::WlrFrameData, sess
 use crate::ProtocolHost;
 use mcsapi_shell::Capture;
 
-mod blit;
 mod cursor_session;
 mod deliver;
 mod dmabuf;

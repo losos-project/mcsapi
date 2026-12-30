@@ -1,8 +1,6 @@
 //! The filter's shaders, and the programs they are linked into.
 
-use glow::HasContext as _;
-
-use crate::shader;
+use mcsapi_gl::{Current, Error, Quad, Uniform};
 
 const VERTEX: &str = "#version 100
 attribute vec2 a_pos;
@@ -114,35 +112,30 @@ void main() {
 }";
 
 pub(super) struct Program {
-    pub(super) linked: glow::Program,
-    pub(super) scale: Option<glow::UniformLocation>,
-    pub(super) half: Option<glow::UniformLocation>,
-    pub(super) max: Option<glow::UniformLocation>,
-    pub(super) offset: Option<glow::UniformLocation>,
-    pub(super) rect: Option<glow::UniformLocation>,
-    pub(super) radius: Option<glow::UniformLocation>,
-    pub(super) clip: Option<glow::UniformLocation>,
+    pub(super) linked: mcsapi_gl::Program,
+    pub(super) scale: Uniform,
+    pub(super) half: Uniform,
+    pub(super) max: Uniform,
+    pub(super) offset: Uniform,
+    pub(super) rect: Uniform,
+    pub(super) radius: Uniform,
+    pub(super) clip: Uniform,
 }
 
 impl Program {
-    /// # Safety
-    ///
-    /// A GL context must be current.
-    pub(super) unsafe fn new(gl: &glow::Context, fragment: &str) -> Result<Self, String> {
-        // SAFETY: the caller guarantees a current context.
-        unsafe {
-            let program = shader::link(gl, VERTEX, fragment, &["a_pos"])?;
-            let at = |name| gl.get_uniform_location(program, name);
-            Ok(Self {
-                scale: at("u_scale"),
-                half: at("u_half"),
-                max: at("u_max"),
-                offset: at("u_offset"),
-                rect: at("u_rect"),
-                radius: at("u_radius"),
-                clip: at("u_clip"),
-                linked: program,
-            })
-        }
+    pub(super) fn new(gl: &Current<'_>, fragment: &str) -> Result<Self, Error> {
+        let corners = [Quad::attribute("a_pos")];
+        let linked = mcsapi_gl::Program::new(gl, VERTEX, fragment, &corners)?;
+        let at = |name| linked.uniform(gl, name);
+        Ok(Self {
+            scale: at("u_scale"),
+            half: at("u_half"),
+            max: at("u_max"),
+            offset: at("u_offset"),
+            rect: at("u_rect"),
+            radius: at("u_radius"),
+            clip: at("u_clip"),
+            linked,
+        })
     }
 }

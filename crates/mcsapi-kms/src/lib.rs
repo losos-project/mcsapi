@@ -51,7 +51,6 @@
 //! ([`Copier`]). `MCSAPI_RENDERER=gpu` draws the frame on the GPU too.
 
 #![deny(missing_docs)]
-#![deny(unsafe_op_in_unsafe_fn)]
 
 use smithay::{
     backend::{

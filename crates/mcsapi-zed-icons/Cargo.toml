@@ -20,6 +20,7 @@ serde = { version = "1.0.221", features = ["derive", "rc"] }
 strum = { version = "0.28", features = ["derive"] }
 
 [lints.rust]
+unsafe_code = "forbid"
 unexpected_cfgs = { level = "allow" }
 
 # Zed's doc comments link items these copies leave out and carry bare URLs;

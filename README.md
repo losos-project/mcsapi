@@ -23,8 +23,9 @@ member:
 | `mcsapi-compositor` | `crates/mcsapi-compositor` | Smithay Wayland compositor host: runs a desktop shell (the `Shell` trait) with Wayland clients. Nested (winit) backend, and DRM/KMS on a bare seat with the `kms` feature. |
 | `mcsapi-shell` | `crates/mcsapi-shell` | The `Shell` trait a desktop shell implements to run under `mcsapi-compositor`, and the types it speaks: placements, commands, presses, gestures, workspaces, Skydive. |
 | `mcsapi-protocols` | `crates/mcsapi-protocols` | The Wayland protocols the compositor speaks beyond Smithay's: outputs, window and workspace lists, capture, input methods, background blur and tearing. Each is a state type and a handler trait. |
-| `mcsapi-scene` | `crates/mcsapi-scene` | What a frame is drawn with: the canvas painter, the blur, the cursor, textures and the damage between frames. |
+| `mcsapi-scene` | `crates/mcsapi-scene` | What a frame is drawn with: the canvas painter, the blur, the cursor and the damage between frames. |
 | `mcsapi-kms` | `crates/mcsapi-kms` | The bare seat behind the compositor's `kms` feature: DRM/KMS output, libinput input and seat access through libseat. |
+| `mcsapi-gl` | `crates/mcsapi-gl` | The OpenGL that `mcsapi-scene`, `mcsapi-protocols` and `mcsapi-compositor` draw with, as safe calls over [glow](https://docs.rs/glow) in the context of Smithay's renderer. With the `gbm` feature it also opens that renderer on a GBM device, for `mcsapi-kms`. |
 | `mcsapi-client-memory` | `crates/mcsapi-client-memory` | Copies pictures out of and into the shared memory of Wayland clients, which the client can change or cut short at any moment. |
 | `mcsapi-a11y` | `crates/mcsapi-a11y` | One accessibility tree out of the shell chrome, the title bars and the apps' own trees, and with the `atspi` feature the AT-SPI bridge that publishes it. |
 | `mcsapi-canvas` | `crates/mcsapi-canvas` | What a compositor's chrome is painted on: boxes, borders, shadows, lines and pictures in layers, what the pointer is on, and the names a screen reader is told. Turns them into triangles and draws none itself. Text and controls are GPUI's, painted as pictures. |

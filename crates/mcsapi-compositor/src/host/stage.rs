@@ -15,16 +15,18 @@ use super::{
     graphics::Graphics,
 };
 use crate::frames::Laps;
-pub(super) use layers::{Layers, reset_gl};
+pub(super) use layers::Layers;
+use mcsapi_gl::Gl;
 use mcsapi_scene::{
     blurrer, paint,
     pass::Pass,
-    pictures::{Pictures, copy_windows},
+    pictures::Pictures,
     surfaces::{draw_moved_surfaces, draw_surfaces},
 };
 use mcsapi_shell::{Blur, Placement};
 
 mod layers;
+mod steps;
 
 /// Everything a frame's layers are drawn with, bottom to top, while the
 /// frame itself has the renderer.
@@ -43,12 +45,14 @@ pub(super) struct Stage<'a> {
 impl<'a> Stage<'a> {
     /// A stage of `screen` pixels, drawn only within `area`, when given.
     pub(super) fn new(
-        gl: &'a glow::Context,
+        gl: &'a Gl,
+        frame: &mut GlesFrame<'_, '_>,
         screen: [u32; 2],
         area: Option<Rectangle<i32, Physical>>,
         graphics: &'a mut Graphics,
-    ) -> Self {
-        Self {
+    ) -> Result<Self> {
+        let laps = Laps::start(&gl.in_frame(frame)?);
+        Ok(Self {
             layers: Layers { gl, screen, area },
             painter: graphics.painter.as_mut().expect("made by update_painter"),
             blurrer: &mut graphics.blurrer,
@@ -56,36 +60,12 @@ impl<'a> Stage<'a> {
             pictures: &mut graphics.pictures,
             wants_pictures: graphics.wants_pictures,
             scale: Scale::from(1.0),
-            laps: Laps::start(gl),
-        }
+            laps,
+        })
     }
 
-    /// Copies the windows as they are now, if the shell asked for them, and
-    /// lets go of the copy if it no longer does.
-    pub(super) fn copy_windows(&mut self) -> Result {
-        if self.wants_pictures {
-            let Layers { gl, screen, .. } = self.layers;
-            copy_windows(gl, self.painter, self.pictures, screen)?;
-        } else if let Some(pictures) = self.pictures.take() {
-            self.painter.free(pictures.id);
-        }
-        Ok(())
-    }
-
-    /// Notes the time the pass named `name` took.
-    pub(super) fn lap(&mut self, name: &'static str) {
-        self.laps.lap(self.layers.gl, name);
-    }
-
-    /// Logs the time each pass took, for a frame that drew `clip`.
-    pub(super) fn end(mut self, clip: Rectangle<i32, Physical>) {
-        self.lap("end");
-        self.laps
-            .log(i64::from(clip.size.w) * i64::from(clip.size.h));
-    }
-
-    pub(super) fn paint(&self, pass: &mut Pass) {
-        self.layers.draw(self.painter, pass);
+    pub(super) fn paint(&self, frame: &mut GlesFrame<'_, '_>, pass: &mut Pass) -> Result {
+        self.layers.draw(frame, self.painter, pass)
     }
 
     pub(super) fn surfaces(
@@ -99,20 +79,24 @@ impl<'a> Stage<'a> {
     /// Blurs what the frame holds so far where `blurs` say. Only the blurs
     /// inside the area being drawn are drawn again; the rest are already
     /// right.
-    pub(super) fn blur(&mut self, blurs: &[Blur]) {
+    pub(super) fn blur(&mut self, frame: &mut GlesFrame<'_, '_>, blurs: &[Blur]) -> Result {
         let area = self.layers.area;
         let redrawn: Vec<Blur> = blurs
             .iter()
             .filter(|b| area.is_none_or(|a| a.overlaps(blur_rect(b))))
             .copied()
             .collect();
+        if redrawn.is_empty() {
+            return Ok(());
+        }
         blur_behind(
             self.blurrer,
             self.blur_unavailable,
-            self.layers.gl,
+            &self.layers.gl.in_frame(frame)?,
             self.layers.screen,
             &redrawn,
         );
+        Ok(())
     }
 
     /// The wallpaper, and the layer-shell surfaces under the windows.
@@ -122,10 +106,10 @@ impl<'a> Stage<'a> {
         background: &mut Pass,
         elements: &ClientElements,
     ) -> Result {
-        self.paint(background);
-        self.lap("wallpaper");
+        self.paint(frame, background)?;
+        self.lap(frame, "wallpaper")?;
         for (behind, elements) in &elements.wlr_below {
-            self.blur(behind);
+            self.blur(frame, behind)?;
             self.surfaces(frame, elements)?;
         }
         Ok(())
@@ -143,17 +127,17 @@ impl<'a> Stage<'a> {
             placements.iter().zip(decorations).zip(&elements.windows)
         {
             let motion = p.motion.map(|m| (p.frame, m));
-            if let Some((frame, m)) = motion {
-                decoration.follow(frame, m);
+            if let Some((window, m)) = motion {
+                decoration.follow(window, m);
             }
-            self.paint(&mut decoration);
+            self.paint(frame, &mut decoration)?;
             // What a client blurs behind it is where it will be; while it
             // moves there is nothing steady to blur.
             if motion.is_none() {
-                self.blur(behind);
+                self.blur(frame, behind)?;
             }
             draw_moved_surfaces(frame, elements, self.scale, motion, self.layers.area)?;
-            self.lap("window");
+            self.lap(frame, "window")?;
         }
         Ok(())
     }
@@ -166,22 +150,22 @@ impl<'a> Stage<'a> {
         chrome: &mut Pass,
         elements: &ClientElements,
     ) -> Result {
-        self.blur(blurs);
-        self.lap("blur");
+        self.blur(frame, blurs)?;
+        self.lap(frame, "blur")?;
         for elements in &elements.panels {
             self.surfaces(frame, elements)?;
         }
         for (behind, elements) in &elements.wlr_top {
-            self.blur(behind);
+            self.blur(frame, behind)?;
             self.surfaces(frame, elements)?;
         }
-        self.paint(chrome);
-        self.lap("chrome");
+        self.paint(frame, chrome)?;
+        self.lap(frame, "chrome")?;
         for elements in &elements.overlays {
             self.surfaces(frame, elements)?;
         }
         for (behind, elements) in &elements.wlr_overlay {
-            self.blur(behind);
+            self.blur(frame, behind)?;
             self.surfaces(frame, elements)?;
         }
         // An input method's candidates go over everything but the lock.

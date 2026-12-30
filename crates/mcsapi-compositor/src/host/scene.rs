@@ -13,7 +13,7 @@ use super::{
     stage::Stage,
 };
 use mcsapi_protocols::capture::Captures;
-use mcsapi_scene::{cursor, damage::surface_damage, readback::read_frame, surfaces::draw_cursor};
+use mcsapi_scene::{cursor, damage::surface_damage, surfaces::draw_cursor};
 use mcsapi_shell::{Blur, Shell};
 
 /// How much of the scene a frame draws again.
@@ -100,9 +100,9 @@ impl<S: Shell> Host<S> {
         elements.hide_covered(&mut painted, full);
 
         let mut frame = renderer.render(&mut framebuffer, size, Transform::Flipped180)?;
-        let mut stage = Stage::new(&gl, screen_px, area, &mut self.graphics);
+        let mut stage = Stage::new(&gl, &mut frame, screen_px, area, &mut self.graphics)?;
         frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
-        stage.lap("clear");
+        stage.lap(&mut frame, "clear")?;
         stage.below_windows(&mut frame, &mut painted.background, &elements)?;
         stage.windows(
             &mut frame,
@@ -112,7 +112,7 @@ impl<S: Shell> Host<S> {
         )?;
         // The windows as they are now, before the chrome's blur and panels
         // cover them.
-        stage.copy_windows()?;
+        stage.copy_windows(&mut frame)?;
         stage.above_windows(&mut frame, &painted.blurs, &mut painted.chrome, &elements)?;
         // Locked: the session is drawn as usual, then covered.
         let locked = self.lock.locked;
@@ -123,17 +123,16 @@ impl<S: Shell> Host<S> {
         }
         let wants_clean = self.agent.captures.iter().any(|c| c.exclude_overlay);
         let wants_full = self.agent.captures.iter().any(|c| !c.exclude_overlay);
-        let bare = (wants_clean || self.screen_capture.wants(false, |id| alone.contains(&id)))
-            .then(|| read_frame(&gl, screen_px));
-        self.screen_capture.draw_dmabuf(&gl, &blits, false, size.h);
+        let wanted = wants_clean || self.screen_capture.wants(false, |id| alone.contains(&id));
+        let bare = stage.capture(&mut frame, &mut self.screen_capture, &blits, false, wanted)?;
         // Paint the topmost Skydive GPUI overlay and agent cursor after
         // clean capture readback so agent screenshots never see their own
         // annotations or cursor.
-        stage.paint(&mut painted.skydive_overlay);
+        stage.paint(&mut frame, &mut painted.skydive_overlay)?;
         if matches!(cursor_drawn, cursor::Drawn::Painted) {
-            stage.paint(&mut painted.cursor);
+            stage.paint(&mut frame, &mut painted.cursor)?;
         }
-        stage.painter.forget();
+        stage.forget_pictures(&mut frame)?;
         // What the cursor is drawn from is held with the frame's other client
         // buffers below.
         let (cursor_elements, over) = if in_scene {
@@ -141,14 +140,14 @@ impl<S: Shell> Host<S> {
         } else {
             (Vec::new(), Some(cursor_drawn))
         };
-        let with_cursor = (wants_full || self.screen_capture.wants(true, |id| alone.contains(&id)))
-            .then(|| read_frame(&gl, screen_px));
-        self.screen_capture.draw_dmabuf(&gl, &blits, true, size.h);
+        let wanted = wants_full || self.screen_capture.wants(true, |id| alone.contains(&id));
+        let with_cursor =
+            stage.capture(&mut frame, &mut self.screen_capture, &blits, true, wanted)?;
         // Not waited on: offscreen, the copy to the screen reads this frame
         // on the same context after it, and the fence that copy ends with
         // covers both.
         let _sync = frame.finish()?;
-        stage.end(clip);
+        stage.end(renderer, clip)?;
         if locked {
             self.lock.drawn();
         }

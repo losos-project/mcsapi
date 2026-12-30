@@ -12,7 +12,7 @@ use smithay::{
         allocator::{Buffer as _, Fourcc, dmabuf::Dmabuf, format::has_alpha},
         renderer::{
             ImportMem as _, Texture as _,
-            gles::{GlesError, GlesRenderer, GlesTexture, ffi},
+            gles::{GlesError, GlesRenderer, GlesTexture},
             utils::{RendererSurfaceStateUserData, import_surface},
         },
     },
@@ -25,6 +25,7 @@ use smithay::{
 };
 use tracing::{debug, warn};
 
+use mcsapi_gl::write_part;
 use mcsapi_kms::Copier;
 
 mod renderer;
@@ -133,10 +134,9 @@ impl Copying<'_> {
         let texture = match (old, area) {
             (Some(Copied { texture, .. }), None) => texture,
             (Some(Copied { texture, .. }), Some(area)) => {
-                let id = texture.tex_id();
                 self.copier
                     .copy(buffer, area, |pixels| {
-                        Self::update(renderer, id, area, pixels)
+                        write_part(renderer, &texture, area, pixels)
                     })
                     .map_err(|e| Self::failed(&*e))??;
                 texture
@@ -160,33 +160,6 @@ impl Copying<'_> {
             frame: self.copier.late.frame(),
         });
         Ok(texture)
-    }
-
-    /// Writes `pixels`, of `area` alone, into the texture `id`. Smithay's
-    /// `update_memory` wants the whole picture's.
-    fn update(
-        renderer: &mut GlesRenderer,
-        id: u32,
-        area: Rectangle<i32, BufferCoord>,
-        pixels: &[u8],
-    ) -> Result<(), GlesError> {
-        // SAFETY: the texture is this context's, at least as large as `area`,
-        // and `pixels` holds four bytes for each of its pixels.
-        renderer.with_context(|gl| unsafe {
-            gl.BindTexture(ffi::TEXTURE_2D, id);
-            gl.TexSubImage2D(
-                ffi::TEXTURE_2D,
-                0,
-                area.loc.x,
-                area.loc.y,
-                area.size.w,
-                area.size.h,
-                ffi::RGBA,
-                ffi::UNSIGNED_BYTE,
-                pixels.as_ptr().cast(),
-            );
-            gl.BindTexture(ffi::TEXTURE_2D, 0);
-        })
     }
 
     fn failed(error: &dyn std::error::Error) -> GlesError {

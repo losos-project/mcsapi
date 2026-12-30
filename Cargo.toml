@@ -30,6 +30,7 @@ mcsapi-kms = { path = "crates/mcsapi-kms", version = "0.1.0" }
 mcsapi-protocols = { path = "crates/mcsapi-protocols", version = "0.1.0" }
 mcsapi-scene = { path = "crates/mcsapi-scene", version = "0.1.0" }
 mcsapi-shell = { path = "crates/mcsapi-shell", version = "0.1.0" }
+mcsapi-gl = { path = "crates/mcsapi-gl", version = "0.1.0" }
 mcsapi-client-memory = { path = "crates/mcsapi-client-memory", version = "0.1.0" }
 mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
 serde_json = "1"

@@ -4185,11 +4185,11 @@ version = "0.1.0"
 dependencies = [
  "accesskit 0.25.2",
  "dioxus-devtools",
- "glow 0.18.0",
  "mcsapi",
  "mcsapi-a11y",
  "mcsapi-canvas",
  "mcsapi-client-memory",
+ "mcsapi-gl",
  "mcsapi-kms",
  "mcsapi-nearest",
  "mcsapi-protocols",
@@ -4221,6 +4221,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-gl"
+version = "0.1.0"
+dependencies = [
+ "glow 0.18.0",
+ "libc",
+ "smithay",
+ "thiserror 2.0.27",
+]
+
+[[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
 
@@ -4228,6 +4238,7 @@ version = "0.1.0"
 name = "mcsapi-kms"
 version = "0.1.0"
 dependencies = [
+ "mcsapi-gl",
  "mcsapi-nearest",
  "mcsapi-scene",
  "smithay",
@@ -4273,9 +4284,9 @@ dependencies = [
 name = "mcsapi-protocols"
 version = "0.1.0"
 dependencies = [
- "glow 0.18.0",
  "mcsapi",
  "mcsapi-client-memory",
+ "mcsapi-gl",
  "mcsapi-nearest",
  "mcsapi-scene",
  "mcsapi-shell",
@@ -4295,9 +4306,9 @@ dependencies = [
 name = "mcsapi-scene"
 version = "0.1.0"
 dependencies = [
- "glow 0.18.0",
  "mcsapi",
  "mcsapi-canvas",
+ "mcsapi-gl",
  "mcsapi-nearest",
  "mcsapi-shell",
  "smithay",

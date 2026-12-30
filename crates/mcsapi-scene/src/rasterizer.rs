@@ -6,8 +6,6 @@
 //! stride. A few passes are drawn in a cheaper way there, with the same
 //! picture to the eye.
 
-use glow::HasContext as _;
-
 /// Whether a GL renderer string names a software rasterizer.
 #[must_use]
 pub fn is_software(name: &str) -> bool {
@@ -15,16 +13,6 @@ pub fn is_software(name: &str) -> bool {
     ["llvmpipe", "softpipe", "swrast", "swiftshader"]
         .iter()
         .any(|s| name.contains(s))
-}
-
-/// Whether the current context draws on the processor.
-///
-/// # Safety
-///
-/// A GL context must be current.
-pub unsafe fn drawing_in_software(gl: &glow::Context) -> bool {
-    // SAFETY: the caller guarantees a current context.
-    is_software(&unsafe { gl.get_parameter_string(glow::RENDERER) })
 }
 
 #[cfg(test)]

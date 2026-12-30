@@ -12,7 +12,8 @@ use smithay::{
 };
 use tracing::warn;
 
-use super::{Captures, Drawn, Source, blit::blit};
+use super::{Captures, Drawn, Source};
+use mcsapi_gl::Current;
 
 /// The dma-buf formats a capture can be drawn into. The frame's alpha
 /// means nothing, so only formats without one are offered.
@@ -46,29 +47,37 @@ pub struct Blit {
     pub(super) texture: GlesTexture,
 }
 
+impl Blit {
+    /// Copies its part of the frame being drawn into its texture, top row
+    /// first as a dma-buf's rows run, where GL's run from the bottom.
+    fn draw(&self, gl: &Current<'_>, frame_height: i32) -> bool {
+        let r = self.rect;
+        let bottom = frame_height - r.loc.y - r.size.h;
+        let area = Rectangle::new((r.loc.x, bottom).into(), (r.size.w, r.size.h).into());
+        gl.copy_top_first(&self.texture, area)
+    }
+}
+
 impl Captures {
     /// Draws the frame so far into the dma-buf captures that want it
     /// (`cursor` or not), once the frame has what they show.
     pub fn draw_dmabuf(
         &mut self,
-        gl: &glow::Context,
+        gl: &Current<'_>,
         blits: &[Blit],
         cursor: bool,
         frame_height: i32,
     ) {
         let mut drew = false;
         for b in blits.iter().filter(|b| b.cursor == cursor) {
-            // SAFETY: called from draw(), with the frame current and bound.
-            let ok = unsafe { blit(gl, b, frame_height) };
+            let ok = b.draw(gl, frame_height);
             self.pending[b.request].drawn = if ok { Drawn::Done } else { Drawn::Failed };
             drew |= ok;
         }
         if drew {
-            use glow::HasContext as _;
             // The client reads its buffer as soon as it is told it is
             // ready, without a fence to wait on.
-            // SAFETY: as above.
-            unsafe { gl.finish() };
+            gl.finish();
         }
     }
 
