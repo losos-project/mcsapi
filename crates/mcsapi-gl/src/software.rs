@@ -1,24 +1,30 @@
 //! Telling Mesa to draw on the processor.
 //!
-//! Mesa has two switches for that and no function: GBM's makes it allocate
-//! the buffers of the screen as dumb buffers, and EGL then runs on llvmpipe.
-//! Both are variables of the environment, which it reads when it opens.
+//! There are three switches for that and no function: GBM's makes it allocate
+//! the buffers of the screen as dumb buffers, EGL then runs on llvmpipe, and
+//! Vulkan's loader takes no other driver than Mesa's lavapipe. All are
+//! variables of the environment, which they read when they load.
 
 use std::ffi::{CStr, OsString};
 
-/// The variables Mesa reads.
-const SWITCHES: [&str; 2] = ["GBM_ALWAYS_SOFTWARE", "LIBGL_ALWAYS_SOFTWARE"];
+/// The variables, and what turns each on.
+const SWITCHES: [(&str, &str); 3] = [
+    ("GBM_ALWAYS_SOFTWARE", "1"),
+    ("LIBGL_ALWAYS_SOFTWARE", "1"),
+    ("VK_LOADER_DRIVERS_SELECT", "lvp_icd*"),
+];
 
 /// The environment cannot be changed here while other threads run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[error(
     "only glibc 2.41 or newer can change the environment while threads run; \
-     start with GBM_ALWAYS_SOFTWARE=1 and LIBGL_ALWAYS_SOFTWARE=1 to draw in software"
+     start with GBM_ALWAYS_SOFTWARE=1, LIBGL_ALWAYS_SOFTWARE=1 and \
+     VK_LOADER_DRIVERS_SELECT=lvp_icd* to draw in software"
 )]
 pub struct NotSafeHere;
 
 /// What the switches were, put back when this goes.
-struct Before([(&'static str, Option<OsString>); 2]);
+struct Before([(&'static str, Option<OsString>); 3]);
 
 impl Drop for Before {
     fn drop(&mut self) {
@@ -40,19 +46,19 @@ impl Drop for Before {
 /// # Errors
 /// When the switches are not set yet and the C library is too old to set them.
 pub fn in_software<T>(open: impl FnOnce() -> T) -> Result<T, NotSafeHere> {
-    let before = SWITCHES.map(|name| (name, std::env::var_os(name)));
-    let on = |value: &Option<OsString>| value.as_ref().is_some_and(|value| value == "1");
-    if before.iter().all(|(_, value)| on(value)) {
+    let before = SWITCHES.map(|(name, _)| (name, std::env::var_os(name)));
+    let on = SWITCHES.map(|(name, on)| (name, Some(OsString::from(on))));
+    if before == on {
         return Ok(open());
     }
     if !environment_is_safe() {
         return Err(NotSafeHere);
     }
     let _before = Before(before);
-    for name in SWITCHES {
+    for (name, on) in SWITCHES {
         // SAFETY: Rust's own readers and writers take turns. A C library that
         // `environment_is_safe` accepts lets any thread read meanwhile.
-        unsafe { std::env::set_var(name, "1") };
+        unsafe { std::env::set_var(name, on) };
     }
     Ok(open())
 }
@@ -99,12 +105,12 @@ mod tests {
 
     #[test]
     fn the_switches_are_on_inside_and_put_back() {
-        let now = || SWITCHES.map(std::env::var_os);
+        let now = || SWITCHES.map(|(name, _)| std::env::var_os(name));
         let before = now();
         let inside = in_software(now);
         assert_eq!(now(), before);
         match inside {
-            Ok(inside) => assert!(inside.iter().flatten().all(|value| value == "1")),
+            Ok(inside) => assert_eq!(inside, SWITCHES.map(|(_, on)| Some(on.into()))),
             Err(NotSafeHere) => assert!(!environment_is_safe()),
         }
     }

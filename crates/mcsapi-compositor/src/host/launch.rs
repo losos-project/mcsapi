@@ -111,6 +111,12 @@ impl<S: Shell + 'static> Host<S> {
             .with("MCSAPI_ROLE", client.role.as_str())
             .with("XDG_SESSION_TYPE", "wayland")
             .without("DISPLAY");
+        // It is a part of the desktop, and draws where that does.
+        let environment = self
+            .backend
+            .rendering()
+            .environment()
+            .fold(environment, |all, (name, value)| all.with(name, value));
         match RuntimeProcess::start(program, args, environment, &theirs) {
             Ok(process) => self.panels.runtime.push(RuntimeChild {
                 client,

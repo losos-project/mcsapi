@@ -17,7 +17,6 @@ mod open;
 mod program;
 mod quad;
 mod smithay_texture;
-#[cfg(feature = "gbm")]
 mod software;
 mod state;
 mod texture;
@@ -32,7 +31,6 @@ pub use open::open;
 pub use program::{Given, Program, Uniform};
 pub use quad::Quad;
 pub use smithay_texture::write_part;
-#[cfg(feature = "gbm")]
 pub use software::{NotSafeHere, in_software};
 pub use state::Blend;
 pub use texture::{Edge, Pixels, Texture};

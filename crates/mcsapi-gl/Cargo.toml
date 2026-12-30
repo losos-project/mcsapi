@@ -9,13 +9,13 @@ repository.workspace = true
 
 [dependencies]
 glow = "0.18"
-libc = { workspace = true, optional = true }
+libc.workspace = true
 smithay = { workspace = true, features = ["renderer_gl"] }
 thiserror.workspace = true
 
 [features]
 # Opens Mesa on a GBM device, which needs libgbm.
-gbm = ["dep:libc", "smithay/backend_gbm"]
+gbm = ["smithay/backend_gbm"]
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

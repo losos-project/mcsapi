@@ -30,6 +30,11 @@ By default the bare seat draws on the processor, with Mesa's llvmpipe, and the
 card only scans out what it drew (`GBM_ALWAYS_SOFTWARE`, set for the one
 moment Mesa loads and put back, so clients choose their own drivers). The
 GPU's 3D engine stays free for a virtual machine, a game or an idle clock.
+The rest of the desktop draws there too: the shell's GPUI windows, which are
+drawn in the compositor, load Mesa's lavapipe instead of the GPU's Vulkan
+driver, and runtime clients (panels, a lock screen) start with the variables
+of `Renderer::environment`, which say the same to their drivers. A shell can
+give those to any app it starts that is not to use the GPU.
 
 Clients still draw on the GPU. They hand over dma-bufs as they would to a
 compositor that draws on it, and once the GPU has finished one, it copies what
