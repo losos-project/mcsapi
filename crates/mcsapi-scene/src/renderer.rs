@@ -1,5 +1,12 @@
 //! What draws the frame.
 
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
+
+use mcsapi_gl::NotSafeHere;
+
 /// What draws the frame on the bare seat (the nested window draws with
 /// whatever GL its parent session gives).
 ///
@@ -32,6 +39,46 @@ impl Renderer {
             _ => None,
         }
     }
+
+    /// What tells OpenGL and Vulkan in a program to draw this way: nothing
+    /// for the GPU, which they find by themselves.
+    pub fn environment(self) -> impl Iterator<Item = (&'static str, OsString)> {
+        let mesa = Self::mesa().map(PathBuf::into_os_string);
+        let software = [
+            ("LIBGL_ALWAYS_SOFTWARE", Some("1".into())),
+            // Vulkan's loader takes no other driver than Mesa's lavapipe.
+            ("VK_LOADER_DRIVERS_SELECT", Some("lvp_icd*".into())),
+            // NVIDIA's OpenGL heeds none of Mesa's variables.
+            ("__GLX_VENDOR_LIBRARY_NAME", Some("mesa".into())),
+            ("__EGL_VENDOR_LIBRARY_FILENAMES", mesa),
+        ];
+        software
+            .into_iter()
+            .filter(move |_| self == Self::Software)
+            .filter_map(|(name, value)| Some((name, value?)))
+    }
+
+    /// Runs `load`, which loads drivers into this process, so that they draw
+    /// this way. Programs started later and the GPU's copier in `mcsapi-kms`
+    /// choose their own drivers.
+    ///
+    /// # Errors
+    ///
+    /// When the environment cannot say so here ([`mcsapi_gl::in_software`]).
+    pub fn loading<T>(self, load: impl FnOnce() -> T) -> Result<T, NotSafeHere> {
+        match self {
+            Self::Gpu => Ok(load()),
+            Self::Software => mcsapi_gl::in_software(load),
+        }
+    }
+
+    /// Mesa's entry in the lists that EGL finds its drivers by.
+    fn mesa() -> Option<PathBuf> {
+        ["/run/opengl-driver/share", "/etc", "/usr/share"]
+            .map(|folder| Path::new(folder).join("glvnd/egl_vendor.d/50_mesa.json"))
+            .into_iter()
+            .find(|file| file.exists())
+    }
 }
 
 #[cfg(test)]
@@ -48,5 +95,24 @@ mod tests {
         assert_eq!(Renderer::parse(Some("gpu")), Some(Renderer::Gpu));
         assert_eq!(Renderer::parse(Some(" hardware\n")), Some(Renderer::Gpu));
         assert_eq!(Renderer::parse(Some("vulkan")), None);
+    }
+
+    #[test]
+    fn only_software_changes_what_a_program_draws_with() {
+        assert_eq!(Renderer::Gpu.environment().count(), 0);
+        let software: Vec<_> = Renderer::Software.environment().collect();
+        assert!(software.contains(&("LIBGL_ALWAYS_SOFTWARE", "1".into())));
+        assert!(software.contains(&("VK_LOADER_DRIVERS_SELECT", "lvp_icd*".into())));
+    }
+
+    #[test]
+    fn the_variables_are_put_back_after_loading() {
+        let select = || std::env::var("VK_LOADER_DRIVERS_SELECT").ok();
+        let before = select();
+        assert_eq!(Renderer::Gpu.loading(select), Ok(before.clone()));
+        if let Ok(during) = Renderer::Software.loading(select) {
+            assert_eq!(during.as_deref(), Some("lvp_icd*"));
+        }
+        assert_eq!(select(), before);
     }
 }

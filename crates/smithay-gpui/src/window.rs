@@ -22,7 +22,7 @@ use crate::link::Link;
 use crate::{Event, Popup, WindowId};
 use callbacks::Callbacks;
 use pointer::Pointer;
-use surface::Surface;
+pub(crate) use surface::Surface;
 
 pub(crate) use handle::OffscreenWindow;
 

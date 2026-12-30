@@ -12,6 +12,7 @@ use gpui::{App, Application, AssetSource};
 
 use crate::link::Link;
 use crate::platform::SmithayPlatform;
+use crate::window::Surface;
 use crate::{Event, Request};
 
 /// How the app is started.
@@ -73,6 +74,17 @@ pub struct Runtime {
 }
 
 impl Runtime {
+    /// Loads the driver that every app in this process draws with from then
+    /// on, for a host that has a say in which. Otherwise the first window
+    /// loads it, and takes a GPU where there is one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when neither Vulkan nor OpenGL finds a driver.
+    pub fn load_driver() -> anyhow::Result<()> {
+        Surface::load()
+    }
+
     /// Starts the app; `main` runs on its thread, as the callback of
     /// `Application::run`.
     ///

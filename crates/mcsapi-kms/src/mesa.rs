@@ -28,8 +28,5 @@ pub(super) fn open_gl(
         let (renderer, formats) = mcsapi_gl::open(gbm.clone())?;
         Ok((gbm, renderer, formats))
     };
-    match rendering {
-        Rendering::Gpu => open(),
-        Rendering::Software => mcsapi_gl::in_software(open)?,
-    }
+    rendering.loading(open)?
 }

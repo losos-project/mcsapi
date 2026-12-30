@@ -80,11 +80,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         renderer,
     )?;
     let backend = opened.backend;
-    let refresh_mhz = match &backend {
-        #[cfg(feature = "kms")]
-        Backend::Kms(k) => k.refresh_mhz(),
-        _ => 60_000,
-    };
+    let refresh_mhz = backend.first_refresh_mhz();
     let output = open_output::<S>(&dh, &backend, refresh_mhz);
 
     let mut seat_state = SeatState::new();
@@ -99,6 +95,10 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let socket_name = sources::accept_clients(&handle)?;
     sources::read_requests(&handle, display)?;
 
+    #[cfg(feature = "gpui")]
+    if gpui.is_some() || skydive_overlay.is_some() {
+        backend.load_gpui_driver();
+    }
     let setup = Setup {
         shell,
         vrr,
