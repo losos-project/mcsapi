@@ -36,6 +36,7 @@ pub(super) struct Setup<S: Shell + 'static> {
     pub(super) gpui: Option<Layer>,
     #[cfg(feature = "gpui")]
     pub(super) skydive_overlay: Option<Layer>,
+    pub(super) bus_menus: bool,
     pub(super) skydive_hotkey: Option<(Keysym, Modifiers)>,
     pub(super) merger: a11y::Merger,
     pub(super) socket_name: OsString,
@@ -55,6 +56,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         size,
         title,
         vrr,
+        bus_menus,
         launch,
         runtime,
         jobs,
@@ -102,6 +104,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     let setup = Setup {
         shell,
         vrr,
+        bus_menus,
         // The size asked for is what GPUI's windows start at.
         #[cfg(feature = "gpui")]
         gpui: gpui

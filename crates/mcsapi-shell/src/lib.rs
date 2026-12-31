@@ -10,6 +10,7 @@
 #![deny(missing_docs)]
 
 mod blur;
+mod bus_menu;
 mod client;
 mod command;
 mod gesture;
@@ -26,6 +27,7 @@ mod window_pictures;
 mod workspace;
 
 pub use blur::Blur;
+pub use bus_menu::{BusMenu, GtkMenu};
 pub use client::{ClientRequest, Icon, IconImage, Sandbox, TextField, WindowHint};
 pub use command::{Capture, Command};
 pub use gesture::GestureEvent;

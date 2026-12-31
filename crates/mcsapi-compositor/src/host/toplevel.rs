@@ -99,6 +99,7 @@ impl<S: Shell + 'static> Host<S> {
             self.shell.window_hint(id, WindowHint::Icon(icon));
         }
         self.hint_menus(id);
+        self.hint_bus_menu(id, surface);
         let pending = &mut self.toplevels.pending_activation;
         pending.retain(Resource::is_alive);
         if let Some(i) = pending.iter().position(|s| s == surface) {

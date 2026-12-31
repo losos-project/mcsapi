@@ -15,6 +15,7 @@ pub struct Compositor<S> {
     pub(crate) size: (i32, i32),
     pub(crate) title: String,
     pub(crate) vrr: bool,
+    pub(crate) bus_menus: bool,
     pub(crate) launch: Vec<String>,
     pub(crate) runtime: Vec<RuntimeClient>,
     pub(crate) jobs: Option<channel::Channel<Job<S>>>,
@@ -34,6 +35,7 @@ impl<S: Shell + 'static> Compositor<S> {
             size: (1280, 800),
             title: "mcsapi".into(),
             vrr: false,
+            bus_menus: false,
             launch: Vec::new(),
             runtime: Vec::new(),
             jobs: None,
@@ -76,6 +78,15 @@ impl<S: Shell + 'static> Compositor<S> {
     #[must_use]
     pub fn vrr(mut self, vrr: bool) -> Self {
         self.vrr = vrr;
+        self
+    }
+
+    /// Declares that the shell shows the menus apps have on the session bus
+    /// ([`WindowHint::BusMenu`](mcsapi_shell::WindowHint::BusMenu)). GTK apps
+    /// are told, and then draw no menu bar of their own.
+    #[must_use]
+    pub fn bus_menus(mut self, shown: bool) -> Self {
+        self.bus_menus = shown;
         self
     }
 

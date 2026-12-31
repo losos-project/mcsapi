@@ -9,6 +9,7 @@
 //! - [`foreign`] and [`workspaces`]: windows and workspaces, for taskbars
 //!   and pagers.
 //! - [`global_menu`]: apps' menus, for the shell to show.
+//! - [`bus_menu`]: where on the session bus apps have menus.
 //! - [`capture`]: pictures of the screen and of single windows.
 //! - [`text_input`] and [`input_method`]: text fields, and what types into
 //!   them.
@@ -16,6 +17,7 @@
 
 #![deny(missing_docs)]
 
+pub mod bus_menu;
 pub mod capture;
 pub mod effects;
 pub mod foreign;

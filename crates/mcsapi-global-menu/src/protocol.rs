@@ -34,3 +34,22 @@ pub mod server {
 
     wayland_scanner::generate_server_code!("protocols/mcsapi-global-menu-v1.xml");
 }
+
+/// `gtk_shell1`, in which a GTK app says where on the session bus it has its
+/// menus, as a compositor sees it.
+#[cfg(feature = "server")]
+pub mod gtk {
+    use wayland_server;
+    use wayland_server::protocol::wl_surface;
+
+    use self::interfaces::{GTK_SHELL1_INTERFACE, GTK_SURFACE1_INTERFACE};
+
+    /// What the objects are called on the wire.
+    pub mod interfaces {
+        use wayland_server::protocol::__interfaces::{WL_SURFACE_INTERFACE, wl_surface_interface};
+
+        wayland_scanner::generate_interfaces!("protocols/gtk-shell.xml");
+    }
+
+    wayland_scanner::generate_server_code!("protocols/gtk-shell.xml");
+}
