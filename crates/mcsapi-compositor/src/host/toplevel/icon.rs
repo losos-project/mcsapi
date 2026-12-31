@@ -3,14 +3,25 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use smithay::{
-    delegate_xdg_toplevel_icon,
     reexports::{
-        wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
-        wayland_server::protocol::wl_surface::WlSurface,
+        wayland_protocols::xdg::{
+            shell::server::xdg_toplevel::XdgToplevel,
+            toplevel_icon::v1::server::{
+                xdg_toplevel_icon_manager_v1::XdgToplevelIconManagerV1,
+                xdg_toplevel_icon_v1::{Request, XdgToplevelIconV1},
+            },
+        },
+        wayland_server::{
+            Client, DataInit, Dispatch, DisplayHandle, backend::ClientId, delegate_dispatch,
+            delegate_global_dispatch, protocol::wl_surface::WlSurface,
+        },
     },
     wayland::{
         compositor::with_states,
-        xdg_toplevel_icon::{ToplevelIconCachedState, XdgToplevelIconHandler},
+        xdg_toplevel_icon::{
+            ToplevelIconCachedState, XdgToplevelIconHandler, XdgToplevelIconManager,
+            XdgToplevelIconManagerUserData, XdgToplevelIconUserData,
+        },
     },
 };
 
@@ -82,4 +93,45 @@ impl<S: Shell + 'static> XdgToplevelIconHandler for Host<S> {
     }
 }
 
-delegate_xdg_toplevel_icon!(@<S: Shell + 'static> Host<S>);
+/// As smithay does it, without its mistake of disconnecting a client that
+/// destroys an icon and then the icon's buffer, as Qt does. It hears of the
+/// first only after the second, and then stops watching any other buffer
+/// than this one.
+impl<S: Shell + 'static> Dispatch<XdgToplevelIconV1, XdgToplevelIconUserData> for Host<S> {
+    fn request(
+        host: &mut Self,
+        client: &Client,
+        icon: &XdgToplevelIconV1,
+        request: Request,
+        data: &XdgToplevelIconUserData,
+        dh: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        match &request {
+            Request::Destroy => {
+                <Self as Dispatch<_, _>>::destroyed(host, client.id(), icon, data);
+            }
+            // The second time replaces the first, and leaves smithay with
+            // another watch on the buffer to stop: the one that is there.
+            Request::AddBuffer { buffer, scale } => {
+                let (buffer, scale) = (buffer.clone(), *scale);
+                let again = Request::AddBuffer { buffer, scale };
+                XdgToplevelIconManager::request(host, client, icon, again, data, dh, data_init);
+            }
+            _ => {}
+        }
+        XdgToplevelIconManager::request(host, client, icon, request, data, dh, data_init);
+    }
+
+    fn destroyed(
+        host: &mut Self,
+        client: ClientId,
+        icon: &XdgToplevelIconV1,
+        data: &XdgToplevelIconUserData,
+    ) {
+        XdgToplevelIconManager::destroyed(host, client, icon, data);
+    }
+}
+
+delegate_global_dispatch!(@<S: Shell + 'static> Host<S>: [XdgToplevelIconManagerV1: XdgToplevelIconManagerUserData] => XdgToplevelIconManager);
+delegate_dispatch!(@<S: Shell + 'static> Host<S>: [XdgToplevelIconManagerV1: ()] => XdgToplevelIconManager);
