@@ -9,6 +9,8 @@ use std::{
     time::Duration,
 };
 
+use rustix::process::Signal;
+
 use super::{Environment, RuntimeProcess};
 
 /// Runs `script` in a shell, and returns our end of its connection.
@@ -46,12 +48,24 @@ fn it_has_its_connection_and_environment() {
     assert!(succeeds(&format!("{open} && [ -z \"${{TAKEN+set}}\" ]")));
 }
 
+/// What this process ignores, as a bit for each signal.
+fn ignored() -> u64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let ignored = status.lines().find_map(|line| line.strip_prefix("SigIgn:"));
+    u64::from_str_radix(ignored.unwrap().trim(), 16).unwrap()
+}
+
 #[test]
 fn it_ignores_and_blocks_no_signal() {
-    // Tests run in a Rust program, which ignores SIGPIPE.
-    assert!(succeeds(
-        "! grep -E '^Sig(Ign|Blk):.*[1-9a-f]' /proc/self/status"
-    ));
+    // A Rust program ignores SIGPIPE, which is not passed on. Whatever
+    // started the tests may have others ignored, as CI's runner does.
+    let sigpipe = 1 << (Signal::PIPE.as_raw() - 1);
+    assert_ne!(ignored() & sigpipe, 0);
+    let ignored = ignored() & !sigpipe;
+    assert!(succeeds(&format!(
+        "grep -qx 'SigIgn:.{ignored:016x}' /proc/self/status &&
+            grep -qx 'SigBlk:.0*' /proc/self/status"
+    )));
 }
 
 #[test]
