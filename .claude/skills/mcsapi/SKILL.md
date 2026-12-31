@@ -22,7 +22,7 @@ A Cargo workspace; every directory under `crates/` is a member and inherits
 | `crates/mcsapi-canvas` | What compositor chrome is painted on: shapes, pictures, the pointer over them, the shell `Theme`. No text; that is GPUI's. |
 | `crates/mcsapi-components-gpui` | shadcn/ui-style GPUI components, for every app. |
 | `crates/mcsapi-runtime` | App registration and instance lifecycle; no UI dependency. |
-| `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt) from the `Theme`. |
+| `crates/x2mcsapi` | Restyles foreign apps (web, Electron, GTK, Qt, Kvantum) from the `Theme`. |
 | `crates/mcsapi-compositor` | Smithay host that runs a desktop nested in a window; `Hot` shell wrapper for hot-patching. |
 | `crates/mcsapi-shell` | The `Shell` trait a desktop shell implements to run under `mcsapi-compositor`, and the types it speaks: placements, commands, presses, gestures, workspaces, Enhanced Assistance. |
 | `crates/mcsapi-protocols` | The Wayland protocols the compositor speaks beyond Smithay's: outputs, window and workspace lists, capture, input methods, background blur and tearing. Each is a state type and a handler trait. |
