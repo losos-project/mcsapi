@@ -54,7 +54,7 @@ impl<S: Shell + 'static> Host<S> {
             pressed,
             mods: modifiers.into(),
         };
-        if self.skydive_takes_key(&key, keycode) {
+        if self.enhanced_assistance_takes_key(&key, keycode) {
             return FilterResult::Intercept(());
         }
         // What would go to a Wayland client goes to an input method's

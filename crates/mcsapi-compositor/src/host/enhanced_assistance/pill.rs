@@ -48,13 +48,13 @@ impl Pill {
 
 impl<S: Shell> Host<S> {
     /// Gives the overlay the person's keyboard, or takes it back.
-    pub(super) fn skydive_types(&mut self, typing: bool) {
-        if self.skydive.pill.typing == typing {
+    pub(super) fn enhanced_assistance_types(&mut self, typing: bool) {
+        if self.enhanced_assistance.pill.typing == typing {
             return;
         }
-        self.skydive.pill.typing = typing;
+        self.enhanced_assistance.pill.typing = typing;
         #[cfg(feature = "gpui")]
-        self.ask_skydive(|window| Request::Active {
+        self.ask_enhanced_assistance(|window| Request::Active {
             window,
             active: typing,
         });
@@ -62,29 +62,32 @@ impl<S: Shell> Host<S> {
 
     /// Hands a key typed into the overlay to it; `true` if it took it. Enter
     /// and Escape give the keyboard back to the window below.
-    pub(super) fn skydive_typed(&mut self, key: &KeyInput, keycode: u32) -> bool {
-        if self.routing.synthetic || !self.skydive.pill.takes(key, keycode) {
+    pub(super) fn enhanced_assistance_typed(&mut self, key: &KeyInput, keycode: u32) -> bool {
+        if self.routing.synthetic || !self.enhanced_assistance.pill.takes(key, keycode) {
             return false;
         }
         #[cfg(feature = "gpui")]
         for input in key.gpui_inputs() {
-            self.send_to_skydive(input);
+            self.send_to_enhanced_assistance(input);
         }
         let done = matches!(key.sym, Keysym::Return | Keysym::KP_Enter | Keysym::Escape);
         if key.pressed && done {
-            self.skydive_types(false);
+            self.enhanced_assistance_types(false);
         }
         true
     }
 
     #[cfg(feature = "gpui")]
-    pub(super) fn send_to_skydive(&self, input: Input) {
-        self.ask_skydive(|window| Request::Input { window, input });
+    pub(super) fn send_to_enhanced_assistance(&self, input: Input) {
+        self.ask_enhanced_assistance(|window| Request::Input { window, input });
     }
 
     #[cfg(feature = "gpui")]
-    fn ask_skydive(&self, request: impl FnOnce(smithay_gpui::WindowId) -> Request) -> bool {
-        let layer = self.skydive.overlay.as_ref();
+    fn ask_enhanced_assistance(
+        &self,
+        request: impl FnOnce(smithay_gpui::WindowId) -> Request,
+    ) -> bool {
+        let layer = self.enhanced_assistance.overlay.as_ref();
         let Some((layer, window)) = layer.and_then(|l| Some((l, l.primary_window()?))) else {
             return false;
         };
@@ -95,17 +98,17 @@ impl<S: Shell> Host<S> {
     /// Makes the overlay as large as the output, which may have changed
     /// since it opened.
     #[cfg(feature = "gpui")]
-    pub(super) fn fit_skydive(&mut self, output: Vec2) {
-        let new = self.skydive.pill.fitted != Some(output);
+    pub(super) fn fit_enhanced_assistance(&mut self, output: Vec2) {
+        let new = self.enhanced_assistance.pill.fitted != Some(output);
         if new
-            && self.ask_skydive(|window| Request::Resize {
+            && self.ask_enhanced_assistance(|window| Request::Resize {
                 window,
                 width: output.x,
                 height: output.y,
                 scale: 1.0,
             })
         {
-            self.skydive.pill.fitted = Some(output);
+            self.enhanced_assistance.pill.fitted = Some(output);
         }
     }
 }

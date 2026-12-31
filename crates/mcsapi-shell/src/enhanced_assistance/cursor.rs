@@ -104,10 +104,10 @@ mod tests {
         assert!(!cursor.active);
         assert!(!cursor.clicking);
 
-        cursor.activate(Pos2::new(120.0, 240.0), Some("Skydive".into()));
+        cursor.activate(Pos2::new(120.0, 240.0), Some("Enhanced Assistance".into()));
         assert!(cursor.active);
         assert_eq!(cursor.pos, Pos2::new(120.0, 240.0));
-        assert_eq!(cursor.label.as_deref(), Some("Skydive"));
+        assert_eq!(cursor.label.as_deref(), Some("Enhanced Assistance"));
         assert!(!cursor.clicking);
 
         cursor.move_to(Pos2::new(300.0, 400.0));

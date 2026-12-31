@@ -35,9 +35,9 @@ pub(super) struct Setup<S: Shell + 'static> {
     #[cfg(feature = "gpui")]
     pub(super) gpui: Option<Layer>,
     #[cfg(feature = "gpui")]
-    pub(super) skydive_overlay: Option<Layer>,
+    pub(super) enhanced_assistance_overlay: Option<Layer>,
     pub(super) bus_menus: bool,
-    pub(super) skydive_hotkey: Option<(Keysym, Modifiers)>,
+    pub(super) enhanced_assistance_hotkey: Option<(Keysym, Modifiers)>,
     pub(super) merger: a11y::Merger,
     pub(super) socket_name: OsString,
     pub(super) seat_state: SeatState<Host<S>>,
@@ -65,8 +65,8 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
         #[cfg(feature = "gpui")]
         gpui,
         #[cfg(feature = "gpui")]
-        skydive_overlay,
-        skydive_hotkey,
+        enhanced_assistance_overlay,
+        enhanced_assistance_hotkey,
         ..
     } = config;
     let merger = a11y::Merger::new(title.clone());
@@ -98,7 +98,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     sources::read_requests(&handle, display)?;
 
     #[cfg(feature = "gpui")]
-    if gpui.is_some() || skydive_overlay.is_some() {
+    if gpui.is_some() || enhanced_assistance_overlay.is_some() {
         backend.load_gpui_driver();
     }
     let setup = Setup {
@@ -111,10 +111,10 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
             .map(|app| Layer::start(app, size, &handle))
             .transpose()?,
         #[cfg(feature = "gpui")]
-        skydive_overlay: skydive_overlay
+        enhanced_assistance_overlay: enhanced_assistance_overlay
             .map(|app| Layer::start(app, size, &handle))
             .transpose()?,
-        skydive_hotkey,
+        enhanced_assistance_hotkey,
         merger,
         socket_name,
         seat_state,

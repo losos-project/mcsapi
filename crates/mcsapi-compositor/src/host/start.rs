@@ -18,7 +18,7 @@ use super::{
     access::Access,
     automation, clipboard,
     commands::AgentWork,
-    cursor,
+    cursor, enhanced_assistance,
     globals::Globals,
     graphics::Graphics,
     hints, input,
@@ -29,7 +29,7 @@ use super::{
     responding,
     routing::Routing,
     run::Setup,
-    security, skydive, timing, toplevel,
+    security, timing, toplevel,
 };
 use crate::frames::FrameStats;
 use mcsapi_protocols::{
@@ -39,7 +39,7 @@ use mcsapi_protocols::{
 };
 use mcsapi_shell::{
     Shell,
-    skydive::{AgentCursorState, HitRegions, KillSwitch},
+    enhanced_assistance::{AgentCursorState, HitRegions, KillSwitch},
 };
 
 #[cfg(feature = "kms")]
@@ -112,15 +112,15 @@ impl<S: Shell + 'static> Host<S> {
             graphics: Graphics::default(),
             #[cfg(feature = "gpui")]
             gpui: setup.gpui,
-            skydive: skydive::Session {
+            enhanced_assistance: enhanced_assistance::Session {
                 #[cfg(feature = "gpui")]
-                overlay: setup.skydive_overlay,
+                overlay: setup.enhanced_assistance_overlay,
                 active: false,
                 hit_regions: HitRegions::default(),
-                pill: skydive::Pill::default(),
-                takeover: skydive::Takeover::default(),
+                pill: enhanced_assistance::Pill::default(),
+                takeover: enhanced_assistance::Takeover::default(),
                 cursor: AgentCursorState::default(),
-                kill_switch: KillSwitch::new(setup.skydive_hotkey),
+                kill_switch: KillSwitch::new(setup.enhanced_assistance_hotkey),
             },
             vrr: setup.vrr,
             refresh_mhz: setup.refresh_mhz,

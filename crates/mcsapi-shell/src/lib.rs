@@ -13,6 +13,7 @@ mod blur;
 mod bus_menu;
 mod client;
 mod command;
+pub mod enhanced_assistance;
 mod gesture;
 #[cfg(feature = "gpui")]
 mod gpui_pictures;
@@ -22,7 +23,6 @@ mod placement;
 pub mod press;
 mod runtime;
 pub mod shell;
-pub mod skydive;
 mod window_pictures;
 mod workspace;
 
@@ -34,6 +34,10 @@ pub use gesture::GestureEvent;
 pub use mcsapi_global_menu as global_menu;
 pub use smithay::input::keyboard::Keysym;
 
+pub use enhanced_assistance::{
+    AgentCursorState, CaptureRequest, DOUBLE_ESC_WINDOW, HitRegions, KillSwitch, KillSwitchAction,
+    StopReason,
+};
 #[cfg(feature = "gpui")]
 pub use gpui_pictures::{GpuiApp, GpuiPicture, GpuiPictures};
 pub use input::{Input, MouseButton};
@@ -42,9 +46,5 @@ pub use placement::{Edges, Motion, Placement};
 pub use press::{KeyInput, KeyRoute, Modifier, Modifiers, Press};
 pub use runtime::{AfterExit, Edge, Reserved, Role, RuntimeClient};
 pub use shell::Shell;
-pub use skydive::{
-    AgentCursorState, CaptureRequest, DOUBLE_ESC_WINDOW, HitRegions, KillSwitch, KillSwitchAction,
-    StopReason,
-};
 pub use window_pictures::WindowPictures;
 pub use workspace::WorkspaceInfo;

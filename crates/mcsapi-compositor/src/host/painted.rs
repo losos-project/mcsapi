@@ -5,7 +5,7 @@ use smithay::utils::{Physical, Size};
 
 use super::Host;
 use mcsapi_scene::pass::{Fingerprint, Pass};
-use mcsapi_shell::{Blur, Placement, Shell, WindowPictures, skydive::Arrow};
+use mcsapi_shell::{Blur, Placement, Shell, WindowPictures, enhanced_assistance::Arrow};
 
 /// What the canvases painted for a frame, and where windows and blurs go.
 pub(super) struct Painted {
@@ -15,7 +15,7 @@ pub(super) struct Painted {
     /// One per placement.
     pub(super) decorations: Vec<Pass>,
     pub(super) chrome: Pass,
-    pub(super) skydive_overlay: Pass,
+    pub(super) enhanced_assistance_overlay: Pass,
     pub(super) cursor: Pass,
 }
 
@@ -26,9 +26,13 @@ impl Painted {
             (size, locked),
             &self.placements,
             &self.blurs,
-            [&self.background, &self.chrome, &self.skydive_overlay]
-                .into_iter()
-                .chain(&self.decorations),
+            [
+                &self.background,
+                &self.chrome,
+                &self.enhanced_assistance_overlay,
+            ]
+            .into_iter()
+            .chain(&self.decorations),
         )
     }
 }
@@ -42,7 +46,7 @@ impl<S: Shell> Host<S> {
         let pointer = self.canvas_pos();
         self.show_pictures(screen);
         let chrome = self.paint_chrome(screen, elapsed, time);
-        let skydive_overlay = self.paint_skydive(screen, time);
+        let enhanced_assistance_overlay = self.paint_enhanced_assistance(screen, time);
         // Its own pass, so it stays above overlays drawn after the chrome.
         let cursor_pos = self.shown_cursor_pos(pointer);
         let cursor = self.paint_only(screen, time, |_, painter| {
@@ -69,7 +73,7 @@ impl<S: Shell> Host<S> {
             background,
             decorations,
             chrome,
-            skydive_overlay,
+            enhanced_assistance_overlay,
             cursor,
         }
     }
@@ -94,8 +98,9 @@ impl<S: Shell> Host<S> {
             self.shell.gpui_pictures(&layer.pictures());
         }
         #[cfg(feature = "gpui")]
-        if let Some(layer) = &self.skydive.overlay {
-            self.shell.skydive_overlay_pictures(&layer.pictures());
+        if let Some(layer) = &self.enhanced_assistance.overlay {
+            self.shell
+                .enhanced_assistance_overlay_pictures(&layer.pictures());
         }
     }
 
