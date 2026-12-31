@@ -17,11 +17,17 @@ mcsapi-scene.workspace = true
 mcsapi-shell.workspace = true
 smithay = { workspace = true, features = ["desktop", "renderer_gl"] }
 tracing.workspace = true
+wayland-protocols-plasma = { version = "0.3", features = ["server"] }
 
 [dev-dependencies]
 # The app's side of the global menu, to talk to the compositor's.
 mcsapi-global-menu = { workspace = true, features = ["client"] }
 wayland-client = "0.31"
+wayland-protocols-plasma = { version = "0.3", features = ["client"] }
+# GTK's side of `gtk_shell1`, which only a test speaks from here.
+bitflags = "2"
+wayland-backend = "0.3"
+wayland-scanner = "0.31"
 
 [lints.rust]
 unsafe_code = "forbid"

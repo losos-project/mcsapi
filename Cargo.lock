@@ -4299,6 +4299,7 @@ dependencies = [
 name = "mcsapi-protocols"
 version = "0.1.0"
 dependencies = [
+ "bitflags 2.13.2",
  "mcsapi",
  "mcsapi-client-memory",
  "mcsapi-gl",
@@ -4308,7 +4309,10 @@ dependencies = [
  "mcsapi-shell",
  "smithay",
  "tracing",
+ "wayland-backend",
  "wayland-client",
+ "wayland-protocols-plasma",
+ "wayland-scanner",
 ]
 
 [[package]]
@@ -8502,6 +8506,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]

@@ -37,6 +37,7 @@ mod backend;
 mod bare_seat;
 mod blurs;
 mod bounds;
+mod bus_menu;
 mod button;
 mod capture;
 mod client;

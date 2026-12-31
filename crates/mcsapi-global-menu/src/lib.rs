@@ -8,7 +8,8 @@
 //! - `Connection`, with the `client` feature, is the app's side. GPUI apps
 //!   use `AppMenus` in `mcsapi-components-gpui`, which is built on it.
 //! - `protocol::server`, with the `server` feature, is what
-//!   `mcsapi-protocols` builds the compositor's side on.
+//!   `mcsapi-protocols` builds the compositor's side on. `protocol::gtk` is
+//!   for apps that have their menus on the session bus.
 //! - [`Draft`] puts menus together as they arrive.
 
 #[cfg(feature = "client")]

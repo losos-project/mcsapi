@@ -3,6 +3,8 @@
 use mcsapi::WindowId;
 use mcsapi_global_menu::Menu;
 
+use crate::BusMenu;
+
 /// The sandbox a window's client connected through: the metadata a sandbox
 /// engine attached to the listening socket it opened with
 /// `wp_security_context_v1` (Flatpak does this for every app it starts).
@@ -73,6 +75,10 @@ pub enum WindowHint {
     /// the person picks goes back with
     /// [`Command::PickMenuItem`](crate::Command::PickMenuItem).
     Menus(Vec<Menu>),
+    /// Where the window's menus are on the session bus, or that they are
+    /// there no more. Only told where the compositor was asked to
+    /// (`Compositor::bus_menus`).
+    BusMenu(Option<BusMenu>),
 }
 
 /// A window's icon: a name from the icon theme, pixels, or both.
