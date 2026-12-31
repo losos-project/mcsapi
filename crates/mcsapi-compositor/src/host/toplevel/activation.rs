@@ -38,7 +38,8 @@ impl<S: Shell + 'static> XdgActivationHandler for Host<S> {
 
     /// Only the client that has the keyboard may hand out tokens: it is the
     /// one the user is working in, so whatever it asks to bring forward is
-    /// what the user just asked for.
+    /// what the user just asked for. The shell knows of others the user
+    /// turned to.
     fn token_created(&mut self, _token: XdgActivationToken, data: XdgActivationTokenData) -> bool {
         self.toplevels.prune();
         let focused = self
@@ -46,7 +47,12 @@ impl<S: Shell + 'static> XdgActivationHandler for Host<S> {
             .as_ref()
             .and_then(Resource::client)
             .map(|c| c.id());
-        focused.is_some() && focused == data.client_id
+        if focused.is_some() && focused == data.client_id {
+            return true;
+        }
+        data.client_id
+            .and_then(|client| self.process_at(client))
+            .is_some_and(|process| self.shell.may_come_forward(process))
     }
 
     fn request_activation(

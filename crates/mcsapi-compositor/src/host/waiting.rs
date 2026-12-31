@@ -7,7 +7,7 @@ use std::time::Duration;
 use smithay::{
     backend::renderer::utils::import_surface_tree,
     desktop::Window,
-    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    reexports::wayland_server::{Resource, backend::ClientId, protocol::wl_surface::WlSurface},
     utils::IsAlive,
 };
 use tracing::debug;
@@ -25,8 +25,13 @@ impl<S: Shell + 'static> Host<S> {
     /// The process at the other end of `surface`'s connection, from the
     /// socket's peer credentials, which the client can't make up.
     pub(super) fn process_of(&self, surface: &WlSurface) -> Option<u32> {
-        let client = surface.client()?;
-        let credentials = client.get_credentials(&self.display).ok()?;
+        self.process_at(surface.client()?.id())
+    }
+
+    /// The same for the connection itself.
+    pub(super) fn process_at(&self, client: ClientId) -> Option<u32> {
+        let backend = self.display.backend_handle();
+        let credentials = backend.get_client_credentials(client).ok()?;
         u32::try_from(credentials.pid).ok()
     }
 

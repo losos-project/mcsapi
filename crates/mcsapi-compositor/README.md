@@ -134,8 +134,9 @@ Window hints, passed to `Shell::window_hint`: parents from
 `xdg_toplevel_icon_manager_v1`, tags and descriptions from
 `xdg_toplevel_tag_manager_v1`. `xdg_system_bell_v1` rings `Shell::bell`.
 `xdg_activation_v1` reaches `Shell::activate` only with a token the client
-that had the keyboard asked for, or the one a launch puts in
-`XDG_ACTIVATION_TOKEN`, so windows cannot steal focus.
+that had the keyboard asked for, one the shell vouches for
+(`Shell::may_come_forward`, for an app whose tray icon was clicked), or the
+one a launch puts in `XDG_ACTIVATION_TOKEN`, so windows cannot steal focus.
 
 Input and clipboard: `wl_data_device_manager` (clipboard and drag and drop;
 the compositor keeps a copy of each selection's text, HTML, file lists and
