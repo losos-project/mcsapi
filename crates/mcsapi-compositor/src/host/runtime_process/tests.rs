@@ -61,9 +61,13 @@ fn it_ignores_and_blocks_no_signal() {
     // started the tests may have others ignored, as CI's runner does.
     let sigpipe = 1 << (Signal::PIPE.as_raw() - 1);
     assert_ne!(ignored() & sigpipe, 0);
-    let ignored = ignored() & !sigpipe;
+    // Some versions of glibc leave 32 and 33, which it uses itself, ignored
+    // in what `posix_spawn` starts.
+    let glibc = 0b11 << 31;
+    let without = ignored() & !sigpipe & !glibc;
+    let with = without | glibc;
     assert!(succeeds(&format!(
-        "grep -qx 'SigIgn:.{ignored:016x}' /proc/self/status &&
+        "grep -qxE 'SigIgn:.({without:016x}|{with:016x})' /proc/self/status &&
             grep -qx 'SigBlk:.0*' /proc/self/status"
     )));
 }
