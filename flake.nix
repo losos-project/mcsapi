@@ -38,6 +38,8 @@
               ./clippy.toml
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./crates)
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./bindings/node)
+              # mcsapi-global-menu writes its Wayland code from these.
+              ./crates/mcsapi-global-menu/protocols
               # mcsapi-zed-icons' build.rs embeds these SVGs.
               ./crates/mcsapi-zed-icons/icons
             ];
