@@ -23,8 +23,8 @@ pub struct Compositor<S> {
     #[cfg(feature = "gpui")]
     pub(crate) gpui: Option<GpuiApp>,
     #[cfg(feature = "gpui")]
-    pub(crate) skydive_overlay: Option<GpuiApp>,
-    pub(crate) skydive_hotkey: Option<(Keysym, Modifiers)>,
+    pub(crate) enhanced_assistance_overlay: Option<GpuiApp>,
+    pub(crate) enhanced_assistance_hotkey: Option<(Keysym, Modifiers)>,
 }
 
 impl<S: Shell + 'static> Compositor<S> {
@@ -43,8 +43,8 @@ impl<S: Shell + 'static> Compositor<S> {
             #[cfg(feature = "gpui")]
             gpui: None,
             #[cfg(feature = "gpui")]
-            skydive_overlay: None,
-            skydive_hotkey: None,
+            enhanced_assistance_overlay: None,
+            enhanced_assistance_hotkey: None,
         }
     }
 
@@ -119,15 +119,15 @@ impl<S: Shell + 'static> Compositor<S> {
     /// drawn above all windows, fullscreen apps, and shell chrome.
     #[cfg(feature = "gpui")]
     #[must_use]
-    pub fn skydive_overlay(mut self, app: impl Into<GpuiApp>) -> Self {
-        self.skydive_overlay = Some(app.into());
+    pub fn enhanced_assistance_overlay(mut self, app: impl Into<GpuiApp>) -> Self {
+        self.enhanced_assistance_overlay = Some(app.into());
         self
     }
 
-    /// Sets the physical global hotkey that toggles Skydive on or off.
+    /// Sets the physical global hotkey that toggles Enhanced Assistance on or off.
     #[must_use]
-    pub fn skydive_hotkey(mut self, sym: Keysym, mods: Modifiers) -> Self {
-        self.skydive_hotkey = Some((sym, mods));
+    pub fn enhanced_assistance_hotkey(mut self, sym: Keysym, mods: Modifiers) -> Self {
+        self.enhanced_assistance_hotkey = Some((sym, mods));
         self
     }
 

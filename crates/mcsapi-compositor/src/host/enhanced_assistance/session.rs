@@ -1,6 +1,6 @@
-//! What the compositor keeps for a Skydive session.
+//! What the compositor keeps for an Enhanced Assistance session.
 
-use mcsapi_shell::skydive::{AgentCursorState, HitRegions, KillSwitch};
+use mcsapi_shell::enhanced_assistance::{AgentCursorState, HitRegions, KillSwitch};
 
 use super::{Pill, Takeover};
 #[cfg(feature = "gpui")]

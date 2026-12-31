@@ -1,4 +1,4 @@
-//! What Skydive draws on the output.
+//! What Enhanced Assistance draws on the output.
 
 use mcsapi_canvas::Rect;
 #[cfg(feature = "gpui")]
@@ -12,15 +12,15 @@ use mcsapi_shell::Shell;
 
 impl<S: Shell> Host<S> {
     /// The overlay and the agent's cursor, above windows, fullscreen apps
-    /// and the chrome; empty while Skydive is off.
-    pub(in crate::host) fn paint_skydive(&mut self, screen: Rect, time: f64) -> Pass {
-        let active = self.skydive.active;
-        let cursor = self.skydive.cursor.clone();
+    /// and the chrome; empty while Enhanced Assistance is off.
+    pub(in crate::host) fn paint_enhanced_assistance(&mut self, screen: Rect, time: f64) -> Pass {
+        let active = self.enhanced_assistance.active;
+        let cursor = self.enhanced_assistance.cursor.clone();
         #[cfg(feature = "gpui")]
-        self.fit_skydive(screen.size());
+        self.fit_enhanced_assistance(screen.size());
         #[cfg(feature = "gpui")]
         let windows = self
-            .skydive
+            .enhanced_assistance
             .overlay
             .as_ref()
             .filter(|_| active)

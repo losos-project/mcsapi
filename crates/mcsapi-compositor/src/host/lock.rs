@@ -148,7 +148,7 @@ impl<S: Shell + 'static> SessionLockHandler for Host<S> {
         if self.routing.route.is_some() {
             self.cancel_pointer_route();
         }
-        self.skydive_hidden();
+        self.enhanced_assistance_hidden();
         if !was {
             self.shell.session_locked(true);
         }

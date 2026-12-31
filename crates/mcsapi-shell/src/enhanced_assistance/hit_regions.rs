@@ -5,7 +5,7 @@ use mcsapi::Geometry;
 use mcsapi_canvas::{Pos2, Rect, Vec2};
 use mcsapi_nearest::Nearest;
 
-/// Interactive rectangles reported by the topmost Skydive overlay.
+/// Interactive rectangles reported by the topmost Enhanced Assistance overlay.
 ///
 /// Pointer events inside any rectangle are routed to the overlay (e.g. a
 /// floating Stop button or input pill); pointer events outside all rectangles

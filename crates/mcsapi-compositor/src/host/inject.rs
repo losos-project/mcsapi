@@ -24,16 +24,16 @@ impl<S: Shell> Host<S> {
         };
         match input {
             Input::Move { x, y } => {
-                if self.skydive.active {
-                    self.skydive
+                if self.enhanced_assistance.active {
+                    self.enhanced_assistance
                         .cursor
                         .move_to(Pos2::new(x.nearest(), y.nearest()));
                 }
                 self.move_pointer(x, y, time);
             }
             Input::Button { button, pressed } => {
-                if self.skydive.active {
-                    self.skydive.cursor.set_clicking(pressed);
+                if self.enhanced_assistance.active {
+                    self.enhanced_assistance.cursor.set_clicking(pressed);
                 }
                 let state = if pressed {
                     ButtonState::Pressed
@@ -43,17 +43,17 @@ impl<S: Shell> Host<S> {
                 self.pointer_button(code(button), state, time);
             }
             Input::Click { x, y, button } => {
-                if self.skydive.active {
-                    self.skydive
+                if self.enhanced_assistance.active {
+                    self.enhanced_assistance
                         .cursor
                         .move_to(Pos2::new(x.nearest(), y.nearest()));
-                    self.skydive.cursor.set_clicking(true);
+                    self.enhanced_assistance.cursor.set_clicking(true);
                 }
                 self.move_pointer(x, y, time);
                 self.pointer_button(code(button), ButtonState::Pressed, time);
                 self.pointer_button(code(button), ButtonState::Released, time);
-                if self.skydive.active {
-                    self.skydive.cursor.set_clicking(false);
+                if self.enhanced_assistance.active {
+                    self.enhanced_assistance.cursor.set_clicking(false);
                 }
             }
             Input::Scroll { dx, dy } => {

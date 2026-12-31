@@ -8,7 +8,7 @@ use mcsapi_canvas::Pos2;
 use super::super::Host;
 use mcsapi_shell::{Command, Shell};
 
-/// Who has the pointer and the keyboard while Skydive runs.
+/// Who has the pointer and the keyboard while Enhanced Assistance runs.
 #[derive(Clone, Copy, Debug, Default)]
 pub(in crate::host) struct Takeover {
     /// When the person last did something, while they have them.
@@ -75,7 +75,7 @@ impl<S: Shell> Host<S> {
     /// What comes next is the person's. The agent may have moved the pointer
     /// since: theirs is where they left it.
     pub(in crate::host) fn person_input(&mut self) {
-        if self.routing.synthetic && self.skydive.active {
+        if self.routing.synthetic && self.enhanced_assistance.active {
             self.pointer = self.routing.human_pointer;
         }
         self.set_synthetic(false);
@@ -83,37 +83,42 @@ impl<S: Shell> Host<S> {
 
     /// The person moved their pointer to `pos`, outside the overlay.
     pub(super) fn person_moved(&mut self, pos: Pos2) {
-        if self.skydive.takeover.moves(pos, Instant::now()) {
+        if self.enhanced_assistance.takeover.moves(pos, Instant::now()) {
             self.taken_over();
         }
     }
 
     /// The person clicked, scrolled or typed, outside the overlay.
     pub(super) fn person_acts(&mut self) {
-        if self.skydive.takeover.acts(Instant::now()) {
+        if self.enhanced_assistance.takeover.acts(Instant::now()) {
             self.taken_over();
         }
     }
 
     /// Something was scrolled, by the agent or by the person.
-    pub(in crate::host) fn skydive_scrolled(&mut self) {
-        let theirs = self.skydive.active && !self.routing.synthetic;
-        if theirs && !self.skydive.hit_regions.contains(self.canvas_pos()) {
+    pub(in crate::host) fn enhanced_assistance_scrolled(&mut self) {
+        let theirs = self.enhanced_assistance.active && !self.routing.synthetic;
+        if theirs
+            && !self
+                .enhanced_assistance
+                .hit_regions
+                .contains(self.canvas_pos())
+        {
             self.person_acts();
         }
     }
 
     /// Hands the pointer and the keyboard back once the person has rested.
-    pub(in crate::host) fn skydive_rested(&mut self, now: Instant) {
-        if self.skydive.takeover.rests(now) {
-            self.shell.skydive_taken_over(false);
+    pub(in crate::host) fn enhanced_assistance_rested(&mut self, now: Instant) {
+        if self.enhanced_assistance.takeover.rests(now) {
+            self.shell.enhanced_assistance_taken_over(false);
             self.run_commands();
         }
     }
 
     fn taken_over(&mut self) {
         self.drop_agent_input();
-        self.shell.skydive_taken_over(true);
+        self.shell.enhanced_assistance_taken_over(true);
         self.run_commands();
     }
 

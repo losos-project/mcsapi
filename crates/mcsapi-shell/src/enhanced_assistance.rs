@@ -11,14 +11,14 @@ pub use cursor::Arrow;
 pub use hit_regions::HitRegions;
 pub use kill_switch::{DOUBLE_ESC_WINDOW, KillSwitch, KillSwitchAction};
 
-/// Why an active Skydive session was stopped by the compositor.
+/// Why an active Enhanced Assistance session was stopped by the compositor.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StopReason {
     /// Two physical Escape presses within [`DOUBLE_ESC_WINDOW`].
     DoubleEsc,
     /// The user clicked the overlay's Stop button.
     StopButton,
-    /// The user pressed the global Skydive toggle hotkey.
+    /// The user pressed the global Enhanced Assistance toggle hotkey.
     Hotkey,
     /// Stopped explicitly through a compositor command.
     Api,
@@ -29,7 +29,7 @@ pub enum StopReason {
 pub struct CaptureRequest {
     /// Caller-chosen request identifier passed back to [`crate::Shell::captured`].
     pub id: u64,
-    /// When `true`, read back the frame before compositing the Skydive
+    /// When `true`, read back the frame before compositing the Enhanced Assistance
     /// overlay and agent cursor so the capture shows only the underlying
     /// desktop and applications.
     pub exclude_overlay: bool,

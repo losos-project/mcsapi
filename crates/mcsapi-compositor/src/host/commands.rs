@@ -11,7 +11,7 @@ use mcsapi_a11y as a11y;
 use mcsapi_protocols::input_method::InputMethod;
 use mcsapi_shell::{
     Command, Shell,
-    skydive::{CaptureRequest, HitRegions},
+    enhanced_assistance::{CaptureRequest, HitRegions},
 };
 
 /// What the agent asked for that takes a frame or more.
@@ -51,13 +51,16 @@ impl<S: Shell + 'static> Host<S> {
                     Command::Sandbox { socket, sandbox } => self.security.listen(socket, sandbox),
                     Command::CloseSandbox(socket) => self.security.close(&socket),
                     Command::PickMenuItem { window, item } => self.pick_menu_item(window, &item),
-                    Command::StartSkydive => self.start_skydive(),
-                    Command::StopSkydive(reason) => self.stop_skydive(reason),
-                    Command::SetSkydiveHotkey(hotkey) => {
-                        self.skydive.kill_switch.set_hotkey(hotkey);
+                    Command::StartEnhancedAssistance => self.start_enhanced_assistance(),
+                    Command::StopEnhancedAssistance(reason) => {
+                        self.stop_enhanced_assistance(reason);
                     }
-                    Command::SetSkydiveHitRegions(geometries) => {
-                        self.skydive.hit_regions = HitRegions::from_geometries(&geometries);
+                    Command::SetEnhancedAssistanceHotkey(hotkey) => {
+                        self.enhanced_assistance.kill_switch.set_hotkey(hotkey);
+                    }
+                    Command::SetEnhancedAssistanceHitRegions(geometries) => {
+                        self.enhanced_assistance.hit_regions =
+                            HitRegions::from_geometries(&geometries);
                     }
                     command @ Command::SetAgentCursor { .. } => self.set_agent_cursor(command),
                     command @ (Command::Describe(_)
@@ -109,7 +112,8 @@ impl<S: Shell + 'static> Host<S> {
             return;
         }
         match self.agent.queue.pop_front() {
-            Some(Command::Act { .. } | Command::Input(_)) if self.skydive.takeover.is_on() => {}
+            Some(Command::Act { .. } | Command::Input(_))
+                if self.enhanced_assistance.takeover.is_on() => {}
             Some(Command::Describe(request)) => {
                 let tree = self.build_tree();
                 let snapshot = a11y::snapshot(&self.access.merger, &tree);

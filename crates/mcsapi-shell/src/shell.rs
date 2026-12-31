@@ -283,22 +283,22 @@ pub trait Shell: 'static {
         true
     }
 
-    /// Windows drawn by the topmost Skydive overlay GPUI app started with
-    /// `Compositor::skydive_overlay`.
+    /// Windows drawn by the topmost Enhanced Assistance overlay GPUI app started with
+    /// `Compositor::enhanced_assistance_overlay`.
     #[cfg(feature = "gpui")]
-    fn skydive_overlay_pictures(&mut self, _pictures: &GpuiPictures) {}
+    fn enhanced_assistance_overlay_pictures(&mut self, _pictures: &GpuiPictures) {}
 
-    /// Called when Skydive becomes active (from the global toggle hotkey or
-    /// [`Command::StartSkydive`]).
-    fn skydive_started(&mut self) {}
+    /// Called when Enhanced Assistance becomes active (from the global toggle hotkey or
+    /// [`Command::StartEnhancedAssistance`]).
+    fn enhanced_assistance_started(&mut self) {}
 
-    /// Called immediately when the compositor stops an active Skydive session
+    /// Called immediately when the compositor stops an active Enhanced Assistance session
     /// (physical double-Escape, global hotkey, Stop button, or
-    /// [`Command::StopSkydive`]).
-    fn skydive_stopped(&mut self, _reason: StopReason) {}
+    /// [`Command::StopEnhancedAssistance`]).
+    fn enhanced_assistance_stopped(&mut self, _reason: StopReason) {}
 
-    /// While Skydive runs, the person took the pointer or the keyboard over
+    /// While Enhanced Assistance runs, the person took the pointer or the keyboard over
     /// (`true`), or has let go of both for a moment (`false`). In between,
     /// injected input is dropped.
-    fn skydive_taken_over(&mut self, _taken: bool) {}
+    fn enhanced_assistance_taken_over(&mut self, _taken: bool) {}
 }
