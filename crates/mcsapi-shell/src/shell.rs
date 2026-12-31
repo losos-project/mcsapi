@@ -74,9 +74,8 @@ pub trait Shell: 'static {
     /// A window stopped answering the compositor's pings (`responding` is
     /// false), or answered again. It is pinged when it is clicked or typed
     /// into, and is told about once its client has gone five seconds
-    /// without a pong: it is stuck outside its event loop, and drawing it
-    /// again will not happen until it gets back. Every window of the same
-    /// client changes together.
+    /// without a pong: it is stuck, and draws nothing until it gets back.
+    /// Every window of the same client changes together.
     fn window_responding(&mut self, _window: WindowId, _responding: bool) {}
 
     /// Focus a window (secondary clicks on window content).
@@ -239,28 +238,31 @@ pub trait Shell: 'static {
     /// its windows or from none, as a terminal does on `\a`.
     fn bell(&mut self, _window: Option<WindowId>) {}
 
-    /// A client asked for `window` to be brought forward and given the
-    /// keyboard (`xdg_activation_v1`), with a token from a recent user
-    /// action: a click in another app's link, a notification's button, or a
-    /// launch through [`Command::Launch`]. Requests without one never reach
-    /// the shell, so a window cannot steal focus on its own. By default the
-    /// window is focused; a shell may instead mark it as wanting attention.
+    /// Whether the person just asked something of `process` outside its
+    /// windows, as with a click on its tray icon. It may then bring one
+    /// forward, as only the app that has the keyboard may otherwise.
+    fn may_come_forward(&self, _process: u32) -> bool {
+        false
+    }
+
+    /// A client asked for `window` to come forward and get the keyboard
+    /// (`xdg_activation_v1`), with a token from a recent user action, such as
+    /// a click on a link or a launch; requests without one never get here.
+    /// A shell may mark it as wanting attention instead of focusing it.
     fn activate(&mut self, window: WindowId) {
         self.focus(window);
     }
 
-    /// A visible surface asked the session to stay awake
-    /// (`zwp_idle_inhibit_v1`, a playing video), or the last such surface
-    /// went away or out of sight. A shell that dims or locks the screen
-    /// after a while of no input should wait while this is `true`.
+    /// Whether a visible surface, such as a playing video, keeps the session
+    /// awake (`zwp_idle_inhibit_v1`): a shell that dims or locks the screen
+    /// when idle should wait while it does.
     fn idle_inhibited(&mut self, _inhibited: bool) {}
 
     /// A screen locker (swaylock, through `ext_session_lock_v1`) locked the
     /// session, or unlocked it. While locked the compositor shows only the
-    /// locker's surface and sends it every key and pointer event; the
-    /// shell's shortcuts, gestures and chrome get none. If the locker dies
-    /// without unlocking, the session stays locked until another locker
-    /// unlocks it.
+    /// locker's surface and sends it every key and pointer event, and the
+    /// shell none. If the locker dies without unlocking, the session stays
+    /// locked until another locker unlocks it.
     fn session_locked(&mut self, _locked: bool) {}
 
     /// The shell's workspaces in order, for pagers outside it
@@ -275,10 +277,8 @@ pub trait Shell: 'static {
 
     /// Whether `window` may take the keys the shell otherwise takes
     /// (`zwp_keyboard_shortcuts_inhibit_manager_v1`) while it has the
-    /// keyboard: a virtual machine or remote desktop viewer passes Super and
-    /// Alt+Tab on to the machine it shows. Asked when it asks; allowed by
-    /// default, as other compositors do. Clicking another window, or
-    /// switching virtual terminals, always gets out.
+    /// keyboard, as a virtual machine's viewer wants Super and Alt+Tab. Asked
+    /// when it asks. Clicking another window always gets out.
     fn inhibit_shortcuts(&mut self, _window: WindowId) -> bool {
         true
     }

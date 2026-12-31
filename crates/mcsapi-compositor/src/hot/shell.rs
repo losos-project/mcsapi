@@ -65,6 +65,7 @@ impl<S: Shell> Shell for super::Hot<S> {
         fn text_input(&mut self, field: Option<mcsapi_shell::TextField>);
         fn window_hint(&mut self, window: WindowId, hint: mcsapi_shell::WindowHint);
         fn bell(&mut self, window: Option<WindowId>);
+        fn may_come_forward(&self, process: u32) -> bool;
         fn activate(&mut self, window: WindowId);
         fn idle_inhibited(&mut self, inhibited: bool);
         fn session_locked(&mut self, locked: bool);
