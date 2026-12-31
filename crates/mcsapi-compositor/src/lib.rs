@@ -89,11 +89,11 @@ pub use mcsapi_a11y as a11y;
 pub use mcsapi_canvas as canvas;
 pub use mcsapi_scene::Renderer;
 pub use mcsapi_shell::{
-    AfterExit, AgentCursorState, Blur, Capture, CaptureRequest, ClientRequest, Command,
-    DOUBLE_ESC_WINDOW, Edge, Edges, GestureEvent, HitRegions, Icon, IconImage, Input, KeyInput,
-    KeyRoute, Keysym, KillSwitch, KillSwitchAction, Modifier, Modifiers, Motion, MouseButton,
-    OutputTiming, Placement, Press, Reserved, Role, RuntimeClient, Sandbox, Shell, StopReason,
-    TextField, WindowHint, WindowPictures, WorkspaceInfo,
+    AfterExit, AgentCursorState, Blur, BusMenu, Capture, CaptureRequest, ClientRequest, Command,
+    DOUBLE_ESC_WINDOW, Edge, Edges, GestureEvent, GtkMenu, HitRegions, Icon, IconImage, Input,
+    KeyInput, KeyRoute, Keysym, KillSwitch, KillSwitchAction, Modifier, Modifiers, Motion,
+    MouseButton, OutputTiming, Placement, Press, Reserved, Role, RuntimeClient, Sandbox, Shell,
+    StopReason, TextField, WindowHint, WindowPictures, WorkspaceInfo, global_menu,
 };
 #[cfg(feature = "gpui")]
 pub use mcsapi_shell::{GpuiApp, GpuiPicture, GpuiPictures};

@@ -1,6 +1,9 @@
 //! What clients say about themselves and their windows.
 
 use mcsapi::WindowId;
+use mcsapi_global_menu::Menu;
+
+use crate::BusMenu;
 
 /// The sandbox a window's client connected through: the metadata a sandbox
 /// engine attached to the listening socket it opened with
@@ -67,6 +70,15 @@ pub enum WindowHint {
     /// streamed from another system does; a shell fits such a window's
     /// frame to this so it has no empty space around it.
     Size((i32, i32)),
+    /// The menus of the window's app (`mcsapi_global_menu_v1`), for the
+    /// shell to show outside the window; none when it took them away. What
+    /// the person picks goes back with
+    /// [`Command::PickMenuItem`](crate::Command::PickMenuItem).
+    Menus(Vec<Menu>),
+    /// Where the window's menus are on the session bus, or that they are
+    /// there no more. Only told where the compositor was asked to
+    /// (`Compositor::bus_menus`).
+    BusMenu(Option<BusMenu>),
 }
 
 /// A window's icon: a name from the icon theme, pixels, or both.

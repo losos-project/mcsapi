@@ -16,6 +16,7 @@ mod dialog_windows;
 mod dialogs;
 mod disclosure;
 mod loading;
+mod menus;
 mod navigation;
 mod notices;
 mod page;
@@ -65,6 +66,7 @@ pub(crate) const RENDERERS: &[(&str, Renderer)] = &[
     ("Tabs", navigation::tabs),
     ("Breadcrumb", navigation::breadcrumbs),
     ("Pagination", navigation::pagination),
+    ("Menu Bar", menus::menu_bar),
     ("Collapsible", disclosure::collapsible),
     ("Accordion", disclosure::accordion),
     ("Table", navigation::table),
@@ -98,6 +100,7 @@ pub fn run(options: Options) {
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
+            mcsapi_components_gpui::bind_menu_keys(cx);
             let bounds = Bounds::centered(None, size(px(1200.0), px(800.0)), cx);
             cx.open_window(
                 WindowOptions {

@@ -25,8 +25,8 @@ use smithay::wayland::{
 use self::{backend::Backend, panels::Layer, pointer::Route};
 use crate::frames::FrameStats;
 use mcsapi_protocols::{
-    capture::Captures, foreign::Foreign, input_method::InputMethod, output_config::OutputConfig,
-    text_input::TextInputs, workspaces::Workspaces,
+    capture::Captures, foreign::Foreign, global_menu::GlobalMenus, input_method::InputMethod,
+    output_config::OutputConfig, text_input::TextInputs, workspaces::Workspaces,
 };
 use mcsapi_shell::Shell;
 
@@ -37,6 +37,7 @@ mod backend;
 mod bare_seat;
 mod blurs;
 mod bounds;
+mod bus_menu;
 mod button;
 mod capture;
 mod client;
@@ -51,6 +52,7 @@ mod events;
 mod foreign;
 mod frame_timer;
 mod gestures;
+mod global_menu;
 mod globals;
 #[cfg(feature = "gpui")]
 mod gpui;
@@ -137,6 +139,7 @@ pub(crate) struct Host<S: Shell> {
     layer_shell: layer_shell::LayerShell,
     lock: lock::Lock,
     foreign: Foreign,
+    global_menus: GlobalMenus,
     screen_capture: Captures,
     workspaces: Workspaces,
     automation: automation::Automation,

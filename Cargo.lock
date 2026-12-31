@@ -4168,11 +4168,14 @@ dependencies = [
 name = "mcsapi-components-gpui"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "gpui",
  "libc",
+ "mcsapi-global-menu",
  "mcsapi-nearest",
  "mcsapi-ui",
  "mcsapi-zed-icons",
+ "mcsapi-zed-menu",
  "mcsapi-zed-theme",
  "mcsapi-zed-ui",
  "tracing",
@@ -4190,6 +4193,7 @@ dependencies = [
  "mcsapi-canvas",
  "mcsapi-client-memory",
  "mcsapi-gl",
+ "mcsapi-global-menu",
  "mcsapi-kms",
  "mcsapi-nearest",
  "mcsapi-protocols",
@@ -4228,6 +4232,18 @@ dependencies = [
  "libc",
  "smithay",
  "thiserror 2.0.27",
+]
+
+[[package]]
+name = "mcsapi-global-menu"
+version = "0.1.0"
+dependencies = [
+ "bitflags 2.13.2",
+ "thiserror 2.0.27",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]
@@ -4284,14 +4300,20 @@ dependencies = [
 name = "mcsapi-protocols"
 version = "0.1.0"
 dependencies = [
+ "bitflags 2.13.2",
  "mcsapi",
  "mcsapi-client-memory",
  "mcsapi-gl",
+ "mcsapi-global-menu",
  "mcsapi-nearest",
  "mcsapi-scene",
  "mcsapi-shell",
  "smithay",
  "tracing",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols-plasma",
+ "wayland-scanner",
 ]
 
 [[package]]
@@ -4323,6 +4345,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-a11y",
  "mcsapi-canvas",
+ "mcsapi-global-menu",
  "mcsapi-nearest",
  "smithay",
  "smithay-gpui",
@@ -8484,6 +8507,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]

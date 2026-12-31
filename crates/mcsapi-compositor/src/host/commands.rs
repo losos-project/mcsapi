@@ -50,6 +50,7 @@ impl<S: Shell + 'static> Host<S> {
                     } => self.set_keymap(&layout, &variant, &options),
                     Command::Sandbox { socket, sandbox } => self.security.listen(socket, sandbox),
                     Command::CloseSandbox(socket) => self.security.close(&socket),
+                    Command::PickMenuItem { window, item } => self.pick_menu_item(window, &item),
                     Command::StartSkydive => self.start_skydive(),
                     Command::StopSkydive(reason) => self.stop_skydive(reason),
                     Command::SetSkydiveHotkey(hotkey) => {
