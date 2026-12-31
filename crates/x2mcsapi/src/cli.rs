@@ -19,8 +19,13 @@ Usage: x2mcsapi [--theme ID|FILE] COMMAND
       (derisk-dark, derisk-light, derisk-high-contrast). Default: derisk-dark.
 
 Commands:
-  x2mcsapi print <css|script|userscript|gtk3|gtk4|qt>
+  x2mcsapi print <css|script|userscript|gtk3|gtk4|libadwaita|qt|
+                  kvantum|kvantum-svg>
       Print one generated target to standard output.
+  x2mcsapi theme [DIR]
+      Write one theme folder for GTK 3, GTK 4 and Kvantum in DIR (default:
+      ~/.themes), in place of an earlier one, and print its name. GTK's part
+      builds on adw-gtk3 if $XDG_DATA_DIRS has it.
   x2mcsapi install [DIR]
       Write every target under DIR (default: $XDG_DATA_HOME or ~/.local/share).
   x2mcsapi run [--qt] [--electron] -- PROGRAM [ARGS...]
@@ -60,6 +65,22 @@ fn load_theme(name: &str) -> Result<Style, Error> {
     Ok(Style::from_spec(&parsed.theme))
 }
 
+/// Writes the theme folder in `dir`, or in `~/.themes`, and gives its name.
+fn write_folder(style: &Style, dir: Option<&String>) -> Result<String, Error> {
+    let home = std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".themes"));
+    let Some(dir) = dir.map(PathBuf::from).or(home) else {
+        return Err(Error::usage("no DIR given and HOME is not set"));
+    };
+    let data_dirs = std::env::var_os("XDG_DATA_DIRS")
+        .filter(|dirs| !dirs.is_empty())
+        .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+    let data_dirs: Vec<PathBuf> = std::env::split_paths(&data_dirs).collect();
+    let folder = x2mcsapi::ThemeFolder::new(style, "x2mcsapi", &data_dirs)
+        .and_then(|folder| folder.write(&dir).map(|()| folder))
+        .map_err(|source| Error::Write { dir, source })?;
+    Ok(folder.name().to_owned())
+}
+
 pub(crate) fn run() -> Result<ExitCode, Error> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let style = if args.first().map(String::as_str) == Some("--theme") {
@@ -79,10 +100,17 @@ pub(crate) fn run() -> Result<ExitCode, Error> {
                 Some("userscript") => x2mcsapi::userscript(&style),
                 Some("gtk3") => x2mcsapi::gtk_css(&style),
                 Some("gtk4") => x2mcsapi::gtk4_css(&style),
+                Some("libadwaita") => x2mcsapi::libadwaita_css(std::slice::from_ref(&style)),
                 Some("qt") => x2mcsapi::qt_stylesheet(&style),
+                Some("kvantum") => x2mcsapi::kvantum_config(&style),
+                Some("kvantum-svg") => x2mcsapi::kvantum_svg(&style),
                 _ => return Err(Error::usage("print needs a target")),
             };
             print!("{text}");
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("theme") => {
+            println!("{}", write_folder(&style, args.get(1))?);
             Ok(ExitCode::SUCCESS)
         }
         Some("install") => {

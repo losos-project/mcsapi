@@ -18,7 +18,7 @@ member:
 | `mcsapi-components-gpui` | `crates/mcsapi-components-gpui` | Component library for mcsapi apps as native GPUI elements, behind its `gpui` feature: buttons, forms, navigation, overlays, typography, and mcsapi's own error alert and dialogs. Buttons, toggles, badges, checkboxes, switches, alerts, separators, labels, progress bars and tooltips are drawn by Zed's `ui` components; `Assets` serves the icons they draw. |
 | `mcsapi-zed-ui` and friends | `crates/mcsapi-zed-*` | Zed's GPUI component stack, copied from [Sonne](https://github.com/dasmatus/sonne) under GPL-3.0-or-later with Zed's library names: `ui`, `component`, `menu`, `ui_macros`, `icons` (with the SVGs embedded) and `theme`. The theme crate has no registry or JSON themes; `theme::theme_from_mcsapi` builds Zed's `ThemeColors` from an mcsapi theme's tokens. Behind each crate's `gpui` feature. |
 | `mcsapi-gallery` | `crates/mcsapi-gallery` | Widget gallery in a GPUI window (`--features gpui`): every shell widget and component with its variants and states, under switchable themes. |
-| `x2mcsapi` | `crates/x2mcsapi` | Adapter that restyles foreign apps (web pages and Electron via an injected script, GTK 3/4, Qt Widgets) from the shell `Theme`, so they look coherent with derisk. |
+| `x2mcsapi` | `crates/x2mcsapi` | Adapter that restyles foreign apps (web pages and Electron via an injected script, GTK 3/4, libadwaita, Qt Widgets and Kvantum) from the shell `Theme`, so they look coherent with derisk. |
 | `mcsapi-mcp` | `crates/mcsapi-mcp` | Stateless MCP server exposing desktop policy as `simulate` and `arrange` tools over Streamable HTTP. |
 | `mcsapi-compositor` | `crates/mcsapi-compositor` | Smithay Wayland compositor host: runs a desktop shell (the `Shell` trait) with Wayland clients. Nested (winit) backend, and DRM/KMS on a bare seat with the `kms` feature. |
 | `mcsapi-shell` | `crates/mcsapi-shell` | The `Shell` trait a desktop shell implements to run under `mcsapi-compositor`, and the types it speaks: placements, commands, presses, gestures, workspaces, Enhanced Assistance. |
@@ -156,6 +156,12 @@ border, accent, destructive), fonts, icon and cursor themes, and a corner
 radius. GPUI components (`Tokens::from_spec`), `x2mcsapi --theme` for web, GTK and Qt,
 and the exports in `mcsapi_theme::export` all derive from it, so changing
 the theme changes every app.
+
+`x2mcsapi theme` writes one folder in `~/.themes` that GTK 3, GTK 4 and Qt
+Widgets apps (through [Kvantum](https://github.com/tsujan/Kvantum)) all read.
+GTK's part is adw-gtk3 in the theme's colours and corners if that is
+installed. The folder's name has a hash of what is in it, because running GTK
+apps load a theme only when the setting `gtk-theme` names another one.
 
 Themes are small TOML files, `<id>.theme`, and may inherit from another:
 
