@@ -29,6 +29,7 @@ pub use blur::Blur;
 pub use client::{ClientRequest, Icon, IconImage, Sandbox, TextField, WindowHint};
 pub use command::{Capture, Command};
 pub use gesture::GestureEvent;
+pub use mcsapi_global_menu as global_menu;
 pub use smithay::input::keyboard::Keysym;
 
 #[cfg(feature = "gpui")]

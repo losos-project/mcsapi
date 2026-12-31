@@ -98,6 +98,7 @@ impl<S: Shell + 'static> Host<S> {
         if let Some(icon) = icon_of(surface) {
             self.shell.window_hint(id, WindowHint::Icon(icon));
         }
+        self.hint_menus(id);
         let pending = &mut self.toplevels.pending_activation;
         pending.retain(Resource::is_alive);
         if let Some(i) = pending.iter().position(|s| s == surface) {

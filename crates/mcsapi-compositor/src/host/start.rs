@@ -33,8 +33,9 @@ use super::{
 };
 use crate::frames::FrameStats;
 use mcsapi_protocols::{
-    capture::Captures, effects::BackgroundEffects, foreign::Foreign, input_method::InputMethod,
-    output_config::OutputConfig, text_input::TextInputs, workspaces::Workspaces,
+    capture::Captures, effects::BackgroundEffects, foreign::Foreign, global_menu::GlobalMenus,
+    input_method::InputMethod, output_config::OutputConfig, text_input::TextInputs,
+    workspaces::Workspaces,
 };
 use mcsapi_shell::{
     Shell,
@@ -86,6 +87,7 @@ impl<S: Shell + 'static> Host<S> {
             layer_shell: layer_shell::LayerShell::new::<S>(dh),
             lock: lock::Lock::new::<S>(dh),
             foreign: Foreign::new::<Self>(dh),
+            global_menus: GlobalMenus::new::<Self>(dh),
             screen_capture: Captures::new::<Self>(dh),
             workspaces: Workspaces::new::<Self>(dh),
             input_method: InputMethod::new::<Self>(dh),
