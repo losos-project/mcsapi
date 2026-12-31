@@ -8,10 +8,12 @@ use ui::{ButtonCommon as _, ButtonStyle, ContextMenu, PopoverMenu};
 mod describe;
 #[cfg(not(target_family = "wasm"))]
 mod desktop;
+mod keys;
 
 use describe::{Described, Entry};
 #[cfg(not(target_family = "wasm"))]
 use desktop::Desktop;
+pub use keys::bind_menu_keys;
 
 /// The app's menus. Draw it at the top of the window on every render.
 ///
@@ -57,7 +59,14 @@ impl MenuBar {
             .trigger(ui::Button::new(id, label).style(ButtonStyle::Subtle))
             .menu(move |window, cx| {
                 let described = described.clone();
+                // A pick, and the keys an item shows, belong to what had the
+                // keyboard before the menu took it.
+                let focused = window.focused(cx);
                 Some(ContextMenu::build(window, cx, move |menu, _, _| {
+                    let menu = match focused {
+                        Some(focused) => menu.context(focused),
+                        None => menu,
+                    };
                     Self::fill(menu, &described, &described.menus[index].entries)
                 }))
             })
