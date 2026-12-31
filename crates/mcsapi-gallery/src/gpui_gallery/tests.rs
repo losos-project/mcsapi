@@ -12,6 +12,7 @@ const NOT_SHOWN: &[&str] = &[
     "Tokens",
     "TextInput",
     "bind_text_input_keys",
+    "bind_menu_keys",
     "Handler",
     // The gallery's application serves its icons from `Assets`, and
     // `install_theme` is `Tokens::install` with fonts. `ui` and `theme`
