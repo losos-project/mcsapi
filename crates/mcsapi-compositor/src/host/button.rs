@@ -9,7 +9,7 @@ use mcsapi_shell::{Press, Shell};
 impl<S: Shell + 'static> Host<S> {
     pub(super) fn pointer_button(&mut self, button: u32, state: ButtonState, time: u32) {
         let pressed = state == ButtonState::Pressed;
-        if self.skydive_takes_button(button, pressed) {
+        if self.enhanced_assistance_takes_button(button, pressed) {
             return;
         }
         if pressed {

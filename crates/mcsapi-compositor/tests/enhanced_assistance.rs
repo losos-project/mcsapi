@@ -1,11 +1,11 @@
-//! The Skydive part of the public API.
+//! The Enhanced Assistance part of the public API.
 
 mod common;
 
 use common::Empty;
 
 #[test]
-fn skydive_compositor_commands_and_kill_switch_api() {
+fn enhanced_assistance_compositor_commands_and_kill_switch_api() {
     use std::time::{Duration, Instant};
 
     use mcsapi::Geometry;
@@ -17,7 +17,7 @@ fn skydive_compositor_commands_and_kill_switch_api() {
     let hotkey_mods = Modifiers::default()
         .with(Modifier::Logo)
         .with(Modifier::Shift);
-    let compositor = Compositor::new(Empty).skydive_hotkey(Keysym::space, hotkey_mods);
+    let compositor = Compositor::new(Empty).enhanced_assistance_hotkey(Keysym::space, hotkey_mods);
     drop(compositor);
 
     let clean = Command::CaptureWith {
@@ -35,9 +35,14 @@ fn skydive_compositor_commands_and_kill_switch_api() {
     let req = CaptureRequest::new(42, true);
     assert!(req.exclude_overlay);
 
-    let hit_cmd =
-        Command::SetSkydiveHitRegions(vec![Geometry::new((10, 10).into(), (120, 40).into())]);
-    assert!(matches!(hit_cmd, Command::SetSkydiveHitRegions(_)));
+    let hit_cmd = Command::SetEnhancedAssistanceHitRegions(vec![Geometry::new(
+        (10, 10).into(),
+        (120, 40).into(),
+    )]);
+    assert!(matches!(
+        hit_cmd,
+        Command::SetEnhancedAssistanceHitRegions(_)
+    ));
 
     let cursor_cmd = Command::SetAgentCursor {
         active: true,

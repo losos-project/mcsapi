@@ -7,9 +7,9 @@ use mcsapi_shell::{Capture, Shell};
 /// Optional frame captures read back during one render pass.
 #[derive(Default)]
 pub(super) struct FrameCaptures {
-    /// Full frame including the Skydive overlay and cursors.
+    /// Full frame including the Enhanced Assistance overlay and cursors.
     pub(super) full: Option<Capture>,
-    /// The frame before the Skydive overlay and agent cursor go on it.
+    /// The frame before the Enhanced Assistance overlay and agent cursor go on it.
     pub(super) clean: Option<Capture>,
 }
 

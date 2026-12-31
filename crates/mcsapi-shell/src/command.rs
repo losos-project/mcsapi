@@ -30,20 +30,21 @@ pub enum Command {
         /// Request identifier passed back to [`Shell::captured`](crate::Shell::captured).
         id: u64,
         /// When `true`, capture the underlying desktop and applications before
-        /// compositing the Skydive overlay and agent cursor.
+        /// compositing the Enhanced Assistance overlay and agent cursor.
         exclude_overlay: bool,
     },
-    /// Activate the topmost Skydive overlay and secondary agent cursor.
-    StartSkydive,
-    /// Stop an active Skydive session, drop pending synthetic input, clear
-    /// overlay hit regions, and notify [`Shell::skydive_stopped`](crate::Shell::skydive_stopped).
-    StopSkydive(StopReason),
-    /// Open and stop Skydive with this shortcut from now on, or with none.
-    SetSkydiveHotkey(Option<(Keysym, Modifiers)>),
-    /// Update the interactive hit-test rectangles for the Skydive overlay.
+    /// Activate the topmost Enhanced Assistance overlay and secondary agent cursor.
+    StartEnhancedAssistance,
+    /// Stop an active Enhanced Assistance session, drop pending synthetic input, clear
+    /// overlay hit regions, and notify
+    /// [`Shell::enhanced_assistance_stopped`](crate::Shell::enhanced_assistance_stopped).
+    StopEnhancedAssistance(StopReason),
+    /// Open and stop Enhanced Assistance with this shortcut from now on, or with none.
+    SetEnhancedAssistanceHotkey(Option<(Keysym, Modifiers)>),
+    /// Update the interactive hit-test rectangles for the Enhanced Assistance overlay.
     /// Pointer events inside these rectangles route to the overlay; all other
     /// pointer events pass through to underlying windows and chrome.
-    SetSkydiveHitRegions(Vec<Geometry>),
+    SetEnhancedAssistanceHitRegions(Vec<Geometry>),
     /// Update the secondary visible agent cursor independently of the user's
     /// physical pointer.
     SetAgentCursor {

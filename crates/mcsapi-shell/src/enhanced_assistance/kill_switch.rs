@@ -1,4 +1,4 @@
-//! The keys that stop Skydive, which only a person can press.
+//! The keys that stop Enhanced Assistance, which only a person can press.
 
 use std::time::{Duration, Instant};
 

@@ -48,6 +48,7 @@ mod cursor;
 #[cfg(feature = "kms")]
 mod dmabuf;
 mod elements;
+mod enhanced_assistance;
 mod events;
 mod foreign;
 mod frame_timer;
@@ -87,7 +88,6 @@ mod scene;
 mod seat;
 mod security;
 mod shortcuts;
-mod skydive;
 mod sources;
 mod stage;
 mod start;
@@ -161,7 +161,7 @@ pub(crate) struct Host<S: Shell> {
     /// The GPUI app's windows, when [`Compositor::gpui`] started one.
     #[cfg(feature = "gpui")]
     gpui: Option<gpui::Layer>,
-    skydive: skydive::Session,
+    enhanced_assistance: enhanced_assistance::Session,
     vrr: bool,
     /// Refresh rate of the monitor showing the session window.
     refresh_mhz: u32,

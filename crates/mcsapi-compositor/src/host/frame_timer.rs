@@ -33,7 +33,7 @@ pub(super) enum Tick {
 pub(super) fn start<S: Shell + 'static>(handle: &LoopHandle<'static, Host<S>>) -> Result {
     handle.insert_source(Timer::immediate(), |deadline, (), host| {
         let start = Instant::now();
-        host.skydive_rested(start);
+        host.enhanced_assistance_rested(start);
         let tick = host.render();
         let interval = host.frame_interval();
         if FrameStats::enabled() {

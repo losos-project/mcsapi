@@ -119,16 +119,16 @@ impl<S: Shell> Host<S> {
         if locked {
             frame.clear(Color32F::new(0.06, 0.09, 0.16, 1.0), &[clip])?;
             stage.surfaces(&mut frame, &elements.lock)?;
-            painted.skydive_overlay.0.clear();
+            painted.enhanced_assistance_overlay.0.clear();
         }
         let wants_clean = self.agent.captures.iter().any(|c| c.exclude_overlay);
         let wants_full = self.agent.captures.iter().any(|c| !c.exclude_overlay);
         let wanted = wants_clean || self.screen_capture.wants(false, |id| alone.contains(&id));
         let bare = stage.capture(&mut frame, &mut self.screen_capture, &blits, false, wanted)?;
-        // Paint the topmost Skydive GPUI overlay and agent cursor after
+        // Paint the topmost Enhanced Assistance GPUI overlay and agent cursor after
         // clean capture readback so agent screenshots never see their own
         // annotations or cursor.
-        stage.paint(&mut frame, &mut painted.skydive_overlay)?;
+        stage.paint(&mut frame, &mut painted.enhanced_assistance_overlay)?;
         if matches!(cursor_drawn, cursor::Drawn::Painted) {
             stage.paint(&mut frame, &mut painted.cursor)?;
         }

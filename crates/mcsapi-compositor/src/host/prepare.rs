@@ -69,7 +69,7 @@ impl<S: Shell> Host<S> {
         };
         painter.update(&gl, self.graphics.textures.drain(..));
         #[cfg(feature = "gpui")]
-        for layer in [&mut self.gpui, &mut self.skydive.overlay]
+        for layer in [&mut self.gpui, &mut self.enhanced_assistance.overlay]
             .into_iter()
             .flatten()
         {

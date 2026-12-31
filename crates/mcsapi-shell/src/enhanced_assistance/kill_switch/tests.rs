@@ -15,15 +15,15 @@ impl Escapes {
         }
     }
 
-    /// A person presses `sym` some milliseconds in, while Skydive is active.
+    /// A person presses `sym` some milliseconds in, while Enhanced Assistance is active.
     fn press(&mut self, sym: Keysym, millis: u64) -> KillSwitchAction {
         let now = self.start + Duration::from_millis(millis);
         self.switch
             .on_key(sym, Modifiers::default(), true, false, true, now)
     }
 
-    /// Escape some milliseconds in, as no person presses it while Skydive is
-    /// active: released, injected, or with Skydive not active.
+    /// Escape some milliseconds in, as no person presses it while Enhanced Assistance is
+    /// active: released, injected, or with Enhanced Assistance not active.
     fn escape(&mut self, [pressed, synthetic, active]: [bool; 3], millis: u64) -> KillSwitchAction {
         let now = self.start + Duration::from_millis(millis);
         let none = Modifiers::default();

@@ -41,7 +41,7 @@ impl<S: Shell + 'static> Host<S> {
             self.routing.human_pointer = self.pointer;
         }
         let pos = self.canvas_pos();
-        if self.skydive_takes_motion(pos) {
+        if self.enhanced_assistance_takes_motion(pos) {
             return;
         }
         if self.routing.route == Some(Route::Layer)
@@ -124,7 +124,7 @@ impl<S: Shell + 'static> Host<S> {
         let fingers = matches!(source, AxisSource::Finger | AxisSource::Continuous);
         // libinput ends finger scrolling with an empty event.
         let stop = fingers && h == 0.0 && v == 0.0;
-        self.skydive_scrolled();
+        self.enhanced_assistance_scrolled();
         if self.chrome_scrolls() {
             self.chrome_events.push(Happened::Scrolled(Vec2::new(
                 (-h).nearest(),
