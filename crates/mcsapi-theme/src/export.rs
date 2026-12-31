@@ -76,6 +76,15 @@ fn points(pixels: f32) -> f32 {
     (pixels * 0.75 * 2.0).round() / 2.0
 }
 
+/// A font as GTK's settings name it: the family, and the size in points.
+///
+/// `gtk-font-name` in `settings.ini` takes it, and so do `font-name` and
+/// `monospace-font-name` of the schema `org.gnome.desktop.interface`.
+#[must_use]
+pub fn gtk_font(family: &str, pixels: f32) -> String {
+    format!("{} {}", single_line(family), points(pixels))
+}
+
 /// `settings.ini` for GTK 3 and GTK 4: dark preference, icon and cursor
 /// themes, and the interface font.
 #[must_use]
@@ -86,13 +95,12 @@ pub fn gtk_settings(theme: &Theme) -> String {
          gtk-icon-theme-name={icons}\n\
          gtk-cursor-theme-name={cursor}\n\
          gtk-cursor-theme-size={cursor_size}\n\
-         gtk-font-name={font} {size}\n",
+         gtk-font-name={font}\n",
         dark = u8::from(theme.scheme == Scheme::Dark),
         icons = single_line(&theme.icons.theme),
         cursor = single_line(&theme.icons.cursor),
         cursor_size = theme.icons.cursor_size,
-        font = single_line(&theme.fonts.sans),
-        size = points(theme.fonts.size),
+        font = gtk_font(&theme.fonts.sans, theme.fonts.size),
     )
 }
 
