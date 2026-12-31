@@ -104,6 +104,14 @@ pub enum Command {
     /// Stop listening at a socket [`Command::Sandbox`] opened, and remove
     /// it. Clients already connected through it stay connected.
     CloseSandbox(std::path::PathBuf),
+    /// Tell a window's app that the person picked an item of the menus it
+    /// sent ([`WindowHint::Menus`](crate::WindowHint::Menus)).
+    PickMenuItem {
+        /// The window the menus were shown for.
+        window: WindowId,
+        /// The item's ID.
+        item: String,
+    },
 }
 
 /// A frame read back with [`Command::Capture`].

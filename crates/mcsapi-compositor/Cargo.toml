@@ -17,6 +17,7 @@ mcsapi-canvas.workspace = true
 mcsapi-client-memory.workspace = true
 mcsapi-gl.workspace = true
 mcsapi-kms = { workspace = true, optional = true }
+mcsapi-global-menu = { workspace = true, features = ["server"] }
 mcsapi-nearest.workspace = true
 mcsapi-protocols.workspace = true
 mcsapi-scene.workspace = true

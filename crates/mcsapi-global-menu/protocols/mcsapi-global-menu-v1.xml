@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="mcsapi_global_menu_v1">
+  <copyright>
+    SPDX-License-Identifier: GPL-3.0-only
+  </copyright>
+
+  <description summary="an app's menus outside its windows">
+    An app describes its menus, and the desktop shows them where it shows
+    menus, such as in its top bar, while one of the app's windows has the
+    keyboard. The desktop tells the app what the person picked.
+
+    The menus belong to the process at the other end of the connection. An
+    app may use a connection of its own for this, apart from the one its
+    toolkit has its windows on: the compositor finds the windows by their
+    process.
+  </description>
+
+  <interface name="mcsapi_global_menu_manager_v1" version="1">
+    <description summary="makes global menus">
+      Offered where the desktop shows global menus. Without it, an app shows
+      its menus in its own windows.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop using the manager">
+        Global menus made with it stay.
+      </description>
+    </request>
+
+    <request name="get_global_menu">
+      <description summary="make the app's global menu">
+        A process has one global menu. A newer one takes its place.
+      </description>
+      <arg name="id" type="new_id" interface="mcsapi_global_menu_v1"/>
+    </request>
+  </interface>
+
+  <interface name="mcsapi_global_menu_v1" version="1">
+    <description summary="the menus of one app">
+      The menus are described from the first to the last with open_menu,
+      item, separator and close_menu, and take the place of those shown
+      before with commit.
+    </description>
+
+    <enum name="error">
+      <entry name="unbalanced" value="0" summary="an item outside a menu, a menu closed that was not open, or a commit with a menu open"/>
+      <entry name="too_large" value="1" summary="more than 4096 entries, or menus more than 8 deep"/>
+    </enum>
+
+    <enum name="state" bitfield="true">
+      <entry name="disabled" value="1" summary="shown, but cannot be picked"/>
+      <entry name="switch" value="2" summary="switches something on and off"/>
+      <entry name="on" value="4" summary="what it switches is on"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="take the menus away"/>
+    </request>
+
+    <request name="open_menu">
+      <description summary="start a menu">
+        What follows is in this menu, until close_menu. Inside another menu
+        it is a submenu of that one.
+      </description>
+      <arg name="label" type="string"/>
+    </request>
+
+    <request name="close_menu">
+      <description summary="end the menu that was started last"/>
+    </request>
+
+    <request name="item">
+      <description summary="add an item to the open menu"/>
+      <arg name="id" type="string" summary="what activated names it by"/>
+      <arg name="label" type="string"/>
+      <arg name="shortcut" type="string" allow-null="true" summary="the keys that do the same, as text to show"/>
+      <arg name="state" type="uint" enum="state"/>
+    </request>
+
+    <request name="separator">
+      <description summary="add a line to the open menu"/>
+    </request>
+
+    <request name="commit">
+      <description summary="show the menus described since the last commit"/>
+    </request>
+
+    <event name="activated">
+      <description summary="the person picked an item"/>
+      <arg name="id" type="string"/>
+    </event>
+  </interface>
+</protocol>
