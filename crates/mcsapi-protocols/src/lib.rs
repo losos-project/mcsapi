@@ -8,6 +8,7 @@
 //! - [`output_config`]: the display's mode, power and gamma, for its tools.
 //! - [`foreign`] and [`workspaces`]: windows and workspaces, for taskbars
 //!   and pagers.
+//! - [`global_menu`]: apps' menus, for the shell to show.
 //! - [`capture`]: pictures of the screen and of single windows.
 //! - [`text_input`] and [`input_method`]: text fields, and what types into
 //!   them.
@@ -18,6 +19,7 @@
 pub mod capture;
 pub mod effects;
 pub mod foreign;
+pub mod global_menu;
 mod host;
 pub mod input_method;
 pub mod output_config;

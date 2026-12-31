@@ -25,6 +25,7 @@ smithay-gpui = { path = "crates/smithay-gpui", version = "0.1.0" }
 mcsapi-a11y = { path = "crates/mcsapi-a11y", version = "0.1.0" }
 mcsapi-canvas = { path = "crates/mcsapi-canvas", version = "0.1.0" }
 mcsapi-compositor = { path = "crates/mcsapi-compositor", version = "0.1.0" }
+mcsapi-global-menu = { path = "crates/mcsapi-global-menu", version = "0.1.0" }
 mcsapi-nearest = { path = "crates/mcsapi-nearest", version = "0.1.0" }
 mcsapi-kms = { path = "crates/mcsapi-kms", version = "0.1.0" }
 mcsapi-protocols = { path = "crates/mcsapi-protocols", version = "0.1.0" }

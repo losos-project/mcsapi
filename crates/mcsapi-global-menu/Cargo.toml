@@ -1,0 +1,32 @@
+[package]
+name = "mcsapi-global-menu"
+description = "An app's menus in the desktop's top bar: the menus, the Wayland protocol that carries them, and the app's side of it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# What the generated code writes an item's state with.
+bitflags = { version = "2", optional = true }
+thiserror.workspace = true
+wayland-backend = { version = "0.3", optional = true }
+wayland-client = { version = "0.31", optional = true }
+wayland-scanner = { version = "0.31", optional = true }
+wayland-server = { version = "0.31", optional = true }
+
+[features]
+# The app's side: `Connection`.
+client = ["dep:bitflags", "dep:wayland-backend", "dep:wayland-client", "dep:wayland-scanner"]
+# The protocol's objects as a compositor sees them.
+server = ["dep:bitflags", "dep:wayland-backend", "dep:wayland-scanner", "dep:wayland-server"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"
