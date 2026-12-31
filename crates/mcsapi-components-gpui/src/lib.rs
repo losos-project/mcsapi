@@ -103,7 +103,7 @@ pub use forms::{RadioGroup, Slider, Switch};
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]
-pub use menu_bar::MenuBar;
+pub use menu_bar::{MenuBar, bind_menu_keys};
 #[cfg(feature = "gpui")]
 use metrics::Metrics;
 #[cfg(feature = "gpui")]
