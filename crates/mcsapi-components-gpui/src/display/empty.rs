@@ -82,7 +82,7 @@ impl RenderOnce for Empty {
             .children(self.description.map(|description| {
                 div()
                     .text_size(Measure::text(14.0))
-                    .text_color(t.muted_foreground)
+                    .text_color(t.foreground)
                     .text_center()
                     .child(description)
             }))

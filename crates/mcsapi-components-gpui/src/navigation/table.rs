@@ -64,7 +64,7 @@ impl RenderOnce for Table {
             .flex_col()
             .w_full()
             .text_size(Measure::text(14.0))
-            .child(row(self.header, t.muted_foreground).font_weight(FontWeight::MEDIUM))
+            .child(row(self.header, t.foreground).font_weight(FontWeight::MEDIUM))
             .children(self.rows.into_iter().enumerate().map(|(index, cells)| {
                 row(cells, t.foreground)
                     .id(index)
@@ -75,7 +75,7 @@ impl RenderOnce for Table {
                     .pt(Measure::space(12.0))
                     .flex()
                     .justify_center()
-                    .text_color(t.muted_foreground)
+                    .text_color(t.foreground)
                     .child(caption)
             }))
     }

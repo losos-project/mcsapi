@@ -138,7 +138,7 @@ impl Select {
             .text_size(Measure::text(14.0))
             .text_color(color)
             .child(div().min_w_0().truncate().child(text))
-            .child(div().text_color(t.muted_foreground).child("⌄"))
+            .child("⌄")
     }
 }
 

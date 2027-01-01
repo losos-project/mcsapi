@@ -75,11 +75,7 @@ impl RenderOnce for Tabs {
                     .border_color(gpui::transparent_black())
                     .text_size(Measure::text(14.0))
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(if active {
-                        t.foreground
-                    } else {
-                        t.muted_foreground
-                    })
+                    .text_color(t.foreground)
                     .when(active, |tab| tab.bg(t.muted))
                     .child(tab)
             }))

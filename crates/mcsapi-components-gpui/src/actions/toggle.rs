@@ -64,7 +64,7 @@ impl RenderOnce for Toggle {
                 handler(&!pressed, window, cx);
             }) as Handler<ClickEvent>
         });
-        let (muted, foreground) = (t.muted, t.foreground);
+        let muted = t.muted;
         let mut toggle = pressable(self.id, self.disabled, on_click, &t)
             .role(Role::Button)
             .aria_label(self.label.clone())
@@ -76,15 +76,11 @@ impl RenderOnce for Toggle {
             .border_1()
             .border_color(gpui::transparent_black())
             .text_size(Measure::text(14.0))
-            .text_color(if pressed {
-                t.foreground
-            } else {
-                t.muted_foreground
-            })
+            .text_color(t.foreground)
             .when(pressed, |toggle| toggle.bg(t.muted))
             .child(self.label);
         if !self.disabled {
-            toggle = toggle.hover(move |style| style.bg(muted).text_color(foreground));
+            toggle = toggle.hover(move |style| style.bg(muted));
         }
         toggle
     }

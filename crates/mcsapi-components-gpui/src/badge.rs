@@ -37,7 +37,7 @@ impl RenderOnce for Badge {
         let t = Tokens::get(cx);
         let clear = gpui::transparent_black();
         let (fill, border, text) = match self.variant {
-            BadgeVariant::Secondary => (t.secondary, clear, t.muted_foreground),
+            BadgeVariant::Secondary => (t.secondary, clear, t.foreground),
             BadgeVariant::Destructive => (t.destructive, clear, t.destructive_foreground),
             BadgeVariant::Outline => (clear, t.border, t.foreground),
             BadgeVariant::Default => (t.primary, clear, t.primary_foreground),
@@ -87,7 +87,7 @@ impl RenderOnce for Kbd {
             .bg(t.muted)
             .text_size(Measure::text(12.0))
             .font_weight(FontWeight::MEDIUM)
-            .text_color(t.muted_foreground)
+            .text_color(t.foreground)
             .child(self.0)
     }
 }
