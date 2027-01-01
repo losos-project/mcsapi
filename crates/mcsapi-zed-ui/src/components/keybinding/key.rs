@@ -104,8 +104,7 @@ impl RenderOnce for LabelKey {
     fn render(self, window: &mut Window, _cx: &mut App) -> impl IntoElement {
         let size = self
             .size
-            .map(|size| LabelSize::Custom(size.to_rems(window.rem_size())))
-            .unwrap_or_default();
+            .map_or_default(|size| LabelSize::Custom(size.to_rems(window.rem_size())));
 
         Label::new(self.key)
             .size(size)

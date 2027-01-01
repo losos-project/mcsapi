@@ -48,8 +48,7 @@ pub(super) fn tag_of(surface: &WlSurface) -> (Option<String>, Option<String>) {
         states
             .data_map
             .get::<Tags>()
-            .map(|t| t.0.lock().unwrap_or_else(PoisonError::into_inner).clone())
-            .unwrap_or_default()
+            .map_or_default(|t| t.0.lock().unwrap_or_else(PoisonError::into_inner).clone())
     })
 }
 

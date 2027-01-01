@@ -21,6 +21,8 @@ pub(super) struct Routing {
     pub(super) touch: Option<TouchSlot>,
     /// Keys whose press the shell consumed; their release is consumed too.
     pub(super) consumed_keys: HashSet<u32>,
+    /// Keys down that switched the keyboard's layout; no client gets those.
+    pub(super) layout_keys: HashSet<u32>,
     /// Whether the latest input was injected; see `Shell::input_source`.
     pub(super) synthetic: bool,
     /// Last physical pointer position from the seat, kept independent of

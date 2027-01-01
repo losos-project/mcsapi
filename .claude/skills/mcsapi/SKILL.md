@@ -66,7 +66,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these with `--locked` on stable,
-beta, and the MSRV (`rust-version`, 1.95), plus `cargo audit`. Run fmt, clippy,
+beta, and the MSRV (`rust-version`, 1.100), plus `cargo audit`. Run fmt, clippy,
 and tests before pushing; commit `Cargo.lock` changes.
 
 ## Hot reload

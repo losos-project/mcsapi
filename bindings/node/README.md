@@ -12,7 +12,7 @@ as with the Rust API.
 
 ## Build
 
-Requires Rust 1.95+, Bun, Node.js 22.18+, and `libxkbcommon-dev` on Debian/Ubuntu.
+Requires Rust 1.100+, Bun, Node.js 22.18+, and `libxkbcommon-dev` on Debian/Ubuntu.
 
 ```sh
 bun install        # one bun.lock, at the root of the repository

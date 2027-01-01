@@ -54,7 +54,7 @@ toolkit and a compositor can use `mcsapi` without either starter crate.
 
 ## Quick start
 
-Requires Rust 1.95 or later. On Linux, Smithay needs the xkbcommon development
+Requires Rust 1.100 or later. On Linux, Smithay needs the xkbcommon development
 library (`libxkbcommon-dev` on Debian/Ubuntu).
 
 ```rust
@@ -124,12 +124,11 @@ Debian/Ubuntu its build prerequisites include `libwayland-dev`,
 `libxkbcommon-dev`, `libxkbcommon-x11-dev`, `libfontconfig1-dev`,
 `libssl-dev`, and `libvulkan-dev`, plus a C/C++ compiler and `pkg-config`.
 Runtime use also requires a display and compatible graphics drivers.
-GPUI is Zed's in-tree GPUI (`github.com/zed-industries/zed`), pinned by
-revision in the workspace `Cargo.toml`, with `gpui_platform` choosing Wayland
-or X11 at run time. A git dependency's `[patch]` section does not reach the
-workspace that depends on it, so a workspace building GPUI repeats Zed's
-`async-task` and `calloop` patches from mcsapi's `Cargo.toml`, and pins
-`calloop` to the patched 0.14.3 with
+GPUI comes from its own repository (`github.com/zed-industries/gpui`), pinned
+by revision in the workspace `Cargo.toml`, with `gpui_platform` choosing
+Wayland or X11 at run time. A git dependency's `[patch]` section does not
+reach the workspace that depends on it, so a workspace building GPUI repeats
+the `calloop` patch from mcsapi's `Cargo.toml`, and pins `calloop` to the patched 0.14.3 with
 `cargo update -p calloop@0.14.5 --precise 0.14.3` when the resolver picks a
 newer release from crates.io.
 

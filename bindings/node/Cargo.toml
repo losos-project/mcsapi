@@ -2,7 +2,7 @@
 name = "mcsapi-node"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 description = "Node.js/TypeScript bindings for mcsapi"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/mcsapi"

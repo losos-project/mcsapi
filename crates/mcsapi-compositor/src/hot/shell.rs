@@ -38,6 +38,7 @@ impl<S: Shell> Shell for super::Hot<S> {
         fn pointer_motion(&mut self, at: (i32, i32));
         fn pointer_up(&mut self);
         fn key(&mut self, key: &KeyInput) -> KeyRoute;
+        fn layout_switched(&mut self, name: &str);
         fn gesture(&mut self, event: &mcsapi_shell::GestureEvent) -> bool;
         fn client_request(&mut self, window: WindowId, request: ClientRequest);
         fn paint_background(&mut self, painter: &Painter, screen: Rect);

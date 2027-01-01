@@ -1,6 +1,6 @@
 //! Dialogs in a window of their own.
 
-use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, TaskExt, Window, div, px};
 use mcsapi_components_gpui::{
     Button, ButtonVariant, ErrorDialog, NativeDialog, Tokens, typography,
 };
@@ -55,13 +55,11 @@ pub(super) fn native_dialog(
         [any(Button::new("Open window")
             .variant(ButtonVariant::Outline)
             .on_click(|_, _, cx| {
-                let opened =
-                    NativeDialog::new("mcsapi widget gallery").open(cx, |_, cx| SampleDialog {
+                NativeDialog::new("mcsapi widget gallery")
+                    .open(cx, |_, cx| SampleDialog {
                         focus: cx.focus_handle(),
-                    });
-                if let Err(error) = opened {
-                    tracing::warn!(%error, "could not open the dialog window");
-                }
+                    })
+                    .detach_and_log_err(cx);
             }))],
     )])
 }
@@ -78,12 +76,11 @@ pub(super) fn error_dialog(
         [any(Button::new("Apply theme")
             .variant(ButtonVariant::Outline)
             .on_click(|_, _, cx| {
-                let dialog = ErrorDialog::new(&Sample::error())
+                ErrorDialog::new(&Sample::error())
                     .docs(Sample::docs())
-                    .title("mcsapi widget gallery");
-                if let Err(error) = dialog.open(cx) {
-                    tracing::warn!(%error, "could not open the dialog window");
-                }
+                    .title("mcsapi widget gallery")
+                    .open(cx)
+                    .detach_and_log_err(cx);
             }))],
     )])
 }

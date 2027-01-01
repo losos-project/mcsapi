@@ -59,12 +59,15 @@ impl Render for Bar {
 
 pub fn open_bar(cx: &mut App) {
     let bounds = Bounds::new(Point::default(), size(px(1280.), px(Bar::height())));
-    cx.open_window(
+    let window = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             ..WindowOptions::default()
         },
         |_, cx| cx.new(|_| Bar { clicks: 0 }),
-    )
-    .expect("the bar opens");
+    );
+    cx.spawn(async move |_| {
+        window.await.expect("the bar opens");
+    })
+    .detach();
 }

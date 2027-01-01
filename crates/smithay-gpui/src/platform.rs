@@ -16,10 +16,10 @@ use std::sync::Arc;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::channel::oneshot;
 use gpui::{
-    Action, ActivityGuard, AnyWindowHandle, BackgroundExecutor, ClipboardItem, CursorStyle,
-    ForegroundExecutor, Keymap, Menu, MenuItem, PathPromptOptions, Platform, PlatformDisplay,
-    PlatformKeyboardLayout, PlatformKeyboardMapper, PlatformTextSystem, PlatformWindow, Task,
-    ThermalState, WindowAppearance, WindowKind, WindowParams,
+    Action, ActivityGuard, AnyWindowHandle, ClipboardItem, CursorStyle, ForegroundExecutor, Keymap,
+    Menu, MenuItem, PathPromptOptions, Platform, PlatformDisplay, PlatformInfo,
+    PlatformKeyboardLayout, PlatformTextSystem, PlatformWindow, Task, ThermalState,
+    WindowAppearance, WindowKind, WindowParams,
 };
 
 use crate::display::OutputDisplay;
@@ -67,7 +67,7 @@ impl SmithayPlatform {
 
 impl Platform for SmithayPlatform {
     forward! {
-        background_executor() -> BackgroundExecutor;
+        platform_info() -> PlatformInfo;
         foreground_executor() -> ForegroundExecutor;
         text_system() -> Arc<dyn PlatformTextSystem>;
         quit();
@@ -91,7 +91,7 @@ impl Platform for SmithayPlatform {
         on_reopen(callback: Box<dyn FnMut()>);
         on_system_sleep(callback: Box<dyn FnMut()>);
         on_system_wake(callback: Box<dyn FnMut()>);
-        set_menus(menus: Vec<Menu>, keymap: &Keymap);
+        install_menus(menus: &[Menu], keymap: &Keymap);
         set_dock_menu(menu: Vec<MenuItem>, keymap: &Keymap);
         on_app_menu_action(callback: Box<dyn FnMut(&dyn Action)>);
         on_will_open_app_menu(callback: Box<dyn FnMut()>);
@@ -110,7 +110,6 @@ impl Platform for SmithayPlatform {
         read_credentials(url: &str) -> Task<anyhow::Result<Option<(String, Vec<u8>)>>>;
         delete_credentials(url: &str) -> Task<anyhow::Result<()>>;
         keyboard_layout() -> Box<dyn PlatformKeyboardLayout>;
-        keyboard_mapper() -> Rc<dyn PlatformKeyboardMapper>;
         on_keyboard_layout_change(callback: Box<dyn FnMut()>);
     }
 
@@ -130,6 +129,8 @@ impl Platform for SmithayPlatform {
         Some(self.display.clone())
     }
 
+    fn on_displays_changed(&self, _callback: Box<dyn FnMut()>) {}
+
     fn active_window(&self) -> Option<AnyWindowHandle> {
         None
     }
@@ -146,18 +147,18 @@ impl Platform for SmithayPlatform {
         let title = options
             .titlebar
             .and_then(|bar| bar.title)
-            .map(|title| title.to_string())
-            .unwrap_or_default();
+            .map_or_default(|title| title.to_string());
         let id = WindowId(handle.window_id().as_u64());
+        let size = options.window_bounds.get_bounds().size;
         let popup = match &options.kind {
-            WindowKind::AnchoredPopup(popup) => Some(Popup::placed(popup, options.bounds.size)),
+            WindowKind::AnchoredPopup(popup) => Some(Popup::placed(popup, size)),
             _ => None,
         };
         let state = WindowState::open(
             id,
             self.link.clone(),
             self.display.clone(),
-            options.bounds.size,
+            size,
             title,
             popup,
         )?;

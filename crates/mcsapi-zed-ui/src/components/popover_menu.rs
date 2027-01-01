@@ -7,8 +7,8 @@ use crate::handlers::{MenuBuilder, SharedMenu, SharedWindowHandler};
 use std::rc::Rc;
 
 use gpui::{
-    Anchor, AnyElement, AnyView, App, ElementId, Entity, IntoElement, ManagedView, Pixels, Point,
-    Window, point, prelude::FluentBuilder, px,
+    Anchor, AnyElement, AnyView, App, ElementId, Entity, ManagedView, Pixels, Point, Window, point,
+    prelude::FluentBuilder, px,
 };
 
 use crate::prelude::*;
@@ -165,13 +165,5 @@ impl<M: ManagedView> PopoverMenu<M> {
                 Anchor::TopCenter | Anchor::BottomCenter => point(px(0.), px(0.)),
             }
         })
-    }
-}
-
-impl<M: ManagedView> IntoElement for PopoverMenu<M> {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
