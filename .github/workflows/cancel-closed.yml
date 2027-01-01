@@ -1,0 +1,34 @@
+# Stop a pull request's runs when it closes.
+#
+# A merge is built again on main and a closed pull request is not built at
+# all, so nothing needs the result. Left running, those builds hold the
+# runners that open pull requests and main wait for.
+#
+# Each job below enters the `concurrency` group of one workflow's run for the
+# pull request, and GitHub cancels what is in that group at once. The job
+# calls a workflow that does nothing, so it never needs a runner: a job that
+# does would wait behind the very runs it is there to stop.
+#
+# Every workflow that starts on `pull_request` belongs in the list, spelled as
+# its own `concurrency.group` comes out.
+name: cancel closed
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  stop:
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - CI-refs/pull/${{ github.event.pull_request.number }}/merge
+          - code-rules-${{ github.event.pull_request.number }}
+          - pr-rules-${{ github.event.pull_request.number }}
+    concurrency:
+      group: ${{ matrix.group }}
+      cancel-in-progress: true
+    uses: ./.github/workflows/nothing.yml
