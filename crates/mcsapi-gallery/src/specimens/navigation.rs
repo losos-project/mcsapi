@@ -41,7 +41,7 @@ pub(super) const SPECIMENS: &[Specimen] = &[
         category: Category::Navigation,
         source: "shadcn/ui",
         summary: "A stack of collapsibles separated by rules.",
-        api: &["accordion_item"],
+        api: &["Collapsible"],
     },
     Specimen {
         name: "Table",
