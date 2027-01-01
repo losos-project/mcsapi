@@ -1,0 +1,20 @@
+{
+  "limit": 200,
+  "exclude": [
+    "\\.md$",
+    "\\.json$",
+    "\\.lock$",
+    "\\.patch$",
+    "\\.(png|jpe?g|gif|webp|ico|icns|svg|woff2?|ttf|otf|wasm|flac|gpg)$",
+    "(^|/)LICENSE[^/]*$",
+    "^LICENSES/"
+  ],
+  "baseline": {
+    ".github/release": 205,
+    ".github/workflows/ci.yml": 250,
+    "bindings/node/index.js": 783,
+    "crates/mcsapi-shell/src/shell.rs": 304,
+    "crates/mcsapi-zed-icons/src/icons.rs": 323,
+    "crates/mcsapi-zed-theme/src/styles/colors.rs": 351
+  }
+}

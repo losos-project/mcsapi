@@ -1,0 +1,34 @@
+{
+  "crates/mcsapi-scene/src/blurrer/levels.rs": {
+    "inline-test": 1,
+    "open-field": 5
+  },
+  "crates/mcsapi-scene/src/blurrer/program.rs": {
+    "open-field": 8
+  },
+  "crates/mcsapi-scene/src/blurrer/region.rs": {
+    "inline-test": 1,
+    "open-field": 6
+  },
+  "crates/mcsapi-scene/src/cursor/surface.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-scene/src/paint/program.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-scene/src/pass.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-scene/src/pictures.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-scene/src/rasterizer.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-scene/src/renderer.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-scene/src/surfaces.rs": {
+    "inline-test": 1
+  }
+}

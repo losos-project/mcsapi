@@ -1,0 +1,8 @@
+{
+  "crates/mcsapi-gallery/src/gpui_gallery.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-gallery/src/lib.rs": {
+    "open-field": 7
+  }
+}

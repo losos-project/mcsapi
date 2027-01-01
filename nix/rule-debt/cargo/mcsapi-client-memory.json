@@ -1,0 +1,17 @@
+{
+  "crates/mcsapi-client-memory/src/layout.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/mcsapi-client-memory/src/memory.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-client-memory/src/read.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/mcsapi-client-memory/src/write.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  }
+}

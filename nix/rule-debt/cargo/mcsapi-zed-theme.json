@@ -1,0 +1,32 @@
+{
+  "crates/mcsapi-zed-theme/src/appearance.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-zed-theme/src/color_space.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-zed-theme/src/scale/set.rs": {
+    "open-field": 33
+  },
+  "crates/mcsapi-zed-theme/src/styles/accents.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-zed-theme/src/styles/colors.rs": {
+    "open-field": 144
+  },
+  "crates/mcsapi-zed-theme/src/styles/colors/theme_styles.rs": {
+    "open-field": 7
+  },
+  "crates/mcsapi-zed-theme/src/styles/players.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-zed-theme/src/styles/status.rs": {
+    "open-field": 45
+  },
+  "crates/mcsapi-zed-theme/src/styles/system.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-zed-theme/src/theme.rs": {
+    "open-field": 9
+  }
+}

@@ -236,7 +236,7 @@ the default address, so start the server and the tools appear in either.
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo losos-rules --clippy --workspace --all-targets
 cargo test --workspace
 cargo run -p mcsapi --example desktop
 cargo check --workspace --all-targets --features mcsapi/gpui
@@ -277,17 +277,18 @@ The root is a virtual manifest, so features are named per crate
 The example is headless: it prints placements without requiring a GPU or
 display.
 
-## Line limit
+## Code rules
 
 No source file may pass 200 lines, so a person can read the code without help.
-`bun tools/check-lines/check-lines.ts` (also the `line-limit` flake check) fails
-a new file over the limit and any file in `tools/check-lines/line-limit.json`
-that grows. After splitting one of those files by purpose, run it with
-`--update` to write the shorter lengths down.
+[CLAUDE.md](CLAUDE.md) lists this and the other rules, which are LosOS's, and
+`bun nix/check-code.ts` checks them all (also the `code-rules` flake check and
+workflow). What was there before is listed in `nix/`, and those lists only get
+shorter: after fixing something, run the check that found it with `--update`.
+`nix develop` has `cargo losos-rules`, which also runs Clippy with its lints.
 
 ## Design rules
 
-The `design-rules` flake check fails gray text, a fixed colour, font or size, a
+`bun nix/check-code.ts` also fails gray text, a fixed colour, font or size, a
 scrolling page without a `ScrollArea`, a tick box, and an address, a path or a
 name written into the code. The tool is
 [cargo-losos-rules](https://github.com/losos-project/common/tree/main/crates/cargo-losos-rules),
