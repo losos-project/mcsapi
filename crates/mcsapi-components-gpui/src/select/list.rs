@@ -4,6 +4,7 @@ use gpui::{
     Anchored, App, ElementId, Entity, ParentElement, Role, SharedString, Stateful, Styled, Window,
     anchored, div, point, prelude::*, px,
 };
+use ui::EntryMark;
 
 use super::{Select, set_open};
 use crate::{Measure, ScrollArea, Tokens};
@@ -60,6 +61,7 @@ impl Select {
             .aria_label(option.clone())
             .aria_selected(chosen)
             .flex()
+            .items_center()
             .justify_between()
             .px(Measure::space(8.0))
             .py(Measure::space(6.0))
@@ -67,7 +69,7 @@ impl Select {
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .child(div().min_w_0().child(option.clone()))
-            .children(chosen.then_some("✓"))
+            .child(EntryMark::Choice(chosen).draw(&t.marks()))
             .on_click(move |_, window, cx: &mut App| {
                 set_open(&open, false, cx);
                 if let Some(handler) = &handler {

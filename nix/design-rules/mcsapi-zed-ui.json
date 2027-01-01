@@ -103,16 +103,12 @@
     "crates/mcsapi-zed-ui/src/components/chip.rs": {
       "fixed-size": 2
     },
-    "crates/mcsapi-zed-ui/src/components/choice_card.rs": {
-      "tick-box": 1
-    },
     "crates/mcsapi-zed-ui/src/components/choice_card/preview.rs": {
       "fixed-size": 1
     },
     "crates/mcsapi-zed-ui/src/components/choice_card/render.rs": {
       "fixed-size": 5,
-      "gray-text": 1,
-      "tick-box": 4
+      "gray-text": 1
     },
     "crates/mcsapi-zed-ui/src/components/collab/collab_notification.rs": {
       "fixed-size": 5,
@@ -127,6 +123,10 @@
     },
     "crates/mcsapi-zed-ui/src/components/context_menu/aside.rs": {
       "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/mark.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
     },
     "crates/mcsapi-zed-ui/src/components/context_menu/render.rs": {
       "fixed-size": 3
@@ -293,8 +293,7 @@
     },
     "crates/mcsapi-zed-ui/src/components/notification/alert_modal/preview.rs": {
       "fixed-size": 9,
-      "gray-text": 3,
-      "tick-box": 1
+      "gray-text": 3
     },
     "crates/mcsapi-zed-ui/src/components/notification/announcement_toast.rs": {
       "fixed-size": 4,
@@ -331,21 +330,6 @@
     },
     "crates/mcsapi-zed-ui/src/components/tab_bar/preview.rs": {
       "fixed-size": 1
-    },
-    "crates/mcsapi-zed-ui/src/components/toggle.rs": {
-      "tick-box": 2
-    },
-    "crates/mcsapi-zed-ui/src/components/toggle/checkbox.rs": {
-      "gray-text": 1,
-      "tick-box": 2
-    },
-    "crates/mcsapi-zed-ui/src/components/toggle/checkbox/preview.rs": {
-      "fixed-size": 1,
-      "tick-box": 13
-    },
-    "crates/mcsapi-zed-ui/src/components/toggle/checkbox/render.rs": {
-      "fixed-size": 1,
-      "tick-box": 1
     },
     "crates/mcsapi-zed-ui/src/components/toggle/switch/preview.rs": {
       "fixed-size": 1

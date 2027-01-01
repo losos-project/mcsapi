@@ -434,8 +434,8 @@
       "free-function": 1
     },
     "crates/mcsapi-gallery/src/gpui_gallery/switches.rs": {
-      "free-function": 3,
-      "short-name": 3
+      "free-function": 2,
+      "short-name": 2
     },
     "crates/mcsapi-gallery/src/gpui_gallery/tests.rs": {
       "constant": 1
@@ -1229,7 +1229,7 @@
       "constant": 2
     },
     "crates/mcsapi-zed-ui/src/components/toggle.rs": {
-      "free-function": 2
+      "free-function": 1
     },
     "crates/mcsapi-zed-ui/src/components/toggle/switch_field.rs": {
       "long-doc-comment": 1

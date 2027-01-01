@@ -9,7 +9,7 @@ impl Component for ChoiceCard {
     }
 
     fn description() -> &'static str {
-        "A clickable card for a single choice, with a radio or checkbox indicator, a label, and an optional description."
+        "A clickable card for a single choice, with a radio or switch indicator, a label, and an optional description."
     }
 
     fn preview(_window: &mut Window, _cx: &mut App) -> AnyElement {
@@ -49,33 +49,33 @@ impl Component for ChoiceCard {
                 ],
             ))
             .child(example_group_with_title(
-                "Checkbox",
+                "Switch",
                 vec![
                     single_example(
                         "Unselected",
-                        Self::checkbox("choice-checkbox-unselected", "Unselected option", false)
+                        Self::switch("choice-switch-unselected", "Unselected option", false)
                             .into_any_element(),
                     ),
                     single_example(
                         "Selected",
-                        Self::checkbox("choice-checkbox-selected", "Selected option", true)
+                        Self::switch("choice-switch-selected", "Selected option", true)
                             .into_any_element(),
                     ),
                     single_example(
                         "With Description",
-                        Self::checkbox("choice-checkbox-description", "Option", true)
+                        Self::switch("choice-switch-description", "Option", true)
                             .description("A longer explanation of what this option does.")
                             .into_any_element(),
                     ),
                     single_example(
                         "Invalid",
-                        Self::checkbox("choice-checkbox-invalid", "Invalid option", false)
+                        Self::switch("choice-switch-invalid", "Invalid option", false)
                             .invalid(true)
                             .into_any_element(),
                     ),
                     single_example(
                         "Selected and Invalid",
-                        Self::checkbox("choice-checkbox-selected-invalid", "Invalid option", true)
+                        Self::switch("choice-switch-selected-invalid", "Invalid option", true)
                             .invalid(true)
                             .into_any_element(),
                     ),
@@ -97,9 +97,9 @@ impl Component for ChoiceCard {
                         .into_any_element(),
                     ),
                     single_example(
-                        "Checkbox",
-                        Self::checkbox(
-                            "choice-checkbox-long-text",
+                        "Switch",
+                        Self::switch(
+                            "choice-switch-long-text",
                             "Include terminal output, diagnostics, and recently opened buffers as additional context",
                             false,
                         )

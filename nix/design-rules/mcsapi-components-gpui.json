@@ -48,110 +48,32 @@
     }
   },
   "old": {
-    "crates/mcsapi-components-gpui/src/actions/button.rs": {
-      "fixed-size": 1
-    },
     "crates/mcsapi-components-gpui/src/actions/toggle.rs": {
-      "fixed-size": 4,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/alert.rs": {
-      "fixed-size": 4,
-      "gray-text": 1
+      "fixed-size": 2
     },
     "crates/mcsapi-components-gpui/src/badge.rs": {
-      "fixed-size": 6,
-      "gray-text": 2
-    },
-    "crates/mcsapi-components-gpui/src/checkbox.rs": {
-      "fixed-size": 4,
-      "gray-text": 1,
-      "tick-box": 3
-    },
-    "crates/mcsapi-components-gpui/src/display.rs": {
-      "fixed-size": 1
-    },
-    "crates/mcsapi-components-gpui/src/display/card.rs": {
-      "fixed-size": 7,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/display/empty.rs": {
-      "fixed-size": 7,
-      "gray-text": 1
+      "fixed-size": 2
     },
     "crates/mcsapi-components-gpui/src/display/error_alert.rs": {
       "fixed-size": 1
     },
     "crates/mcsapi-components-gpui/src/display/typography.rs": {
-      "fixed-font": 1,
-      "fixed-size": 1,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/fields.rs": {
-      "fixed-size": 1
-    },
-    "crates/mcsapi-components-gpui/src/forms/radio.rs": {
-      "fixed-size": 3
+      "fixed-font": 1
     },
     "crates/mcsapi-components-gpui/src/forms/slider.rs": {
       "fixed-size": 1
     },
-    "crates/mcsapi-components-gpui/src/forms/switch.rs": {
-      "fixed-size": 3
-    },
     "crates/mcsapi-components-gpui/src/menu_bar.rs": {
       "fixed-size": 1
     },
-    "crates/mcsapi-components-gpui/src/navigation/breadcrumb.rs": {
-      "fixed-size": 3,
-      "gray-text": 2
-    },
-    "crates/mcsapi-components-gpui/src/navigation/collapsible.rs": {
-      "fixed-size": 5,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/navigation/table.rs": {
-      "fixed-size": 4,
-      "gray-text": 2
-    },
     "crates/mcsapi-components-gpui/src/navigation/tabs.rs": {
-      "fixed-size": 5,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/osd.rs": {
-      "fixed-size": 4
-    },
-    "crates/mcsapi-components-gpui/src/overlays.rs": {
-      "fixed-size": 4,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/overlays/alert_dialog.rs": {
       "fixed-size": 2
     },
-    "crates/mcsapi-components-gpui/src/overlays/dialog.rs": {
-      "fixed-size": 3
-    },
     "crates/mcsapi-components-gpui/src/overlays/error_dialog.rs": {
-      "fixed-font": 1,
-      "fixed-size": 5,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/overlays/native_dialog.rs": {
-      "fixed-size": 1
-    },
-    "crates/mcsapi-components-gpui/src/pagination.rs": {
-      "fixed-size": 1
-    },
-    "crates/mcsapi-components-gpui/src/select.rs": {
-      "fixed-size": 3,
-      "gray-text": 1
-    },
-    "crates/mcsapi-components-gpui/src/select/list.rs": {
-      "fixed-size": 4
+      "fixed-font": 1
     },
     "crates/mcsapi-components-gpui/src/toast.rs": {
-      "fixed-size": 4,
-      "gray-text": 1
+      "fixed-size": 1
     }
   }
 }

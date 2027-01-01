@@ -7,10 +7,10 @@ use gpui::ClickEvent;
 
 enum ChoiceCardKind {
     Radio,
-    Checkbox,
+    Switch,
 }
 
-/// A full-width, clickable card representing a single choice, with a leading radio or checkbox
+/// A full-width, clickable card representing a single choice, with a leading radio or switch
 /// indicator, a label, and an optional description.
 ///
 /// The card owns its focus, click handling, and accessibility semantics. Place related cards in
@@ -38,14 +38,14 @@ impl ChoiceCard {
         Self::new(id, ChoiceCardKind::Radio, label, is_selected)
     }
 
-    /// A card for an independently toggled choice, with a checkbox indicator.
+    /// A card for an independently toggled choice, with a switch indicator.
     /// Place sibling cards in a `Role::Group` container.
-    pub fn checkbox(
+    pub fn switch(
         id: impl Into<ElementId>,
         label: impl Into<SharedString>,
         is_selected: bool,
     ) -> Self {
-        Self::new(id, ChoiceCardKind::Checkbox, label, is_selected)
+        Self::new(id, ChoiceCardKind::Switch, label, is_selected)
     }
 
     fn new(

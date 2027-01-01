@@ -1,21 +1,24 @@
-//! A switch between on and off.
+//! A switch between on and off, the one control for a yes-or-no choice.
 
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled,
-    Toggled, Window, div, prelude::*, px,
+    App, ClickEvent, Div, ElementId, IntoElement, ParentElement, RenderOnce, Role, SharedString,
+    Styled, Toggled, Window, div, prelude::*, px,
 };
+use ui::EntryMark;
 
-use crate::{Handler, Tokens, actions::pressable};
+use crate::{Handler, Measure, Tokens, actions::pressable};
 
-/// shadcn's Switch.
+/// shadcn's Switch. There is no tick box: whatever is on or off is one of
+/// these, and a row that can be picked draws [`Switch::track`].
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Switch {
     id: ElementId,
     on: bool,
     label: Option<SharedString>,
+    name: Option<SharedString>,
     disabled: bool,
     on_change: Option<Handler<bool>>,
 }
@@ -27,6 +30,7 @@ impl Switch {
             id: id.into(),
             on,
             label: None,
+            name: None,
             disabled: false,
             on_change: None,
         }
@@ -35,6 +39,12 @@ impl Switch {
     /// Sets the text beside the switch; clicking it toggles too.
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// Names a switch without a label for screen readers.
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
@@ -49,6 +59,13 @@ impl Switch {
         self.on_change = Some(Rc::new(handler));
         self
     }
+
+    /// The switch's picture alone, for a row that is the control itself. The
+    /// row reports the clicks, `Role::Switch` and the state.
+    #[must_use]
+    pub fn track(on: bool, tokens: &Tokens) -> Div {
+        EntryMark::Switch(on).draw(&tokens.marks())
+    }
 }
 
 impl RenderOnce for Switch {
@@ -60,33 +77,31 @@ impl RenderOnce for Switch {
                 handler(&!on, window, cx);
             }) as Handler<ClickEvent>
         });
-        // Off is a dark, bordered pill with a dim knob, like the web
-        // interface's; on fills with the accent.
-        let track = div()
-            .flex_none()
-            .w(px(32.0))
-            .h(px(18.0))
-            .p(px(2.0))
-            .flex()
-            .items_center()
-            .rounded_full()
-            .border_1()
-            .when(on, |track| {
-                track.justify_end().bg(t.primary).border_color(t.primary)
-            })
-            .when(!on, |track| track.bg(t.field).border_color(t.border))
-            .child(div().size(px(12.0)).rounded_full().bg(if on {
-                t.primary_foreground
-            } else {
-                t.muted_foreground
-            }));
+        let name = self.name.or_else(|| self.label.clone());
+        let ring = t.ring;
         pressable(self.id, self.disabled, on_click, &t)
             .role(Role::Switch)
-            .aria_label(self.label.clone().unwrap_or_default())
+            .aria_label(name.unwrap_or_default())
             .aria_toggled(Toggled::from(on))
-            .gap(px(8.0))
-            .rounded_full()
-            .child(track)
-            .children(self.label)
+            // Tab reaches it; only the keys show the ring, not a click.
+            .when(!self.disabled, |row| {
+                row.tab_index(0)
+                    .focus(|style| style)
+                    .focus_visible(move |style| style.border_color(ring))
+            })
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .rounded(px(4.0))
+            .justify_start()
+            .gap(Measure::space(8.0))
+            // A long label wraps where there is no room for it.
+            .flex_initial()
+            .min_w_0()
+            .max_w_full()
+            .child(Self::track(on, &t))
+            .children(
+                self.label
+                    .map(|label| div().min_w_0().text_size(Measure::text(14.0)).child(label)),
+            )
     }
 }

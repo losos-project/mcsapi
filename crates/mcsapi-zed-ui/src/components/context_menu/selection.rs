@@ -30,9 +30,9 @@ impl ContextMenu {
             matches!(
                 item,
                 ContextMenuItem::Entry(ContextMenuEntry {
-                    toggle: Some((_, true)),
+                    mark: Some(mark),
                     ..
-                })
+                }) if mark.is_on()
             )
         });
         if let Some(ix) = toggled_ix {

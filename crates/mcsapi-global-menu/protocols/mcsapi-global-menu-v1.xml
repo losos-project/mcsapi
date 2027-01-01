@@ -15,7 +15,7 @@
     process.
   </description>
 
-  <interface name="mcsapi_global_menu_manager_v1" version="1">
+  <interface name="mcsapi_global_menu_manager_v1" version="2">
     <description summary="makes global menus">
       Offered where the desktop shows global menus. Without it, an app shows
       its menus in its own windows.
@@ -35,7 +35,7 @@
     </request>
   </interface>
 
-  <interface name="mcsapi_global_menu_v1" version="1">
+  <interface name="mcsapi_global_menu_v1" version="2">
     <description summary="the menus of one app">
       The menus are described from the first to the last with open_menu,
       item, separator and close_menu, and take the place of those shown
@@ -50,7 +50,8 @@
     <enum name="state" bitfield="true">
       <entry name="disabled" value="1" summary="shown, but cannot be picked"/>
       <entry name="switch" value="2" summary="switches something on and off"/>
-      <entry name="on" value="4" summary="what it switches is on"/>
+      <entry name="on" value="4" summary="what it switches is on, or it is the one chosen"/>
+      <entry name="choice" value="8" summary="one of several, of which one is chosen" since="2"/>
     </enum>
 
     <request name="destroy" type="destructor">

@@ -87,7 +87,7 @@ pub struct Element {
     pub focused: bool,
     /// Whether it is disabled.
     pub disabled: bool,
-    /// Checked state of checkboxes and toggles.
+    /// Checked state of switches and toggles.
     pub toggled: Option<bool>,
     /// Selected state of list items, tabs and the like.
     pub selected: Option<bool>,

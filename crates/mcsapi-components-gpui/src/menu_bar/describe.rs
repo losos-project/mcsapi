@@ -1,9 +1,13 @@
-//! GPUI's menus as the desktop and the bar in the window take them.
+//! The app's menus as the desktop and the bar in the window take them.
 
 use std::collections::HashMap;
 
-use gpui::{Action, App, KeybindingKeystroke, MenuItem};
-pub(super) use mcsapi_global_menu::{Entry, Item, Menu};
+use gpui::{Action, App, KeybindingKeystroke};
+pub(super) use mcsapi_global_menu::{Entry, Mark};
+use mcsapi_global_menu::{Item, Menu};
+use ui::EntryMark;
+
+use super::MenuItem;
 
 /// The menus and what their items do.
 pub(super) struct Described {
@@ -13,7 +17,7 @@ pub(super) struct Described {
 }
 
 impl Described {
-    pub(super) fn new(menus: Vec<gpui::Menu>, cx: &App) -> Self {
+    pub(super) fn new(menus: Vec<super::Menu>, cx: &App) -> Self {
         let mut described = Self {
             menus: Vec::new(),
             actions: HashMap::new(),
@@ -31,37 +35,38 @@ impl Described {
     }
 
     /// Nothing in a menu that is disabled can be picked.
-    fn menu(&mut self, menu: gpui::Menu, disabled: bool, cx: &App) -> Menu {
-        let disabled = disabled || menu.disabled;
-        let entries = menu.items.into_iter();
+    fn menu(&mut self, menu: super::Menu, disabled: bool, cx: &App) -> Menu {
+        let (name, items, off) = menu.into_parts();
+        let disabled = disabled || off;
         Menu {
-            label: menu.name.to_string(),
-            entries: entries
-                .filter_map(|entry| self.entry(entry, disabled, cx))
+            label: name.to_string(),
+            entries: items
+                .into_iter()
+                .map(|entry| self.entry(entry, disabled, cx))
                 .collect(),
         }
     }
 
-    fn entry(&mut self, entry: MenuItem, within_disabled: bool, cx: &App) -> Option<Entry> {
-        Some(match entry {
+    fn entry(&mut self, entry: MenuItem, within_disabled: bool, cx: &App) -> Entry {
+        match entry {
             MenuItem::Separator => Entry::Separator,
             MenuItem::Submenu(menu) => Entry::Menu(self.menu(menu, within_disabled, cx)),
-            // Only macOS has these.
-            MenuItem::SystemMenu(_) => return None,
             MenuItem::Action {
                 name,
                 action,
-                checked,
+                mark,
                 disabled,
-                ..
             } => Entry::Item(Item {
                 label: name.to_string(),
                 shortcut: Self::shortcut(&*action, cx),
                 disabled: disabled || within_disabled,
-                checked: checked.then_some(true),
+                mark: mark.map(|mark| match mark {
+                    EntryMark::Switch(on) => Mark::Switch(on),
+                    EntryMark::Choice(chosen) => Mark::Choice(chosen),
+                }),
                 id: self.remember(action),
             }),
-        })
+        }
     }
 
     /// Names an action: by its own name, and a number if an item before has
@@ -112,11 +117,11 @@ impl Described {
 mod tests {
     use gpui::{KeyBinding, TestAppContext, actions};
 
-    use super::*;
+    use super::{super::Menu, Described, Entry, Item, Mark, MenuItem};
 
     actions!(menu_bar_test, [New, Hidden]);
 
-    fn items(menu: &Menu) -> Vec<&Item> {
+    fn items(menu: &mcsapi_global_menu::Menu) -> Vec<&Item> {
         let items = menu.entries.iter().filter_map(|entry| match entry {
             Entry::Item(item) => Some(item),
             Entry::Menu(_) | Entry::Separator => None,
@@ -128,19 +133,22 @@ mod tests {
     fn an_item_has_its_keys_and_its_action(cx: &mut TestAppContext) {
         let described = cx.update(|cx| {
             cx.bind_keys([KeyBinding::new("ctrl-shift-n", New, None)]);
-            let file = gpui::Menu::new("File").items([
+            let file = Menu::new("File").items([
                 MenuItem::action("New folder", New),
                 MenuItem::separator(),
                 MenuItem::action("Again", New),
-                MenuItem::action("Hidden files", Hidden).checked(true),
+                MenuItem::action("Hidden files", Hidden).switch(false),
+                MenuItem::action("By name", Hidden).choice(true),
             ]);
             Described::new(vec![file], cx)
         });
         let items = items(&described.menus[0]);
         assert_eq!(items[0].shortcut.as_deref(), Some("Ctrl+Shift+N"));
-        assert_eq!(items[0].checked, None);
+        assert_eq!(items[0].mark, None);
         assert_ne!(items[0].id, items[1].id, "each can be told apart");
-        assert_eq!((items[2].checked, &items[2].shortcut), (Some(true), &None));
+        assert_eq!(items[2].shortcut, None);
+        assert_eq!(items[2].mark, Some(Mark::Switch(false)));
+        assert_eq!(items[3].mark, Some(Mark::Choice(true)));
         let again = described.action(&items[1].id).unwrap();
         assert!(again.partial_eq(&New));
         assert!(described.action("unknown").is_none());
@@ -148,7 +156,7 @@ mod tests {
 
     #[gpui::test]
     fn nothing_in_a_disabled_menu_can_be_picked(cx: &mut TestAppContext) {
-        let file = gpui::Menu::new("File")
+        let file = Menu::new("File")
             .items([MenuItem::action("New folder", New)])
             .disabled(true);
         let described = cx.update(|cx| Described::new(vec![file], cx));

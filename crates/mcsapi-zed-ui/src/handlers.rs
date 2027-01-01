@@ -10,7 +10,7 @@ pub(crate) type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 /// A [`ClickHandler`] that several elements of one component run.
 pub(crate) type SharedClickHandler = Arc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
-/// Runs with the new state when a checkbox or a switch is clicked.
+/// Runs with the new state when a switch is clicked.
 pub(crate) type SharedToggleHandler = Rc<dyn Fn(&ToggleState, &mut Window, &mut App)>;
 
 /// Runs when the pointer enters an element (`true`) or leaves it (`false`).

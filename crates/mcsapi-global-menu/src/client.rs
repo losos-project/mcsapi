@@ -1,13 +1,13 @@
 //! The app's side: a Wayland connection of its own that carries the menus.
 
 use wayland_client::{
-    ConnectError, DispatchError, EventQueue, QueueHandle,
+    ConnectError, DispatchError, EventQueue, Proxy as _, QueueHandle,
     backend::WaylandError,
     globals::{BindError, GlobalError, registry_queue_init},
 };
 
 use crate::{
-    Entry, Item, Menu,
+    Entry, Item, Mark, Menu,
     protocol::client::mcsapi_global_menu_v1::{McsapiGlobalMenuV1, State},
 };
 
@@ -65,7 +65,7 @@ impl Connection {
     ) -> Result<Self, Error> {
         let (globals, events) = registry_queue_init::<Events>(&wayland)?;
         let queue = events.handle();
-        let manager = globals.bind::<events::Manager, _, _>(&queue, 1..=1, ())?;
+        let manager = globals.bind::<events::Manager, _, _>(&queue, 1..=2, ())?;
         let menu = manager.get_global_menu(&queue, ());
         manager.destroy();
         wayland.flush()?;
@@ -106,15 +106,24 @@ impl Connection {
             Self::fitting(&item.id),
             Self::fitting(&item.label),
             item.shortcut.as_deref().map(Self::fitting),
-            Self::state(item),
+            self.state(item),
         );
     }
 
-    fn state(item: &Item) -> State {
+    /// A desktop from before choices is told of the chosen one as a switch.
+    fn state(&self, item: &Item) -> State {
+        let on = item.mark.is_some_and(Mark::is_on);
+        let (switch, choice) = match item.mark {
+            None => (false, false),
+            Some(Mark::Switch(_)) => (true, false),
+            Some(Mark::Choice(_)) if self.menu.version() >= 2 => (false, true),
+            Some(Mark::Choice(chosen)) => (chosen, false),
+        };
         let mut state = State::empty();
         state.set(State::Disabled, item.disabled);
-        state.set(State::Switch, item.checked.is_some());
-        state.set(State::On, item.checked == Some(true));
+        state.set(State::Switch, switch);
+        state.set(State::Choice, choice);
+        state.set(State::On, on);
         state
     }
 

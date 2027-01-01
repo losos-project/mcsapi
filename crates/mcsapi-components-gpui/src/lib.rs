@@ -21,7 +21,7 @@
 //! )
 //! ```
 //!
-//! Buttons, toggles, badges, checkboxes, switches, alerts, separators,
+//! Buttons, toggles, badges, switches, alerts, separators,
 //! labels, progress bars and tooltips are drawn by Zed's `ui` components
 //! (vendored as `mcsapi-zed-ui`), whose Zed theme is built from the same
 //! tokens: `Tokens::install` installs both, and `install_theme` also
@@ -46,8 +46,6 @@ mod alert;
 mod assets;
 #[cfg(feature = "gpui")]
 mod badge;
-#[cfg(feature = "gpui")]
-mod checkbox;
 #[cfg(feature = "gpui")]
 mod dialog_height;
 #[cfg(feature = "gpui")]
@@ -98,8 +96,6 @@ pub use assets::Assets;
 #[cfg(feature = "gpui")]
 pub use badge::{Badge, BadgeVariant, Kbd};
 #[cfg(feature = "gpui")]
-pub use checkbox::Checkbox;
-#[cfg(feature = "gpui")]
 pub use display::{
     AspectRatio, Avatar, Card, Empty, ErrorAlert, Label, Progress, Separator, Skeleton, Spinner,
     blockquote, typography,
@@ -115,7 +111,7 @@ pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]
 pub use measure::Measure;
 #[cfg(feature = "gpui")]
-pub use menu_bar::{MenuBar, bind_menu_keys};
+pub use menu_bar::{Menu, MenuBar, MenuItem, bind_menu_keys};
 #[cfg(feature = "gpui")]
 use metrics::Metrics;
 #[cfg(feature = "gpui")]

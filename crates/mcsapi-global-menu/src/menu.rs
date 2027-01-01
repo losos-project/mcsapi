@@ -31,8 +31,27 @@ pub struct Item {
     pub shortcut: Option<String>,
     /// Shown, but cannot be picked.
     pub disabled: bool,
-    /// Whether what it switches is on, for an item that switches something.
-    pub checked: Option<bool>,
+    /// What it shows, for an item that sets something.
+    pub mark: Option<Mark>,
+}
+
+/// What an [`Item`] that sets something shows. None has a check mark.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Mark {
+    /// Turns something on and off.
+    Switch(bool),
+    /// One of several, of which one is chosen.
+    Choice(bool),
+}
+
+impl Mark {
+    /// Whether it is on, or the one chosen.
+    #[must_use]
+    pub const fn is_on(self) -> bool {
+        match self {
+            Self::Switch(on) | Self::Choice(on) => on,
+        }
+    }
 }
 
 impl Menu {
