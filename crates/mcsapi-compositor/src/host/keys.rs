@@ -2,7 +2,7 @@
 
 use smithay::input::keyboard::{FilterResult, KeysymHandle, ModifiersState};
 
-use super::Host;
+use super::{Host, keymap::Keymap};
 use mcsapi_protocols::input_method::InputMethod;
 use mcsapi_shell::{KeyInput, KeyRoute, Shell};
 
@@ -37,6 +37,15 @@ impl<S: Shell + 'static> Host<S> {
                 }
                 return FilterResult::Intercept(());
             }
+        }
+        // The key that switches the layout did so already. No client gets it:
+        // a guest's system would take it for its own Caps Lock.
+        let released = !pressed && self.routing.layout_keys.remove(&keycode);
+        if released || pressed && Keymap::switches(modified) {
+            if pressed {
+                self.routing.layout_keys.insert(keycode);
+            }
+            return FilterResult::Intercept(());
         }
         // A locked session's keys all go to the locker.
         if self.lock.locked {

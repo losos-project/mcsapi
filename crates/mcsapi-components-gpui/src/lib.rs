@@ -65,6 +65,8 @@ mod metrics;
 #[cfg(feature = "gpui")]
 mod navigation;
 #[cfg(feature = "gpui")]
+mod osd;
+#[cfg(feature = "gpui")]
 mod overlays;
 #[cfg(feature = "gpui")]
 mod pagination;
@@ -108,6 +110,8 @@ pub use menu_bar::{MenuBar, bind_menu_keys};
 use metrics::Metrics;
 #[cfg(feature = "gpui")]
 pub use navigation::{Collapsible, Table, Tabs, accordion_item, breadcrumb};
+#[cfg(feature = "gpui")]
+pub use osd::{Osd, OsdHost};
 #[cfg(feature = "gpui")]
 pub use overlays::{AlertDialog, AlertDialogAction, Dialog, ErrorDialog, NativeDialog};
 #[cfg(feature = "gpui")]

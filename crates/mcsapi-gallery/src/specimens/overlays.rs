@@ -43,4 +43,11 @@ pub(super) const SPECIMENS: &[Specimen] = &[
         summary: "A brief notice in the corner that dismisses itself.",
         api: &["toast", "toasts", "Toast", "Toaster"],
     },
+    Specimen {
+        name: "On-Screen Display",
+        category: Category::Overlays,
+        source: "mcsapi",
+        summary: "What a key just did, such as the volume, over everything for a moment.",
+        api: &["Osd", "OsdHost"],
+    },
 ];

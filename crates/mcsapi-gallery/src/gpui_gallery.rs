@@ -77,6 +77,7 @@ pub(crate) const RENDERERS: &[(&str, Renderer)] = &[
     ("Error Dialog", dialog_windows::error_dialog),
     ("Tooltip", notices::tooltips),
     ("Toast", notices::toast_demo),
+    ("On-Screen Display", notices::osd_demo),
     ("Workspace Bar", shell::workspace_bar),
 ];
 

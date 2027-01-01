@@ -85,7 +85,8 @@ pub enum Command {
         layout: String,
         /// Variants, one per layout (`nodeadkeys`), or empty.
         variant: String,
-        /// Options (`grp:alt_shift_toggle`), or empty.
+        /// Options (`grp:alt_shift_toggle`), or empty for none with the
+        /// layouts named.
         options: String,
     },
     /// Listen on a Unix socket at `socket` for the clients of one sandbox,
