@@ -84,10 +84,9 @@ impl RenderOnce for Switch {
             .role(Role::Switch)
             .aria_label(name.unwrap_or_default())
             .aria_toggled(Toggled::from(on))
-            // Tab reaches it; only the keys show the ring, not a click.
+            // Only the keys show the ring, not a click.
             .when(!self.disabled, |row| {
-                row.tab_index(0)
-                    .focus(|style| style)
+                row.focus(|style| style)
                     .focus_visible(move |style| style.border_color(ring))
             })
             .border_1()
