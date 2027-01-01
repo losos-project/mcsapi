@@ -199,6 +199,15 @@ scrolling. Under the nested winit backend only two-finger scrolling arrives
 (winit drops pinch and swipe events on Linux), and its end is inferred after
 50 ms without motion; a libinput backend gets all of them through the same path.
 
+## Swipes from a screen's edge
+
+`mcsapi-compositor` asks `Shell::hold_press` at every primary press that is not
+on a panel. A shell that answers `Hold::Wait` is asked again at each motion,
+and nobody gets the press until it says whose it is: `Hold::Take` gives it to
+the shell, with the motion and the release after it, and `Hold::Give` gives it
+to what it was on, from where it began. A press that ends while it waits is a
+click. derisk tells a swipe that goes back from a tap this way.
+
 ## TypeScript bindings
 
 [`bindings/node`](bindings/node) is a native Node.js addon (napi-rs) exposing

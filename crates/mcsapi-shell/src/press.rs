@@ -18,6 +18,19 @@ pub enum Press {
     Handled,
 }
 
+/// What happens to a press that [`Shell::hold_press`](crate::Shell::hold_press) was asked about.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Hold {
+    /// Whoever it is on gets it, with the motion since.
+    #[default]
+    Give,
+    /// Nobody gets it yet. Let go now, it is a click where it began.
+    Wait,
+    /// The shell has it: [`Shell::pointer_motion`](crate::Shell::pointer_motion) and
+    /// [`Shell::pointer_up`](crate::Shell::pointer_up) follow.
+    Take,
+}
+
 /// A key press or release, offered to [`Shell::key`](crate::Shell::key) before anyone else.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct KeyInput {

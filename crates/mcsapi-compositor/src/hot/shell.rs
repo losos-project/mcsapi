@@ -35,6 +35,7 @@ impl<S: Shell> Shell for super::Hot<S> {
         fn tick(&mut self);
         fn needs_frame(&mut self) -> bool;
         fn chrome_wants_pointer(&self, at: (i32, i32)) -> bool;
+        fn hold_press(&mut self, from: (i32, i32), to: (i32, i32)) -> mcsapi_shell::Hold;
         fn pointer_down(&mut self, at: (i32, i32), time_ms: u64) -> mcsapi_shell::Press;
         fn pointer_motion(&mut self, at: (i32, i32));
         fn pointer_up(&mut self);

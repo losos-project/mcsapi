@@ -7,12 +7,14 @@ use smithay::{
     utils::{Logical, Point},
 };
 
-use super::{gestures::GestureRoute, pointer::Route};
+use super::{gestures::GestureRoute, held::Held, pointer::Route};
 
 #[derive(Default)]
 pub(super) struct Routing {
     pub(super) route: Option<Route>,
     pub(super) buttons: u32,
+    /// A press that waits for what the shell makes of it.
+    held: Option<Held>,
     /// A content press was cut off by `Host::cancel_pointer_route`; its
     /// releases still go to Smithay so its pressed-button state clears.
     pub(super) cancelled_press: bool,
@@ -28,4 +30,21 @@ pub(super) struct Routing {
     /// Last physical pointer position from the seat, kept independent of
     /// synthetic agent pointer moves.
     pub(super) human_pointer: Point<f64, Logical>,
+}
+
+impl Routing {
+    /// Keeps a press until the shell knows what it is.
+    pub(super) const fn hold(&mut self, press: Held) {
+        self.held = Some(press);
+    }
+
+    /// The press that waits.
+    pub(super) const fn held(&self) -> Option<Held> {
+        self.held
+    }
+
+    /// Ends the wait.
+    pub(super) const fn let_go(&mut self) -> Option<Held> {
+        self.held.take()
+    }
 }
