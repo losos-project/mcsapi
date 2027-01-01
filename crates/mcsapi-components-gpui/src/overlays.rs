@@ -130,7 +130,7 @@ fn header(tokens: &Tokens, title: SharedString, description: Option<SharedString
         .children(description.map(|description| {
             div()
                 .text_size(Measure::text(14.0))
-                .text_color(tokens.muted_foreground)
+                .text_color(tokens.foreground)
                 .child(description)
         }))
 }

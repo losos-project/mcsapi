@@ -66,7 +66,7 @@ impl RenderOnce for Card {
             card = card.child(
                 div()
                     .text_size(Measure::text(14.0))
-                    .text_color(t.muted_foreground)
+                    .text_color(t.foreground)
                     .child(description),
             );
         }
