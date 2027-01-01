@@ -72,6 +72,7 @@ are reimplementations in Rust and GPUI, not copies of the React source.
 | --- | --- | --- |
 | Error alert | `ErrorAlert` | An `mcsapi_ui::Error` (a miette report) as a destructive alert: message, causes, help, code, and "Learn more" into the documentation section the error names, offline copy first (`mcsapi_ui::error`). |
 | Native dialog | `NativeDialog` | A dialog in a window of its own, modal to the app's window (a transient dialog on X11, an `xdg_dialog_v1` modal child on Wayland in the GPUI version), sized to its content, closed by Escape or the window's close button. `NativeDialog::actions` is its button row (`mcsapi_ui::dialog::DialogAction`s, Enter answering the default and Escape the cancel), and `parent` takes a portal's `parent_window` (`mcsapi_ui::dialog::ParentWindow`), not yet attached to the other process's window. Where the backend draws every window into one surface, such as the mcsapi compositor, it is a `Modal` in the app's window instead. |
+| On-screen display | `Osd`, `OsdHost` | What a key just did, for a moment: an icon, a line of text and, for a volume or a brightness, a bar with the percentage. `OsdHost::show` shows one over an app's window; a shell places `Osd` itself. |
 | Error dialog | `ErrorDialog` | The same error as an alert dialog, built on `NativeDialog`: the message as its title, "Copy details", "Learn more" and "OK"; it shows while the app holds an error and "OK" or Escape clears it. |
 
 ## Not ported yet (shadcn/ui)

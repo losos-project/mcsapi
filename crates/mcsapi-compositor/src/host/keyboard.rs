@@ -2,7 +2,7 @@
 
 use smithay::{
     backend::input::KeyState,
-    input::keyboard::{KeyboardTarget as _, Keycode},
+    input::keyboard::{KeyboardTarget as _, Keycode, Layout},
     utils::SERIAL_COUNTER,
 };
 
@@ -42,6 +42,11 @@ impl<S: Shell> Host<S> {
         {
             let seat = self.seat.clone();
             focus.modifiers(&seat, self, now, SERIAL_COUNTER.next_serial());
+        }
+        let layout = now.serialized.layout_effective;
+        if layout != held.serialized.layout_effective {
+            self.redraw.dirty = true;
+            self.shell.layout_switched(self.keymap.name(Layout(layout)));
         }
         // Typing into a window is waiting on it, as a click is.
         if pressed {

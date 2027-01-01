@@ -4,7 +4,7 @@ use gpui::{
     Context, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px,
 };
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Empty, ScrollArea, Select, Toaster, Tokens, typography,
+    Badge, BadgeVariant, Empty, OsdHost, ScrollArea, Select, Toaster, Tokens, typography,
 };
 
 use super::{GalleryView, RENDERERS};
@@ -130,5 +130,6 @@ impl Render for GalleryView {
                     .child(content),
             )
             .child(Toaster)
+            .child(OsdHost)
     }
 }
