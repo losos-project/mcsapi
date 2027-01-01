@@ -1,0 +1,15 @@
+{
+  "crates/mcsapi-gl/src/mesh.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-gl/src/software.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-gl/src/texture.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-gl/src/vertices.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  }
+}

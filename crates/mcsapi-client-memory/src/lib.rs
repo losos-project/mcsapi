@@ -5,6 +5,8 @@
 //! atomic reads and writes, so a client that does so spoils its own picture
 //! and nothing else. Smithay catches the signal for a file that was cut short.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod layout;
 mod memory;
 mod read;

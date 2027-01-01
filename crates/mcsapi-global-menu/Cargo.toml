@@ -22,11 +22,5 @@ client = ["dep:bitflags", "dep:wayland-backend", "dep:wayland-client", "dep:wayl
 # The protocol's objects as a compositor sees them.
 server = ["dep:bitflags", "dep:wayland-backend", "dep:wayland-scanner", "dep:wayland-server"]
 
-[lints.rust]
-unsafe_code = "forbid"
-
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"
+[lints]
+workspace = true

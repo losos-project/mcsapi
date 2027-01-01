@@ -1,0 +1,21 @@
+{
+  "crates/mcsapi-kms/src/connected.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/mcsapi-kms/src/copier.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-kms/src/displays.rs": {
+    "open-field": 8
+  },
+  "crates/mcsapi-kms/src/gamma.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-kms/src/lib.rs": {
+    "open-field": 11
+  },
+  "crates/mcsapi-kms/src/present.rs": {
+    "inline-test": 1
+  }
+}

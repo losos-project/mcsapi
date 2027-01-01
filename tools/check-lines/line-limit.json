@@ -1,6 +1,0 @@
-{
-  "bindings/node/index.js": 783,
-  "crates/mcsapi-shell/src/shell.rs": 304,
-  "crates/mcsapi-zed-icons/src/icons.rs": 323,
-  "crates/mcsapi-zed-theme/src/styles/colors.rs": 360
-}

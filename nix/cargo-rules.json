@@ -1,0 +1,1393 @@
+{
+  "exclude": [],
+  "adopting": [
+    "allow-attribute",
+    "local-lints",
+    "no-std"
+  ],
+  "baseline": {
+    "bindings/node/Cargo.toml": {
+      "local-lints": 3,
+      "no-std": 1
+    },
+    "bindings/node/src/ids.rs": {
+      "constant": 1,
+      "free-function": 5
+    },
+    "bindings/node/src/lib.rs": {
+      "free-function": 1
+    },
+    "bindings/node/src/preview.rs": {
+      "free-function": 1
+    },
+    "bindings/node/src/types.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-a11y/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-a11y/src/atspi.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-a11y/src/graft.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-a11y/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-a11y/src/merger.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-a11y/src/snapshot.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/mcsapi-canvas/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-canvas/src/access.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-canvas/src/canvas.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-canvas/src/color.rs": {
+      "constant": 3,
+      "short-name": 16
+    },
+    "crates/mcsapi-canvas/src/geometry/point.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-canvas/src/geometry/rect.rs": {
+      "constant": 6
+    },
+    "crates/mcsapi-canvas/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-canvas/src/paint/fill.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-canvas/src/paint/mesh.rs": {
+      "short-name": 3
+    },
+    "crates/mcsapi-canvas/src/paint/outline.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-canvas/src/paint/tessellate.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-canvas/src/sense.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-canvas/src/texture.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-canvas/tests/canvas.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-canvas/tests/shapes.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-client-memory/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-client-memory/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-client-memory/src/memory.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-client-memory/src/read.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-client-memory/src/write.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-components-gpui/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-components-gpui/src/actions.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/actions/button.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-components-gpui/src/assets.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-components-gpui/src/dialog_height.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-components-gpui/src/display.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/display/loading.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/display/typography.rs": {
+      "free-function": 12,
+      "short-name": 1
+    },
+    "crates/mcsapi-components-gpui/src/fields.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/forms/radio.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/forms/slider.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/input/keys.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/input/marks.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-components-gpui/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-components-gpui/src/menu_bar.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-components-gpui/src/menu_bar/keys.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/navigation/breadcrumb.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/navigation/collapsible.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/osd.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-components-gpui/src/overlays.rs": {
+      "free-function": 4
+    },
+    "crates/mcsapi-components-gpui/src/overlays/error_dialog.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-components-gpui/src/overlays/native_dialog.rs": {
+      "constant": 1,
+      "long-doc-comment": 3
+    },
+    "crates/mcsapi-components-gpui/src/pagination.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-components-gpui/src/select.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-components-gpui/src/select/list.rs": {
+      "constant": 1,
+      "short-name": 2
+    },
+    "crates/mcsapi-components-gpui/src/toast.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-components-gpui/src/tokens.rs": {
+      "free-function": 3,
+      "short-name": 1
+    },
+    "crates/mcsapi-components-gpui/src/tooltip.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-compositor/examples/gpui_bar/bar.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/examples/gpui_bar/main.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/examples/tiling/layout.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-compositor/examples/tiling/main.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/examples/tiling/paint.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-compositor/examples/tiling/shell.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-compositor/src/frames.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1,
+      "short-name": 2
+    },
+    "crates/mcsapi-compositor/src/host.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-compositor/src/host/automation.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/bare_seat.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/blurs.rs": {
+      "constant": 1,
+      "free-function": 5
+    },
+    "crates/mcsapi-compositor/src/host/bounds.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/client.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/clipboard.rs": {
+      "constant": 4,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/clipboard/keep.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-compositor/src/host/clipboard/transfer.rs": {
+      "constant": 2,
+      "free-function": 4
+    },
+    "crates/mcsapi-compositor/src/host/clipboard/write.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/cursor.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/dmabuf.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/dmabuf/copied.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/enhanced_assistance/takeover.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-compositor/src/host/frame_timer.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/gpui/access/tests.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-compositor/src/host/hints.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/inject.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-compositor/src/host/input.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/keys.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/layer_shell.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/layer_shell/draw.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/lock.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/output.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/pointer.rs": {
+      "short-name": 2
+    },
+    "crates/mcsapi-compositor/src/host/present.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/responding.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/run.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/security.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/sources.rs": {
+      "free-function": 6
+    },
+    "crates/mcsapi-compositor/src/host/testing/app/wire.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-compositor/src/host/timing.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/timing/roots.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-compositor/src/host/toplevel.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/host/toplevel/activation.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-compositor/src/host/toplevel/icon.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-compositor/src/host/toplevel/tag.rs": {
+      "free-function": 2,
+      "short-name": 1
+    },
+    "crates/mcsapi-compositor/src/hot.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-compositor/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-gallery/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-gallery/src/bin/mcsapi-gallery.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/buttons.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/cards.rs": {
+      "free-function": 4,
+      "short-name": 4
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/dialog_windows.rs": {
+      "free-function": 2,
+      "short-name": 2
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/dialogs.rs": {
+      "free-function": 2,
+      "short-name": 2
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/disclosure.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/loading.rs": {
+      "free-function": 3,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/menus.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/navigation.rs": {
+      "constant": 2,
+      "free-function": 4,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/notices.rs": {
+      "free-function": 3,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/page.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/pickers.rs": {
+      "constant": 2,
+      "free-function": 4,
+      "short-name": 4
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/rows.rs": {
+      "free-function": 3,
+      "short-name": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/scrolling.rs": {
+      "free-function": 2,
+      "short-name": 2
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/shapes.rs": {
+      "free-function": 3,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/shell.rs": {
+      "free-function": 2,
+      "short-name": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/sidebar.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/state.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/switches.rs": {
+      "free-function": 3,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/tests.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/text_fields.rs": {
+      "free-function": 3,
+      "short-name": 3
+    },
+    "crates/mcsapi-gallery/src/gpui_gallery/type_scale.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-gallery/src/lib.rs": {
+      "constant": 2,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/actions.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/display.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/forms.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/mod.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/navigation.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/overlays.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gallery/src/specimens/shell.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-gl/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-gl/src/context.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-gl/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-gl/src/mesh.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-gl/src/open.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-gl/src/smithay_texture.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-gl/src/software.rs": {
+      "allow-attribute": 1,
+      "constant": 1,
+      "free-function": 5,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-gl/src/texture.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-gl/src/vertices.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-gl/tests/drawing/boundary.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-gl/tests/drawing/pictures.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-global-menu/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-global-menu/src/client.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-global-menu/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-hardened-malloc/src/lib.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-hardened-malloc/src/symbols.rs": {
+      "constant": 3,
+      "free-function": 3
+    },
+    "crates/mcsapi-hardened-malloc/src/sys.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-hardened-malloc/tests/global.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-kms/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-kms/src/connected.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-kms/src/copier.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-kms/src/displays.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-kms/src/gamma.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-kms/src/gpu.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-kms/src/lib.rs": {
+      "constant": 1,
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-kms/src/mesa.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-kms/src/open.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-kms/src/present.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-mcp/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-mcp/src/lib.rs": {
+      "constant": 1,
+      "free-function": 7,
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-mcp/src/main.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-mcp/src/server.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-mcp/tests/tools/main.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-protocols/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-protocols/src/bus_menu.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/capture.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/capture/deliver.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-protocols/src/capture/dmabuf.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-protocols/src/capture/session.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-protocols/src/capture/shm.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/mcsapi-protocols/src/capture/window.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-protocols/src/effects.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/effects/region.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-protocols/src/foreign.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/foreign/wlr/handle.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-protocols/src/global_menu.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-protocols/src/input_method.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/input_method/field.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-protocols/src/input_method/protocol.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-protocols/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/output_config.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/output_config/heads.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-protocols/src/text_input.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/src/workspaces.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-protocols/tests/global_menu/desktop.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-runtime/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-runtime/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-scene/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-scene/src/blurrer.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-scene/src/blurrer/program.rs": {
+      "constant": 6
+    },
+    "crates/mcsapi-scene/src/blurrer/region.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "short-name": 2
+    },
+    "crates/mcsapi-scene/src/cursor/surface.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-scene/src/damage.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-scene/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-scene/src/paint/program.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-scene/src/pass.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-scene/src/pass/tests.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-scene/src/pictures.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-scene/src/rasterizer.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-scene/src/readback.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-scene/src/refresh.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-scene/src/renderer.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-scene/src/surfaces.rs": {
+      "free-function": 4,
+      "short-name": 2
+    },
+    "crates/mcsapi-shell/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-shell/src/client.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-shell/src/command.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-shell/src/enhanced_assistance/cursor.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-shell/src/enhanced_assistance/kill_switch.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-shell/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-shell/src/output_timing.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-shell/src/placement.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-shell/src/runtime.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-theme/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-theme/src/builtin.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-theme/src/color.rs": {
+      "constant": 2,
+      "long-doc-comment": 1,
+      "short-name": 14
+    },
+    "crates/mcsapi-theme/src/density.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-theme/src/export.rs": {
+      "free-function": 7,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-theme/src/export/android.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-theme/src/export/css.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-theme/src/export/json_document.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-theme/src/file.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-theme/src/file/apply.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-theme/src/file/lines.rs": {
+      "free-function": 4
+    },
+    "crates/mcsapi-theme/src/file/write.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-theme/src/lib.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-theme/src/library.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-ui/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi-ui/src/dialog.rs": {
+      "long-doc-comment": 2,
+      "short-name": 1
+    },
+    "crates/mcsapi-ui/src/error.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-ui/src/error/doc_link.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-ui/src/error/docs.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-ui/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-component/Cargo.toml": {
+      "local-lints": 4,
+      "no-std": 1
+    },
+    "crates/mcsapi-zed-component/src/component.rs": {
+      "long-doc-comment": 6
+    },
+    "crates/mcsapi-zed-component/src/component_layout.rs": {
+      "free-function": 4
+    },
+    "crates/mcsapi-zed-component/src/registry.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "short-name": 1
+    },
+    "crates/mcsapi-zed-component/src/status.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-icons/Cargo.toml": {
+      "local-lints": 4,
+      "no-std": 1
+    },
+    "crates/mcsapi-zed-icons/build.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-icons/src/embedded.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-menu/Cargo.toml": {
+      "local-lints": 4,
+      "no-std": 1
+    },
+    "crates/mcsapi-zed-menu/src/menu.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-theme/Cargo.toml": {
+      "local-lints": 4,
+      "no-std": 1
+    },
+    "crates/mcsapi-zed-theme/src/active.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-theme/src/client_decorations.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-zed-theme/src/color_space.rs": {
+      "free-function": 4,
+      "short-name": 4
+    },
+    "crates/mcsapi-zed-theme/src/default_colors.rs": {
+      "constant": 5,
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/black_white.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/blues.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/cool_grays.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/greens.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/metals.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/natural_grays.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/oranges.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/pinks.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/reds.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/teals.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/violets.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/default_colors/scales/yellows.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/fallback_themes.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/fallback_themes/one_dark.rs": {
+      "constant": 5,
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-theme/src/mcsapi.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-theme/src/mcsapi/from_tokens.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-theme/src/mcsapi/from_tokens/roles.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-zed-theme/src/scale.rs": {
+      "allow-attribute": 1,
+      "constant": 13,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-theme/src/schema.rs": {
+      "allow-attribute": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-theme/src/styles/colors.rs": {
+      "allow-attribute": 1
+    },
+    "crates/mcsapi-zed-theme/src/styles/colors/lookup.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-theme/src/styles/players.rs": {
+      "allow-attribute": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-theme/src/styles/status.rs": {
+      "allow-attribute": 1
+    },
+    "crates/mcsapi-zed-theme/src/styles/system.rs": {
+      "allow-attribute": 1
+    },
+    "crates/mcsapi-zed-theme/src/theme.rs": {
+      "constant": 1,
+      "long-doc-comment": 3
+    },
+    "crates/mcsapi-zed-theme/src/theme_settings_provider.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-theme/src/ui_density.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-zed-ui-macros/Cargo.toml": {
+      "local-lints": 4
+    },
+    "crates/mcsapi-zed-ui-macros/src/derive_register_component.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui-macros/src/dynamic_spacing.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui-macros/src/ui_macros.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/Cargo.toml": {
+      "local-lints": 4,
+      "no-std": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/preview.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/preview/projects.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/preview/worktrees.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/render/icon.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/render/metadata.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/avatar.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/banner.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_like/accessibility.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_like/common.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_like/shape.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_like/style.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_link.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/copy_button.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/split_button.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/text_button.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/button/text_button/traits.rs": {
+      "long-doc-comment": 6
+    },
+    "crates/mcsapi-zed-ui/src/components/button/toggle_button.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/button/toggle_button/preview.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/button/toggle_button/preview/filled.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/toggle_button/preview/outlined.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/callout.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/chip.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/choice_card.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/collab/update_button/render.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/persistent.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/selection.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/cell.rs": {
+      "free-function": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/interaction.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/options.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/render_context.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/render_header.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/render_row.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/resize_handles.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/scrollbars.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/table_row.rs": {
+      "long-doc-comment": 5,
+      "short-name": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/tests/resizable_drag.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/facepile.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/group.rs": {
+      "free-function": 8
+    },
+    "crates/mcsapi-zed-ui/src/components/icon.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/icon/any_icon.rs": {
+      "short-name": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/icon/icon_decoration.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/indent_guides.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/indent_guides/layout.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/key.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/modifiers.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/preview.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/render.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/text.rs": {
+      "free-function": 5
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding_hint.rs": {
+      "long-doc-comment": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding_hint/affixes.rs": {
+      "long-doc-comment": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/label/highlighted_label.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/spinner_label.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/text_label.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/label/text_label/code_spans.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/text_label/style.rs": {
+      "long-doc-comment": 7
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_container.rs": {
+      "short-name": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_item/aria.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/navigable.rs": {
+      "allow-attribute": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/popover.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/popover_menu.rs": {
+      "short-name": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/popover_menu/handle.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/redistributable_columns.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/redistributable_columns/bind.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/redistributable_columns/drag_preview.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/redistributable_columns/hidden.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/redistributable_columns/resize_handles.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/right_click_menu.rs": {
+      "free-function": 1,
+      "short-name": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/right_click_menu/open.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/auto_hide.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/geometry.rs": {
+      "constant": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/paint.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/state.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/visibility.rs": {
+      "constant": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/with_scrollbar.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/stack.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/sticky_items.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/sticky_items/anchor.rs": {
+      "free-function": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tab.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/switch_field.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tooltip.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/mcsapi-zed-ui/src/styles/appearance.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/styles/elevation.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/styles/spacing.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/styles/typography.rs": {
+      "long-doc-comment": 5
+    },
+    "crates/mcsapi-zed-ui/src/styles/units.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/traits/styled_ext.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/ui.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/utils.rs": {
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/utils/apca_contrast.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/utils/apca_contrast/minimum_contrast.rs": {
+      "free-function": 3
+    },
+    "crates/mcsapi-zed-ui/src/utils/color_contrast.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/utils/constants.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/mcsapi-zed-ui/src/utils/control_characters.rs": {
+      "constant": 3,
+      "free-function": 3,
+      "long-doc-comment": 2
+    },
+    "crates/mcsapi-zed-ui/src/utils/corner_solver.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/utils/format_distance.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi-zed-ui/src/utils/format_distance/distance_string.rs": {
+      "free-function": 4
+    },
+    "crates/mcsapi-zed-ui/src/utils/format_distance/tests.rs": {
+      "allow-attribute": 4
+    },
+    "crates/mcsapi-zed-ui/src/utils/search_input.rs": {
+      "constant": 2
+    },
+    "crates/mcsapi/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/mcsapi/src/layout.rs": {
+      "free-function": 2
+    },
+    "crates/mcsapi/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/mcsapi/src/widgets.rs": {
+      "free-function": 2
+    },
+    "crates/smithay-gpui/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/smithay-gpui/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/smithay-gpui/src/runtime.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/smithay-gpui/tests/common/views.rs": {
+      "constant": 1
+    },
+    "crates/x2mcsapi/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/x2mcsapi/src/cli.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/x2mcsapi/src/electron.rs": {
+      "constant": 2,
+      "free-function": 8,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/folder.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/x2mcsapi/src/gtk.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/gtk/theme.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/kvantum.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/kvantum/config.rs": {
+      "constant": 3
+    },
+    "crates/x2mcsapi/src/kvantum/frame.rs": {
+      "constant": 1
+    },
+    "crates/x2mcsapi/src/kvantum/signs.rs": {
+      "constant": 12
+    },
+    "crates/x2mcsapi/src/lib.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/main.rs": {
+      "free-function": 1
+    },
+    "crates/x2mcsapi/src/qt.rs": {
+      "free-function": 2
+    },
+    "crates/x2mcsapi/src/script.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/style/rgba.rs": {
+      "short-name": 5
+    },
+    "crates/x2mcsapi/src/web.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/x2mcsapi/src/web/rules.rs": {
+      "free-function": 3
+    }
+  }
+}

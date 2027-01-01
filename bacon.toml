@@ -13,7 +13,7 @@ need_stdout = false
 
 # [c] The same lints CI enforces.
 [jobs.clippy]
-command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+command = ["cargo", "losos-rules", "--clippy", "--workspace", "--all-targets"]
 need_stdout = false
 
 # [t] All workspace tests. Narrow with `bacon test -- -p mcsapi`.

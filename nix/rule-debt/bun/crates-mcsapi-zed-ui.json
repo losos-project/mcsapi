@@ -1,0 +1,17 @@
+{
+  "crates/mcsapi-zed-ui/src/components/callout.rs": {
+    "em-dash": 2
+  },
+  "crates/mcsapi-zed-ui/src/components/data_table/column_width.rs": {
+    "em-dash": 2
+  },
+  "crates/mcsapi-zed-ui/src/components/data_table/resizable_columns.rs": {
+    "em-dash": 1
+  },
+  "crates/mcsapi-zed-ui/src/components/label/highlighted_label/style.rs": {
+    "em-dash": 1
+  },
+  "crates/mcsapi-zed-ui/src/utils/control_characters.rs": {
+    "em-dash": 2
+  }
+}

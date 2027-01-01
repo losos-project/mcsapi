@@ -1,0 +1,17 @@
+{
+  "crates/smithay-gpui/src/event.rs": {
+    "open-field": 5
+  },
+  "crates/smithay-gpui/src/popup.rs": {
+    "open-field": 4
+  },
+  "crates/smithay-gpui/src/window/callbacks.rs": {
+    "open-field": 8
+  },
+  "crates/smithay-gpui/src/window/handle.rs": {
+    "open-field": 1
+  },
+  "crates/smithay-gpui/src/window/see_through.rs": {
+    "inline-test": 1
+  }
+}
