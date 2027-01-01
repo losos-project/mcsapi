@@ -27,9 +27,7 @@ pub fn render_table_header(
             widths.map(Some)
         });
 
-    let element_id = entity_id
-        .map(|entity| entity.to_string())
-        .unwrap_or_default();
+    let element_id = entity_id.map_or_default(|entity| entity.to_string());
 
     let cells = HeaderCells {
         shared_element_id: format!("table-{element_id}").into(),

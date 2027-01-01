@@ -22,26 +22,24 @@ fn assert_focus_selection(cx: &mut TestAppContext, persistent: bool, a11y_enable
         theme::init(theme::LoadThemes::JustBase, cx);
     });
 
-    let window = cx
-        .update(|cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                let build_menu = |menu: ContextMenu,
-                                  _: &mut Window,
-                                  _: &mut Context<ContextMenu>| {
-                    menu.header("Options")
-                        .entry("First", None, |_, _| {})
-                        .separator()
-                        .item(
-                            ContextMenuEntry::new("Checked").toggleable(IconPosition::Start, true),
-                        )
-                };
-                if persistent {
-                    ContextMenu::build_persistent(window, cx, build_menu)
-                } else {
-                    ContextMenu::build(window, cx, build_menu)
-                }
-            })
+    let opening = cx.update(|cx| {
+        cx.open_window(WindowOptions::default(), move |window, cx| {
+            let build_menu = |menu: ContextMenu, _: &mut Window, _: &mut Context<ContextMenu>| {
+                menu.header("Options")
+                    .entry("First", None, |_, _| {})
+                    .separator()
+                    .item(ContextMenuEntry::new("Checked").toggleable(IconPosition::Start, true))
+            };
+            if persistent {
+                ContextMenu::build_persistent(window, cx, build_menu)
+            } else {
+                ContextMenu::build(window, cx, build_menu)
+            }
         })
+    });
+    let window = cx
+        .foreground_executor()
+        .block_test(opening)
         .expect("open menu window");
     let menu = window.root(cx).expect("menu root");
     let mut cx = VisualTestContext::from_window(window.into(), cx);

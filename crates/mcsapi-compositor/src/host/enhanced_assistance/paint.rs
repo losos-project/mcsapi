@@ -25,8 +25,7 @@ impl<S: Shell> Host<S> {
             .as_ref()
             .filter(|_| active)
             .map(gpui::Layer::pictures)
-            .map(|p| p.windows)
-            .unwrap_or_default();
+            .map_or_default(|p| p.windows);
         self.paint_only(screen, time, |shell, painter| {
             if !active {
                 return;

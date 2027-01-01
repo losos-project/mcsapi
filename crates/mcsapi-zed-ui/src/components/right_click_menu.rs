@@ -125,11 +125,3 @@ pub struct PrepaintState {
     hitbox: Hitbox,
     child_bounds: Option<Bounds<Pixels>>,
 }
-
-impl<M: ManagedView> IntoElement for RightClickMenu<M> {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}

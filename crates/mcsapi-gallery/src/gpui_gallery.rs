@@ -102,7 +102,7 @@ pub fn run(options: Options) {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             mcsapi_components_gpui::bind_menu_keys(cx);
             let bounds = Bounds::centered(None, size(px(1200.0), px(800.0)), cx);
-            cx.open_window(
+            let window = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(TitlebarOptions {
@@ -111,9 +111,12 @@ pub fn run(options: Options) {
                     }),
                     ..Default::default()
                 },
-                |window, cx| cx.new(|cx| GalleryView::new(&options, window, cx)),
-            )
-            .expect("the gallery window opens");
+                move |window, cx| cx.new(|cx| GalleryView::new(&options, window, cx)),
+            );
+            cx.spawn(async move |_| {
+                window.await.expect("the gallery window opens");
+            })
+            .detach();
             // Quits with the gallery's window, not with a dialog window the
             // Error Dialog specimen opened.
             cx.on_window_closed(|cx, _| {

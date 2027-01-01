@@ -96,7 +96,7 @@ impl Default for Spinner {
     }
 }
 
-fn arc(bounds: Bounds<Pixels>, start: f32, sweep: f32, width: f32) -> Option<gpui::Path<Pixels>> {
+fn arc(bounds: Bounds<Pixels>, start: f32, sweep: f32, width: f32) -> Option<gpui::Path> {
     let center = bounds.center();
     let radius = f32::from(bounds.size.width.min(bounds.size.height)) / 2.0 - width / 2.0;
     let at = |angle: f32| {

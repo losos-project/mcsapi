@@ -36,11 +36,16 @@ impl Surface {
         scale: f32,
     ) -> anyhow::Result<Frame> {
         let image = self.renderer.render_scene_to_image(scene, size)?;
+        let drawn = image.size();
+        let mut rgba = image.into_bytes();
+        for [blue, _, red, _] in rgba.as_chunks_mut::<4>().0 {
+            std::mem::swap(blue, red);
+        }
         Ok(Frame {
-            width: image.width(),
-            height: image.height(),
+            width: u32::try_from(drawn.width.0)?,
+            height: u32::try_from(drawn.height.0)?,
             scale,
-            rgba: image.into_raw(),
+            rgba,
         })
     }
 }

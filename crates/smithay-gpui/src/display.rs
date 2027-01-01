@@ -1,5 +1,7 @@
 //! The one display the app sees: the compositor's output.
 
+use std::time::Duration;
+
 use gpui::{Bounds, DisplayId, Pixels, PlatformDisplay, Point, Size, px};
 use uuid::Uuid;
 
@@ -28,5 +30,10 @@ impl PlatformDisplay for OutputDisplay {
 
     fn bounds(&self) -> Bounds<Pixels> {
         self.bounds
+    }
+
+    fn refresh_interval(&self) -> Option<Duration> {
+        // The compositor says when to draw, see `WindowState::tick`.
+        None
     }
 }
