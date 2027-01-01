@@ -21,13 +21,13 @@ pub struct Fonts {
 }
 
 impl Default for Fonts {
-    /// The LosOS web interface's letters: Inter at its regular weight, which
-    /// that interface's screenshots and the machines it is tested on draw
-    /// its system font stack with. The monospace family is Hack,
+    /// The LosOS web interface's letters: Slop Sans at its regular weight, an
+    /// Inter that draws a red line under stock English phrases. derisk has
+    /// the build of it that GPUI can draw. The monospace family is Hack,
     /// which the desktop's terminal draws in its Nerd Font build.
     fn default() -> Self {
         Self {
-            sans: "Inter".to_owned(),
+            sans: "Slop Sans".to_owned(),
             sans_weight: 400,
             monospace: "Hack".to_owned(),
             size: 14.0,
