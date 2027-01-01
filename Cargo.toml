@@ -5,7 +5,7 @@ members = ["crates/*", "bindings/node"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/mcsapi"
 
@@ -36,22 +36,20 @@ mcsapi-client-memory = { path = "crates/mcsapi-client-memory", version = "0.1.0"
 mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
 serde_json = "1"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
-# Zed's in-tree GPUI, not the crates.io release: Zed's `ui` components
-# (vendored as mcsapi-zed-ui) are written against it. GPUI no longer contains
-# a platform; `gpui_platform` picks Wayland or X11 at run time. This is the
-# upstream commit Sonne's fork was based on. It came from Sonne until that
-# repository stopped being public; nothing here used the fork's two changes,
-# its mcsapi window backend and `Background::paint`.
-gpui = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false, features = ["font-kit", "wayland", "x11"] }
-gpui_wgpu = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", features = ["font-kit", "wayland", "x11"] }
-# Zed crates the vendored components use alongside GPUI, at GPUI's revision
-# so they share its types.
-collections = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-gpui_macros = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-gpui_util = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-refineable = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-syntax_theme = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
+# GPUI from its own repository, which it moved to from Zed's in December 2026,
+# not the crates.io release: Zed's `ui` components (vendored as mcsapi-zed-ui)
+# are written against it. GPUI has no platform of its own; `gpui_platform`
+# picks Wayland or X11 at run time. The revision is the one Zed pins.
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e", default-features = false, features = ["font-kit", "wayland", "x11"] }
+gpui_wgpu = { package = "gpui_renderer_wgpu", git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e", default-features = false }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e", features = ["font-kit", "wayland", "x11"] }
+# What the vendored components use alongside GPUI. Zed's crates are at a
+# revision that pins the same GPUI, so they share its types.
+collections = { git = "https://github.com/zed-industries/zed", rev = "a83ce67129ca2ba66addf5f5707cd2aa775f9f5b" }
+gpui_macros = { package = "gpui-macros", git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e" }
+gpui_util = { git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e" }
+refineable = { package = "gpui_refineable", git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e" }
+syntax_theme = { git = "https://github.com/zed-industries/zed", rev = "a83ce67129ca2ba66addf5f5707cd2aa775f9f5b" }
 # Zed's component stack, copied from Sonne. Each keeps Zed's library name
 # (`ui`, `theme`, ...) so the copied sources compile unchanged.
 mcsapi-zed-component = { path = "crates/mcsapi-zed-component", version = "0.1.0" }
@@ -78,12 +76,10 @@ raw-window-handle = "0.6"
 uuid = "1"
 smithay = { version = "0.7.0", default-features = false, features = ["wayland_frontend"] }
 
-# Zed patches these for GPUI, and a git dependency's own [patch] section does
-# not apply to the workspace that depends on it, so every workspace that builds
-# Sonne's GPUI repeats them: GPUI's executor needs the async-task fork's
-# metadata API, and its Linux event loop needs the calloop fork.
+# GPUI's Linux event loop needs Zed's calloop fork, and a git dependency's own
+# [patch] section does not apply to the workspace that depends on it, so every
+# workspace that builds GPUI repeats it.
 [patch.crates-io]
-async-task = { git = "https://github.com/smol-rs/async-task.git", rev = "b4486cd71e4e94fbda54ce6302444de14f4d190e" }
 calloop = { git = "https://github.com/zed-industries/calloop", rev = "3759371fee14c40066d64777e2a36b6ffcc22590" }
 
 

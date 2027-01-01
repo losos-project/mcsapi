@@ -3,9 +3,8 @@
 #![cfg(feature = "gpui")]
 
 use gpui::{
-    Context, IntoElement, Modifiers, Pixels, Point, Render, ScrollDelta, ScrollHandle,
-    ScrollWheelEvent, TestAppContext, TouchPhase, VisualTestContext, Window, div, point,
-    prelude::*, px,
+    Context, IntoElement, Modifiers, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle,
+    TestAppContext, TouchPhase, VisualTestContext, Window, div, point, prelude::*, px,
 };
 use mcsapi_components_gpui::ScrollArea;
 
@@ -52,11 +51,12 @@ impl Page {
     }
 
     fn wheel(cx: &mut VisualTestContext, position: Point<Pixels>, down: f32) {
-        cx.simulate_event(ScrollWheelEvent {
+        cx.simulate_event(ScrollEvent {
             position,
             delta: ScrollDelta::Pixels(point(px(0.0), px(-down))),
             modifiers: Modifiers::default(),
             touch_phase: TouchPhase::Moved,
+            source: gpui::ScrollSource::Pointer,
         });
         cx.run_until_parked();
     }

@@ -115,13 +115,12 @@ impl NativeDialog {
     /// Opens the window with the view `build` makes. It starts with a guess
     /// at its height, which [`NativeDialog::frame`] corrects on the first frame.
     ///
-    /// # Errors
-    /// When the platform cannot open a window.
+    /// The task fails when the platform cannot open a window.
     pub fn open<V: Render + 'static>(
         self,
         cx: &mut App,
-        build: impl FnOnce(&mut Window, &mut gpui::Context<V>) -> V,
-    ) -> gpui::Result<gpui::WindowHandle<V>> {
+        build: impl FnOnce(&mut Window, &mut gpui::Context<V>) -> V + 'static,
+    ) -> gpui::Task<gpui::Result<gpui::WindowHandle<V>>> {
         let size = gpui::size(px(self.width + 2.0 * Self::PADDING), px(200.0));
         let options = gpui::WindowOptions {
             window_bounds: Some(gpui::WindowBounds::Windowed(gpui::Bounds::centered(

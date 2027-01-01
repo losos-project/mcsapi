@@ -57,6 +57,8 @@ mod fields;
 #[cfg(feature = "gpui")]
 mod forms;
 #[cfg(feature = "gpui")]
+mod han;
+#[cfg(feature = "gpui")]
 mod input;
 #[cfg(feature = "gpui")]
 mod menu_bar;
@@ -102,6 +104,8 @@ pub use display::{
 pub use fields::{Input, Textarea};
 #[cfg(feature = "gpui")]
 pub use forms::{RadioGroup, Slider, Switch};
+#[cfg(feature = "gpui")]
+pub use han::HanFonts;
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]

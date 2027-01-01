@@ -31,7 +31,7 @@ fn list() -> theirs::TreeUpdate {
             .into_iter()
             .map(|(id, node)| (theirs::NodeId(id), node))
             .collect(),
-        tree: Some(theirs::Tree::new(theirs::NodeId(0))),
+        tree: Some(theirs::TreeInfo::new(theirs::NodeId(0))),
         tree_id: theirs::TreeId::ROOT,
         focus: theirs::NodeId(2),
     }

@@ -146,6 +146,8 @@ impl PlatformWindow for OffscreenWindow {
 
     fn on_moved(&self, _callback: Box<dyn FnMut()>) {}
 
+    fn on_display_changed(&self, _callback: Box<dyn FnMut()>) {}
+
     fn on_appearance_changed(&self, _callback: Box<dyn FnMut()>) {}
 
     fn draw(&self, scene: &Scene) {

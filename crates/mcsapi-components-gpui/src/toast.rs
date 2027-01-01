@@ -64,8 +64,7 @@ pub fn toast(cx: &mut App, title: impl Into<SharedString>, description: Option<S
 /// The toasts currently queued, oldest first.
 pub fn toasts(cx: &App) -> Vec<Toast> {
     cx.try_global::<ToastQueue>()
-        .map(|queue| queue.toasts.clone())
-        .unwrap_or_default()
+        .map_or_default(|queue| queue.toasts.clone())
 }
 
 /// shadcn's Toaster (Sonner): draws queued toasts in the bottom-right corner.
