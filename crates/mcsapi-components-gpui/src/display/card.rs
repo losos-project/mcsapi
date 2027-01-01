@@ -2,10 +2,10 @@
 
 use gpui::{
     AnyElement, App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
-    Window, div, px,
+    Window, div,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 /// shadcn's Card: a bordered surface with an optional header over its children.
 #[derive(Default, IntoElement)]
@@ -47,8 +47,8 @@ impl RenderOnce for Card {
         let mut card = div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
-            .p(px(24.0))
+            .gap(Measure::space(6.0))
+            .p(Measure::space(24.0))
             .bg(t.card)
             .border_1()
             .border_color(t.border)
@@ -57,7 +57,7 @@ impl RenderOnce for Card {
         if let Some(title) = self.title {
             card = card.child(
                 div()
-                    .text_size(px(16.0))
+                    .text_size(Measure::text(16.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(title),
             );
@@ -65,7 +65,7 @@ impl RenderOnce for Card {
         if let Some(description) = self.description {
             card = card.child(
                 div()
-                    .text_size(px(14.0))
+                    .text_size(Measure::text(14.0))
                     .text_color(t.muted_foreground)
                     .child(description),
             );
@@ -75,9 +75,9 @@ impl RenderOnce for Card {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(8.0))
-                    .mt(px(12.0))
-                    .text_size(px(14.0))
+                    .gap(Measure::space(8.0))
+                    .mt(Measure::space(12.0))
+                    .text_size(Measure::text(14.0))
                     .children(self.children),
             );
         }

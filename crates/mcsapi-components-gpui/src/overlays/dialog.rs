@@ -3,11 +3,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,
+    AnyElement, App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div,
 };
 
 use super::{Callback, dialog_layer, header};
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 /// shadcn's Dialog: a modal panel over a dimmed backdrop. Escape and clicks on
 /// the backdrop call [`Dialog::on_close`].
@@ -72,9 +72,9 @@ impl RenderOnce for Dialog {
             div()
                 .flex()
                 .flex_col()
-                .gap(px(8.0))
-                .mt(px(8.0))
-                .text_size(px(14.0))
+                .gap(Measure::space(8.0))
+                .mt(Measure::space(8.0))
+                .text_size(Measure::text(14.0))
                 .children(self.children),
         );
         dialog_layer(window, &t, self.width, title, on_close, content)

@@ -2,7 +2,7 @@
 
 use gpui::{App, Pixels, Window, px};
 
-use crate::NativeDialog;
+use crate::{Measure, NativeDialog};
 
 impl NativeDialog {
     /// What a dialog leaves free of the screen: the bar and some air.
@@ -15,7 +15,7 @@ impl NativeDialog {
         let on = window.display(cx);
         let on = on.or_else(|| cx.displays().into_iter().next());
         let screen = on.map(|screen| screen.bounds().size.height);
-        Self::within(content + px(2.0 * Self::PADDING), screen)
+        Self::within(content + Measure::space(Self::PADDING) * 2, screen)
     }
 
     fn within(wanted: Pixels, screen: Option<Pixels>) -> Pixels {

@@ -1,6 +1,6 @@
 //! The sizes of the components and the fonts they draw with.
 
-use mcsapi_theme::{Fonts as ThemeFonts, Tokens};
+use mcsapi_theme::{Density, Fonts as ThemeFonts, Tokens};
 use mcsapi_ui::controls::ButtonSize;
 
 /// Sizes of the rendered components, in logical pixels.
@@ -31,19 +31,19 @@ pub struct Geometry {
 }
 
 impl Geometry {
-    /// The sizes the components have with `tokens`.
+    /// The sizes the components have with `tokens` at `density`.
     #[must_use]
-    pub fn of(tokens: &Tokens) -> Self {
+    pub fn of(tokens: &Tokens, density: Density) -> Self {
         let (control, small) = (ButtonSize::Default, ButtonSize::Sm);
         let radius = f32::from(tokens.radius);
         Self {
-            control_height: control.height(),
-            control_padding_x: control.padding_x(),
-            small_control_height: small.height(),
-            small_padding_x: small.padding_x(),
-            input_padding_x: 12.0,
-            input_padding_y: 8.0,
-            card_padding: 16.0,
+            control_height: density.control(control.height()),
+            control_padding_x: density.space(control.padding_x()),
+            small_control_height: density.control(small.height()),
+            small_padding_x: density.space(small.padding_x()),
+            input_padding_x: density.space(12.0),
+            input_padding_y: density.space(8.0),
+            card_padding: density.space(16.0),
             control_radius: radius,
             card_radius: radius + 2.0,
             border_width: 1.0,

@@ -7,7 +7,7 @@ use gpui::{
     RenderOnce, Role, SharedString, Styled, Window, anchored, deferred, div, point, prelude::*, px,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 /// One queued toast.
 #[derive(Clone, Debug, PartialEq)]
@@ -86,42 +86,38 @@ impl RenderOnce for Toaster {
                 .position_mode(AnchoredPositionMode::Window)
                 .anchor(Anchor::BottomRight)
                 .position(point(viewport.width - px(16.0), viewport.height - px(16.0)))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(8.0))
-                        .children(queue.into_iter().map(|toast| {
-                            let id = toast.id;
-                            div()
-                                .id(ElementId::Integer(id))
-                                .role(Role::Status)
-                                .aria_label(toast.title.clone())
-                                .occlude()
-                                .w(px(320.0))
-                                .p(px(16.0))
-                                .flex()
-                                .flex_col()
-                                .gap(px(2.0))
-                                .bg(t.background)
-                                .border_1()
-                                .border_color(t.border)
-                                .rounded(t.card_radius())
-                                .shadow_lg()
-                                .cursor_pointer()
-                                .text_size(px(14.0))
-                                .child(
-                                    div()
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(t.foreground)
-                                        .child(toast.title),
-                                )
-                                .children(toast.description.map(|description| {
-                                    div().text_color(t.muted_foreground).child(description)
-                                }))
-                                .on_click(move |_, _, cx| dismiss(cx, id))
-                        })),
-                ),
+                .child(div().flex().flex_col().gap(Measure::space(8.0)).children(
+                    queue.into_iter().map(|toast| {
+                        let id = toast.id;
+                        div()
+                            .id(ElementId::Integer(id))
+                            .role(Role::Status)
+                            .aria_label(toast.title.clone())
+                            .occlude()
+                            .w(px(320.0))
+                            .p(Measure::space(16.0))
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.0))
+                            .bg(t.background)
+                            .border_1()
+                            .border_color(t.border)
+                            .rounded(t.card_radius())
+                            .shadow_lg()
+                            .cursor_pointer()
+                            .text_size(Measure::text(14.0))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(t.foreground)
+                                    .child(toast.title),
+                            )
+                            .children(toast.description.map(|description| {
+                                div().text_color(t.muted_foreground).child(description)
+                            }))
+                            .on_click(move |_, _, cx| dismiss(cx, id))
+                    }),
+                )),
         )
         .with_priority(20)
         .into_any_element()

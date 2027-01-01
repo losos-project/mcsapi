@@ -7,7 +7,7 @@ use gpui::{
     SharedString, Styled, Window, div, prelude::*, px,
 };
 
-use crate::{Handler, Tokens, actions::pressable};
+use crate::{Handler, Measure, Tokens, actions::pressable};
 
 /// shadcn's Tabs: the tab list; draw the selected panel under it yourself.
 #[derive(IntoElement)]
@@ -68,12 +68,12 @@ impl RenderOnce for Tabs {
                     .role(Role::Tab)
                     .aria_label(tab.clone())
                     .aria_selected(active)
-                    .h(px(30.0))
-                    .px(px(12.0))
+                    .h(Measure::control(30.0))
+                    .px(Measure::space(12.0))
                     .rounded(t.radius)
                     .border_1()
                     .border_color(gpui::transparent_black())
-                    .text_size(px(14.0))
+                    .text_size(Measure::text(14.0))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(if active {
                         t.foreground

@@ -10,7 +10,7 @@ use gpui::{
 use mcsapi_ui::dialog::{ActionRole, DialogAction, ParentWindow};
 
 use super::escape_listener;
-use crate::{Button, ButtonVariant, Handler, ScrollArea, Tokens};
+use crate::{Button, ButtonVariant, Handler, Measure, ScrollArea, Tokens};
 
 /// A dialog in a window of its own: a native, modal child of the active
 /// window (`gpui::WindowKind::Dialog`, so `xdg_dialog_v1` on Wayland and a
@@ -79,7 +79,11 @@ impl NativeDialog {
         on_action: impl Fn(&usize, &mut Window, &mut App) + 'static,
     ) -> Div {
         let on_action: Handler<usize> = Rc::new(on_action);
-        let mut row = div().flex().flex_wrap().justify_end().gap(px(8.0));
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .justify_end()
+            .gap(Measure::space(8.0));
         for (index, action) in actions.iter().enumerate() {
             let variant = match action.role {
                 ActionRole::Default => ButtonVariant::Default,
@@ -121,7 +125,10 @@ impl NativeDialog {
         cx: &mut App,
         build: impl FnOnce(&mut Window, &mut gpui::Context<V>) -> V + 'static,
     ) -> gpui::Task<gpui::Result<gpui::WindowHandle<V>>> {
-        let size = gpui::size(px(self.width + 2.0 * Self::PADDING), px(200.0));
+        let size = gpui::size(
+            px(self.width) + Measure::space(Self::PADDING) * 2,
+            px(200.0),
+        );
         let options = gpui::WindowOptions {
             window_bounds: Some(gpui::WindowBounds::Windowed(gpui::Bounds::centered(
                 None, size, cx,
@@ -171,9 +178,10 @@ impl NativeDialog {
         div()
             .track_focus(focus)
             .size_full()
-            .p(px(Self::PADDING))
+            .p(Measure::space(Self::PADDING))
             .bg(t.background)
             .text_color(t.foreground)
+            .line_height(Measure::leading())
             .flex()
             .child(
                 ScrollArea::down("native-dialog")

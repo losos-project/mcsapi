@@ -7,7 +7,7 @@ use gpui::{
     Window, deferred, div, prelude::*, px,
 };
 
-use crate::{Progress, Tokens};
+use crate::{Measure, Progress, Tokens};
 
 /// What a key just did, in one line: the volume and how loud it is, or the
 /// keyboard layout typed in now.
@@ -78,14 +78,14 @@ impl RenderOnce for Osd {
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(12.0))
-            .px(px(18.0))
-            .py(px(12.0))
+            .gap(Measure::space(12.0))
+            .px(Measure::space(18.0))
+            .py(Measure::space(12.0))
             .bg(t.card)
             .border_1()
             .border_color(t.border)
             .rounded(t.card_radius())
-            .text_size(px(15.0))
+            .text_size(Measure::text(15.0))
             .text_color(t.foreground)
             .whitespace_nowrap()
             .children(self.icon)

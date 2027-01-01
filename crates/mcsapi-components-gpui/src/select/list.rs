@@ -6,7 +6,7 @@ use gpui::{
 };
 
 use super::{Select, set_open};
-use crate::{ScrollArea, Tokens};
+use crate::{Measure, ScrollArea, Tokens};
 
 impl Select {
     /// The list scrolls from this height, in pixels.
@@ -22,7 +22,7 @@ impl Select {
 
         anchored()
             .position_mode(gpui::AnchoredPositionMode::Local)
-            .position(point(px(0.0), px(40.0)))
+            .position(point(px(0.0), Measure::control(36.0) + px(4.0)))
             .snap_to_window()
             .child(
                 ScrollArea::down(ElementId::from((self.id.clone(), "list")))
@@ -30,13 +30,13 @@ impl Select {
                     .role(Role::ListBox)
                     .occlude()
                     .w(px(self.width))
-                    .p(px(4.0))
+                    .p(Measure::space(4.0))
                     .bg(t.background)
                     .border_1()
                     .border_color(t.border)
                     .rounded(t.radius)
                     .shadow_md()
-                    .text_size(px(14.0))
+                    .text_size(Measure::text(14.0))
                     .text_color(t.foreground)
                     .children(options),
             )
@@ -61,8 +61,8 @@ impl Select {
             .aria_selected(chosen)
             .flex()
             .justify_between()
-            .px(px(8.0))
-            .py(px(6.0))
+            .px(Measure::space(8.0))
+            .py(Measure::space(6.0))
             .rounded(px(4.0))
             .cursor_pointer()
             .hover(move |style| style.bg(hover))

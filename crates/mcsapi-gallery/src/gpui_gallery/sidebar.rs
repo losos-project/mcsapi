@@ -1,7 +1,7 @@
 //! The list of specimens to pick from.
 
 use gpui::{App, Context, Div, IntoElement, ParentElement, Styled, Window, div, prelude::*, px};
-use mcsapi_components_gpui::{Input, Tokens};
+use mcsapi_components_gpui::{Input, Measure, Tokens};
 
 use super::GalleryView;
 use crate::{Category, Specimen, specimens};
@@ -17,7 +17,7 @@ impl GalleryView {
             .overflow_y_scroll()
             .w(px(220.0))
             // A sunken, bordered panel, like the web interface's sidebar.
-            .p(px(8.0))
+            .p(Measure::space(8.0))
             .bg(t.field)
             .border_1()
             .border_color(t.border)
@@ -44,9 +44,9 @@ impl GalleryView {
             sidebar = sidebar.child(
                 div()
                     .flex_none()
-                    .pt(px(12.0))
-                    .pb(px(4.0))
-                    .text_size(px(12.0))
+                    .pt(Measure::space(12.0))
+                    .pb(Measure::space(4.0))
+                    .text_size(Measure::text(12.0))
                     .text_color(t.muted_foreground)
                     .child(category.name()),
             );
@@ -80,8 +80,8 @@ fn nav_button(
         .id(text)
         .flex_none()
         .w_full()
-        .h(px(32.0))
-        .px(px(10.0))
+        .h(Measure::control(32.0))
+        .px(Measure::space(10.0))
         .flex()
         .items_center()
         .justify_between()
