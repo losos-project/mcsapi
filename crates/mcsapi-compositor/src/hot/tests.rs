@@ -5,7 +5,7 @@ use std::time::Duration;
 use mcsapi::WindowId;
 
 use super::Hot;
-use mcsapi_shell::{Blur, OutputTiming, Placement, Shell, WindowPictures};
+use mcsapi_shell::{Blur, Hold, OutputTiming, Placement, Shell, WindowPictures};
 
 #[derive(Default)]
 struct TestShell {
@@ -33,6 +33,10 @@ impl Shell for TestShell {
 
     fn blur_regions(&self) -> Vec<Blur> {
         self.blurs.clone()
+    }
+
+    fn hold_press(&mut self, from: (i32, i32), to: (i32, i32)) -> Hold {
+        if from == to { Hold::Wait } else { Hold::Take }
     }
 
     fn frame_interval(&self, timing: &OutputTiming) -> Duration {
@@ -67,6 +71,13 @@ fn forwards_blur_and_frame_interval() {
     shell.interval = Duration::ZERO;
     assert_eq!(shell.blur_regions(), []);
     assert_eq!(shell.frame_interval(&timing), timing.refresh_interval());
+}
+
+#[test]
+fn forwards_held_presses() {
+    let mut shell = Hot(TestShell::default());
+    assert_eq!(shell.hold_press((0, 9), (0, 9)), Hold::Wait);
+    assert_eq!(shell.hold_press((0, 9), (30, 9)), Hold::Take);
 }
 
 #[test]

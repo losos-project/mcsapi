@@ -91,8 +91,8 @@ pub use mcsapi_scene::Renderer;
 pub use mcsapi_shell::{
     AfterExit, AgentCursorState, Blur, BusMenu, Capture, CaptureRequest, ClientRequest, Command,
     DOUBLE_ESC_WINDOW, Display, DisplayChoice, DisplayIdentity, DisplayLayout, DisplayMode, Edge,
-    Edges, GestureEvent, GtkMenu, HitRegions, Icon, IconImage, Input, KeyInput, KeyRoute, Keysym,
-    KillSwitch, KillSwitchAction, Modifier, Modifiers, Motion, MouseButton, OutputTiming,
+    Edges, GestureEvent, GtkMenu, HitRegions, Hold, Icon, IconImage, Input, KeyInput, KeyRoute,
+    Keysym, KillSwitch, KillSwitchAction, Modifier, Modifiers, Motion, MouseButton, OutputTiming,
     Placement, Press, Reserved, Role, RuntimeClient, Sandbox, Shell, StopReason, TextField,
     WindowHint, WindowPictures, WorkspaceInfo, global_menu,
 };

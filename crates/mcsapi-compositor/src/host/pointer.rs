@@ -41,7 +41,7 @@ impl<S: Shell + 'static> Host<S> {
             self.routing.human_pointer = self.pointer;
         }
         let pos = self.canvas_pos();
-        if self.enhanced_assistance_takes_motion(pos) {
+        if self.enhanced_assistance_takes_motion(pos) || self.press_still_held() {
             return;
         }
         if self.routing.route == Some(Route::Layer)
