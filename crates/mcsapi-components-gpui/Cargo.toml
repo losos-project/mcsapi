@@ -19,6 +19,7 @@ mcsapi-zed-menu = { workspace = true, optional = true }
 mcsapi-zed-theme = { workspace = true, optional = true }
 mcsapi-zed-ui = { workspace = true, optional = true }
 unicode-segmentation = { version = "1", optional = true }
+rust-i18n = { version = "4.2.4", optional = true }
 tracing = { workspace = true, optional = true }
 
 # A browser has no Wayland desktop to show the menus.
@@ -38,6 +39,7 @@ gpui = [
     "dep:mcsapi-zed-menu",
     "dep:mcsapi-zed-theme",
     "dep:mcsapi-zed-ui",
+    "dep:rust-i18n",
     "dep:unicode-segmentation",
     "dep:tracing",
     "mcsapi-zed-menu/gpui",
