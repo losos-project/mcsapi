@@ -1,0 +1,11 @@
+{
+  "crates/mcsapi-zed-component/src/component_layout.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-zed-component/src/component_layout/group.rs": {
+    "open-field": 5
+  },
+  "crates/mcsapi-zed-component/src/metadata.rs": {
+    "open-field": 8
+  }
+}

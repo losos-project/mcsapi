@@ -22,6 +22,7 @@
 //! the processor do the work, and the GPU stays free for other jobs.
 //! Everything here needs the `gpui` feature; without it the crate is empty.
 #![cfg(feature = "gpui")]
+#![deny(missing_docs)]
 
 mod display;
 mod event;

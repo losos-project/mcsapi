@@ -1,0 +1,17 @@
+{
+  "crates/mcsapi-ui/src/dialog.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/mcsapi-ui/src/error/context.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/mcsapi-ui/src/error/doc_link.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/mcsapi-ui/src/error/docs.rs": {
+    "inline-test": 1
+  }
+}

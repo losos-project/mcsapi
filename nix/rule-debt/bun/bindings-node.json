@@ -1,0 +1,5 @@
+{
+  "bindings/node/index.js": {
+    "em-dash": 6
+  }
+}

@@ -8,6 +8,8 @@
 //! [`Texture`], [`Program`], [`Framebuffer`], [`Mesh`] and [`Quad`] know the
 //! context they were made in. Another context treats them as no object at all.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod context;
 mod error;
 mod framebuffer;

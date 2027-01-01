@@ -1,0 +1,61 @@
+{
+  "crates/mcsapi-shell/src/blur.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-shell/src/bus_menu.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-shell/src/client.rs": {
+    "open-field": 8
+  },
+  "crates/mcsapi-shell/src/command.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-shell/src/enhanced_assistance.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/mcsapi-shell/src/enhanced_assistance/cursor.rs": {
+    "inline-test": 1,
+    "open-field": 6
+  },
+  "crates/mcsapi-shell/src/enhanced_assistance/hit_regions.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-shell/src/gpui_pictures.rs": {
+    "open-field": 9
+  },
+  "crates/mcsapi-shell/src/output_timing.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-shell/src/placement.rs": {
+    "inline-test": 1,
+    "open-field": 10
+  },
+  "crates/mcsapi-shell/src/press.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  },
+  "crates/mcsapi-shell/src/press/gpui.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-shell/src/press/modifiers.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-shell/src/runtime.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  },
+  "crates/mcsapi-shell/src/runtime/exit.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-shell/src/runtime/reserved.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-shell/src/window_pictures.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-shell/src/workspace.rs": {
+    "open-field": 5
+  }
+}
