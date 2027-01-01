@@ -1,21 +1,36 @@
 [package]
 name = "x2mcsapi"
-description = "Restyles foreign apps (web, Electron, GTK, Qt) to match an mcsapi desktop such as derisk"
+description = "Restyles foreign apps (web, Electron, GTK, Qt, Kvantum) to match an mcsapi desktop such as derisk"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+default = ["cli"]
+# The command line. A program that only generates themes needs neither.
+cli = ["dep:miette", "dep:thiserror", "dep:tracing-subscriber", "electron"]
+electron = ["dep:serde_json", "dep:tracing", "dep:tungstenite"]
+
+[[bin]]
+name = "x2mcsapi"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "electron"
+required-features = ["electron"]
+
 [dependencies]
 mcsapi-theme.workspace = true
 mcsapi-ui.workspace = true
-miette = { workspace = true, features = ["fancy"] }
-serde_json.workspace = true
-thiserror.workspace = true
-tracing.workspace = true
-tracing-subscriber.workspace = true
-tungstenite.workspace = true
+miette = { workspace = true, features = ["fancy"], optional = true }
+serde_json = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+tungstenite = { workspace = true, optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

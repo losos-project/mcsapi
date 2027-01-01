@@ -105,7 +105,7 @@ fn css_braces_balance() {
 fn install_writes_a_gtk_theme_directory() {
     let dir = std::env::temp_dir().join(format!("x2mcsapi-test-{}", std::process::id()));
     let written = x2mcsapi::install(&Style::default(), &dir).unwrap();
-    assert_eq!(written.len(), 6);
+    assert_eq!(written.len(), 9);
     for version in ["gtk-3.0", "gtk-4.0"] {
         let css =
             std::fs::read_to_string(dir.join("themes/x2mcsapi").join(version).join("gtk.css"))
