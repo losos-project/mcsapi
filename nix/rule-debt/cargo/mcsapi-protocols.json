@@ -1,0 +1,35 @@
+{
+  "crates/mcsapi-protocols/src/capture/dmabuf.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-protocols/src/capture/frame.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-protocols/src/capture/screencopy.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-protocols/src/capture/session.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-protocols/src/capture/shm.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-protocols/src/effects/region.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-protocols/src/foreign.rs": {
+    "open-field": 5
+  },
+  "crates/mcsapi-protocols/src/foreign/wlr/handle.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-protocols/src/output_config/change.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-protocols/src/output_config/heads.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-protocols/src/text_input/field.rs": {
+    "open-field": 8
+  }
+}

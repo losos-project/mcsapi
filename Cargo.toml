@@ -9,11 +9,8 @@ rust-version = "1.100"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/mcsapi"
 
-[workspace.lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"
+[workspace.lints.rust]
+unsafe_code = "forbid"
 
 [workspace.dependencies]
 mcsapi = { path = "crates/mcsapi", version = "0.1.0" }

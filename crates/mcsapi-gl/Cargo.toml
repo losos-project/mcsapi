@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[package.metadata.losos]
+unsafe = "OpenGL, EGL and GBM"
+
 [dependencies]
 glow = "0.18"
 libc.workspace = true
@@ -16,13 +19,3 @@ thiserror.workspace = true
 [features]
 # Opens Mesa on a GBM device, which needs libgbm.
 gbm = ["smithay/backend_gbm"]
-
-[lints.rust]
-unsafe_op_in_unsafe_fn = "deny"
-missing_docs = "deny"
-
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"

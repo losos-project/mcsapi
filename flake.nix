@@ -7,8 +7,8 @@
     # workspace's rust-version), so its binary cache covers rustc, clippy and
     # rust-analyzer. crane has no inputs of its own, so it needs no `follows`.
     crane.url = "github:ipetkov/crane";
-    # The check of the design rules (nix/design-rules.json). Its modules are
-    # not used, so nor are the inputs they have.
+    # cargo losos-rules, the code rules and Clippy lints every repository of
+    # LosOS has. Its modules are not used, so nor are the inputs they have.
     common = {
       url = "git+https://github.com/losos-project/common?shallow=1";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -56,6 +56,7 @@
           };
 
           libs = import ./nix/libs.nix { inherit pkgs; };
+          lososRules = common.packages.${pkgs.stdenv.hostPlatform.system}.cargo-losos-rules;
 
           commonArgs = {
             inherit src;
@@ -94,10 +95,15 @@
               };
             in
             {
-              "clippy-${name}" = craneLib.cargoClippy (
+              "clippy-${name}" = craneLib.mkCargoDerivation (
                 args
                 // {
-                  cargoClippyExtraArgs = "--all-targets -- -D warnings";
+                  pnameSuffix = "-clippy";
+                  nativeBuildInputs = args.nativeBuildInputs ++ [
+                    pkgs.clippy
+                    lososRules
+                  ];
+                  buildPhaseCargoCommand = "cargo losos-rules --clippy --release --locked --workspace ${features} --all-targets";
                 }
               );
               # Unit, integration and doc tests, as in CI.
@@ -143,11 +149,9 @@
           checks =
             variantChecks
             // {
-              # No source file passes 200 lines (tools/check-lines).
-              line-limit = import ./tools/check-lines { inherit pkgs self; };
-              # How the components are drawn, and what no code may hardcode.
-              design-rules = common.lib.designCheck {
-                inherit pkgs;
+              # Every code rule and the design rules (nix/check-code.ts).
+              code-rules = import ./nix/code-rules.nix {
+                inherit pkgs lososRules;
                 src = self;
               };
               fmt = craneLib.cargoFmt {
@@ -172,7 +176,12 @@
             // lib.mapAttrs' (name: lib.nameValuePair "package-${name}") packages;
 
           devShells.default = import ./nix/shell.nix {
-            inherit pkgs craneLib commonArgs;
+            inherit
+              pkgs
+              craneLib
+              commonArgs
+              lososRules
+              ;
             deps = deps.gpui;
           };
         };

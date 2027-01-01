@@ -83,10 +83,9 @@ jobs:
           key: ${{ matrix.features }}
       - name: Clippy
         run: >-
-          .github/cargo clippy --locked --workspace --all-targets
+          .github/cargo losos-rules --clippy --locked --workspace --all-targets
           --features mcsapi-compositor/hotpatch,mcsapi-compositor/kms
           ${{ matrix.features == 'gpui' && '--features mcsapi/gpui,mcsapi-components-gpui/gpui,mcsapi-gallery/gpui,smithay-gpui/gpui,mcsapi-compositor/gpui' || '' }}
-          -- -D warnings
 
   # Derisk's web demo builds the core apps for wasm32, so what they share has
   # to keep building without Smithay.
@@ -104,9 +103,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Clippy
         run: >-
-          .github/cargo clippy --locked --target wasm32-unknown-unknown
+          .github/cargo losos-rules --clippy --locked --target wasm32-unknown-unknown
           -p mcsapi-ui -p mcsapi-runtime -p mcsapi-theme
-          -- -D warnings
 
   test:
     name: Test (${{ matrix.toolchain }}, ${{ matrix.features }})

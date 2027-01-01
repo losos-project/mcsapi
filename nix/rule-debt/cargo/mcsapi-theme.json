@@ -1,0 +1,26 @@
+{
+  "crates/mcsapi-theme/src/color.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-theme/src/export.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-theme/src/file.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-theme/src/file/lines.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-theme/src/fonts_icons.rs": {
+    "open-field": 9
+  },
+  "crates/mcsapi-theme/src/han.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-theme/src/lib.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-theme/src/palette.rs": {
+    "open-field": 23
+  }
+}

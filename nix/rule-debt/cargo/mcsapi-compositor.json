@@ -1,0 +1,129 @@
+{
+  "crates/mcsapi-compositor/src/compositor.rs": {
+    "open-field": 12
+  },
+  "crates/mcsapi-compositor/src/frames.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  },
+  "crates/mcsapi-compositor/src/frames/laps.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/host/access.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-compositor/src/host/backend.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-compositor/src/host/blurs.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/bounds.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/host/client.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-compositor/src/host/clipboard/copies.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/commands.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-compositor/src/host/cursor.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/host/cursor/theme.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-compositor/src/host/dmabuf/copied.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-compositor/src/host/elements.rs": {
+    "open-field": 8
+  },
+  "crates/mcsapi-compositor/src/host/enhanced_assistance/pill.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/mcsapi-compositor/src/host/enhanced_assistance/session.rs": {
+    "open-field": 7
+  },
+  "crates/mcsapi-compositor/src/host/enhanced_assistance/takeover.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/frame_timer.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/globals.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-compositor/src/host/gpui/place.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-compositor/src/host/gpui/told.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/host/graphics.rs": {
+    "open-field": 7
+  },
+  "crates/mcsapi-compositor/src/host/input.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-compositor/src/host/keymap.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/keys.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/last_frame.rs": {
+    "open-field": 5
+  },
+  "crates/mcsapi-compositor/src/host/launch.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/host/lock.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/host/painted.rs": {
+    "open-field": 7
+  },
+  "crates/mcsapi-compositor/src/host/panels.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-compositor/src/host/readback.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-compositor/src/host/repaint.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  },
+  "crates/mcsapi-compositor/src/host/routing.rs": {
+    "open-field": 9
+  },
+  "crates/mcsapi-compositor/src/host/run.rs": {
+    "open-field": 15
+  },
+  "crates/mcsapi-compositor/src/host/security.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-compositor/src/host/stage.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-compositor/src/host/stage/layers.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-compositor/src/host/timing.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-compositor/src/host/toplevel.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/hot.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-compositor/src/remote.rs": {
+    "open-field": 1
+  }
+}

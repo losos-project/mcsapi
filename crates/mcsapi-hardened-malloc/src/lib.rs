@@ -34,6 +34,7 @@
 //! [hardened_malloc]: https://github.com/GrapheneOS/hardened_malloc
 //! [`System`]: https://doc.rust-lang.org/std/alloc/struct.System.html
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
 #![no_std]
 
 #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]

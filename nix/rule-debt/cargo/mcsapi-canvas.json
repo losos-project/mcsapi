@@ -1,0 +1,39 @@
+{
+  "crates/mcsapi-canvas/src/color.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-canvas/src/drawn.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-canvas/src/geometry/point.rs": {
+    "open-field": 4
+  },
+  "crates/mcsapi-canvas/src/geometry/rect.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-canvas/src/input.rs": {
+    "open-field": 9
+  },
+  "crates/mcsapi-canvas/src/paint/fill.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-canvas/src/paint/mesh.rs": {
+    "open-field": 6
+  },
+  "crates/mcsapi-canvas/src/paint/outline.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/mcsapi-canvas/src/paint/shape.rs": {
+    "open-field": 18
+  },
+  "crates/mcsapi-canvas/src/paint/stroke.rs": {
+    "open-field": 2
+  },
+  "crates/mcsapi-canvas/src/sense.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-canvas/src/theme.rs": {
+    "open-field": 5
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "crates/x2mcsapi/src/kvantum/frame.rs": {
+    "open-field": 4
+  },
+  "crates/x2mcsapi/src/style.rs": {
+    "open-field": 21
+  },
+  "crates/x2mcsapi/src/style/rgba.rs": {
+    "open-field": 4
+  },
+  "crates/x2mcsapi/src/style/sizes.rs": {
+    "open-field": 17
+  }
+}

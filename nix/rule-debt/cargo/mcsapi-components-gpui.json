@@ -1,0 +1,37 @@
+{
+  "crates/mcsapi-components-gpui/src/dialog_height.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-components-gpui/src/input.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-components-gpui/src/input/access.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-components-gpui/src/input/element.rs": {
+    "open-field": 1
+  },
+  "crates/mcsapi-components-gpui/src/input/marks.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/mcsapi-components-gpui/src/menu_bar/describe.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/mcsapi-components-gpui/src/menu_bar/keys.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-components-gpui/src/pagination.rs": {
+    "inline-test": 1
+  },
+  "crates/mcsapi-components-gpui/src/toast.rs": {
+    "open-field": 3
+  },
+  "crates/mcsapi-components-gpui/src/tokens.rs": {
+    "open-field": 16
+  },
+  "crates/mcsapi-components-gpui/src/words.rs": {
+    "inline-test": 1
+  }
+}

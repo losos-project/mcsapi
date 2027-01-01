@@ -10,6 +10,9 @@ links = "hardened_malloc"
 
 # No dependencies: an allocator sits under everything else in the process, and
 # the few libc declarations it needs are written out in `sys`.
+[package.metadata.losos]
+unsafe = "GrapheneOS's hardened_malloc"
+
 [dependencies]
 
 [features]
@@ -18,13 +21,3 @@ links = "hardened_malloc"
 # Use it only where the system preloads the light variant too, so the process
 # still has one allocator.
 light = []
-
-[lints.rust]
-unsafe_op_in_unsafe_fn = "deny"
-missing_docs = "deny"
-
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"

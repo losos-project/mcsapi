@@ -1,0 +1,192 @@
+{
+  "why": {},
+  "exclude": [],
+  "baseline": {
+    "bun:@napi-rs/cli": {
+      "dependency": 1
+    },
+    "bun:@types/node": {
+      "dependency": 1
+    },
+    "cargo:accesskit": {
+      "dependency": 1
+    },
+    "cargo:accesskit_unix": {
+      "dependency": 1
+    },
+    "cargo:anyhow": {
+      "dependency": 1
+    },
+    "cargo:axum": {
+      "dependency": 1
+    },
+    "cargo:bitflags": {
+      "dependency": 1
+    },
+    "cargo:chrono": {
+      "dependency": 1
+    },
+    "cargo:collections": {
+      "dependency": 1
+    },
+    "cargo:dioxus-devtools": {
+      "dependency": 1
+    },
+    "cargo:documented": {
+      "dependency": 1
+    },
+    "cargo:futures": {
+      "dependency": 1
+    },
+    "cargo:glow": {
+      "dependency": 1
+    },
+    "cargo:gpui": {
+      "dependency": 1
+    },
+    "cargo:gpui-macros": {
+      "dependency": 1
+    },
+    "cargo:gpui_platform": {
+      "dependency": 1
+    },
+    "cargo:gpui_refineable": {
+      "dependency": 1
+    },
+    "cargo:gpui_renderer_wgpu": {
+      "dependency": 1
+    },
+    "cargo:gpui_util": {
+      "dependency": 1
+    },
+    "cargo:image": {
+      "dependency": 1
+    },
+    "cargo:inventory": {
+      "dependency": 1
+    },
+    "cargo:itertools": {
+      "dependency": 1
+    },
+    "cargo:libc": {
+      "dependency": 1
+    },
+    "cargo:log": {
+      "dependency": 1
+    },
+    "cargo:miette": {
+      "dependency": 1
+    },
+    "cargo:napi": {
+      "dependency": 1
+    },
+    "cargo:napi-build": {
+      "dependency": 1
+    },
+    "cargo:napi-derive": {
+      "dependency": 1
+    },
+    "cargo:nix": {
+      "dependency": 1
+    },
+    "cargo:num-format": {
+      "dependency": 1
+    },
+    "cargo:num-traits": {
+      "dependency": 1
+    },
+    "cargo:palette": {
+      "dependency": 1
+    },
+    "cargo:parking_lot": {
+      "dependency": 1
+    },
+    "cargo:quote": {
+      "dependency": 1
+    },
+    "cargo:raw-window-handle": {
+      "dependency": 1
+    },
+    "cargo:rmcp": {
+      "dependency": 1
+    },
+    "cargo:rust-i18n": {
+      "dependency": 1
+    },
+    "cargo:rustix": {
+      "dependency": 1
+    },
+    "cargo:schemars": {
+      "dependency": 1
+    },
+    "cargo:serde": {
+      "dependency": 1
+    },
+    "cargo:serde_json": {
+      "dependency": 1
+    },
+    "cargo:smallvec": {
+      "dependency": 1
+    },
+    "cargo:smithay": {
+      "dependency": 1
+    },
+    "cargo:strum": {
+      "dependency": 1
+    },
+    "cargo:subsecond": {
+      "dependency": 1
+    },
+    "cargo:syn": {
+      "dependency": 1
+    },
+    "cargo:syntax_theme": {
+      "dependency": 1
+    },
+    "cargo:thiserror": {
+      "dependency": 1
+    },
+    "cargo:tokio": {
+      "dependency": 1
+    },
+    "cargo:tokio-util": {
+      "dependency": 1
+    },
+    "cargo:tracing": {
+      "dependency": 1
+    },
+    "cargo:tracing-subscriber": {
+      "dependency": 1
+    },
+    "cargo:tungstenite": {
+      "dependency": 1
+    },
+    "cargo:unicode-segmentation": {
+      "dependency": 1
+    },
+    "cargo:uuid": {
+      "dependency": 1
+    },
+    "cargo:wayland-backend": {
+      "dependency": 1
+    },
+    "cargo:wayland-client": {
+      "dependency": 1
+    },
+    "cargo:wayland-protocols-plasma": {
+      "dependency": 1
+    },
+    "cargo:wayland-scanner": {
+      "dependency": 1
+    },
+    "cargo:wayland-server": {
+      "dependency": 1
+    },
+    "cargo:web-time": {
+      "dependency": 1
+    },
+    "cargo:xcursor": {
+      "dependency": 1
+    }
+  }
+}
