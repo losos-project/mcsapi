@@ -20,7 +20,7 @@ fn remote_jobs_fail_once_the_compositor_is_gone() {
     let clone = remote.clone();
     drop(compositor);
     assert!(!remote.run(|_shell: &mut Empty| {}));
-    assert!(!clone.run(|_shell: &mut Empty| {}));
+    assert!(!clone.look(|_shell: &mut Empty| {}));
 }
 
 #[test]

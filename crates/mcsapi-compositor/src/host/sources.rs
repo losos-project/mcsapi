@@ -17,7 +17,7 @@ use smithay::{
 use tracing::warn;
 
 use super::{Host, Result, client::ClientState};
-use crate::Job;
+use crate::remote::Sent;
 use mcsapi_shell::{RuntimeClient, Shell};
 
 /// Opens the public socket, and returns its name.
@@ -83,13 +83,12 @@ pub(super) fn watch_screen_readers<S: Shell + 'static>(
 /// Runs the jobs other threads send for the shell.
 pub(super) fn run_jobs<S: Shell + 'static>(
     handle: &LoopHandle<'static, Host<S>>,
-    jobs: channel::Channel<Job<S>>,
+    jobs: channel::Channel<Sent<S>>,
 ) -> Result {
     handle.insert_source(jobs, |event, (), host| {
         if let channel::Event::Msg(job) = event {
-            let job: Job<S> = job;
-            host.redraw.dirty = true;
-            job(&mut host.shell);
+            let job: Sent<S> = job;
+            host.redraw.dirty |= job.run(&mut host.shell);
             host.run_commands();
         }
     })?;
