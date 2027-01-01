@@ -47,3 +47,11 @@ fn a_compact_theme_has_smaller_letters_once() {
     assert!(same(theme.fonts.small_size, 12.0));
     assert_eq!(theme.clone().compact(), theme);
 }
+
+#[test]
+fn a_density_reads_back_from_its_name() {
+    for density in [Density::Compact, Density::Roomy] {
+        assert_eq!(Density::parse(density.as_str()), Some(density));
+    }
+    assert_eq!(Density::parse("cosy"), None);
+}

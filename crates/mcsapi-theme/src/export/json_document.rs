@@ -30,7 +30,7 @@ fn json_string(text: &str) -> String {
 ///
 /// ```json
 /// {"id":"derisk-dark","name":"Derisk Dark","scheme":"dark",
-///  "palette":{"background":"#0a0e12",...},
+///  "density":"roomy","palette":{"background":"#0a0e12",...},
 ///  "tokens":{"background":"#0a0e12",...,"radius":6},
 ///  "fonts":{"sans":"Slop Sans",...},"icons":{"theme":"Papirus-Dark",...},
 ///  "portal":{"color_scheme":1,"accent_color":[0.28,0.7,0.75],"contrast":0}}
@@ -60,7 +60,7 @@ pub fn json(id: &str, theme: &Theme) -> String {
     let (red, green, blue) = portal.accent_color;
     format!(
         "{{\"id\":{id},\"name\":{name},\"scheme\":\"{scheme}\",\
-         \"palette\":{{{palette_colors}}},\
+         \"density\":\"{density}\",\"palette\":{{{palette_colors}}},\
          \"tokens\":{{{token_colors},\"radius\":{radius}}},\
          \"fonts\":{{\"sans\":{sans},\"sans_weight\":{weight},\"monospace\":{mono},\
          \"size\":{size},\"small_size\":{small},\"monospace_size\":{mono_size}}},\
@@ -70,6 +70,7 @@ pub fn json(id: &str, theme: &Theme) -> String {
         id = json_string(id),
         name = json_string(&theme.name),
         scheme = theme.scheme.as_str(),
+        density = theme.density.as_str(),
         radius = tokens.radius,
         sans = json_string(&fonts.sans),
         weight = fonts.sans_weight,
