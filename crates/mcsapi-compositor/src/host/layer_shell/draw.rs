@@ -36,10 +36,12 @@ pub(in crate::host) fn wlr_elements(
     layer: WlrLayer,
 ) -> Vec<(Vec<Blur>, Vec<WaylandSurfaceRenderElement<GlesRenderer>>)> {
     let scale = Scale::from(1.0);
+    let origin = output.current_location();
     let map = layer_map_for_output(output);
     map.layers_on(layer)
         .filter_map(|l| {
-            let geometry = map.layer_geometry(l)?;
+            let mut geometry = map.layer_geometry(l)?;
+            geometry.loc += origin;
             let blurs = surface_blurs(l.wl_surface(), geometry.loc, geometry);
             let elements = l.render_elements(renderer, geometry.loc.to_physical(1), scale, 1.0);
             Some((blurs, elements))

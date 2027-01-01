@@ -60,7 +60,8 @@ impl<S: Shell + 'static> InputMethodHandler for Host<S> {
         }
         let map = layer_map_for_output(&self.output);
         let layer = map.layer_for_surface(surface, WindowSurfaceType::TOPLEVEL)?;
-        map.layer_geometry(layer).map(|g| g.loc)
+        map.layer_geometry(layer)
+            .map(|g| g.loc + self.displays.main().loc)
     }
 
     fn modifiers(&self) -> Option<SerializedMods> {

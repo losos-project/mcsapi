@@ -23,13 +23,7 @@ impl<S: Shell + 'static> Host<S> {
     pub(super) fn shown_roots(&self) -> Vec<WlSurface> {
         let cursor = self.cursors.surface().cloned();
         if self.lock.locked {
-            return self
-                .lock
-                .mapped()
-                .cloned()
-                .into_iter()
-                .chain(cursor)
-                .collect();
+            return self.lock.mapped().cloned().chain(cursor).collect();
         }
         let windows = self
             .space

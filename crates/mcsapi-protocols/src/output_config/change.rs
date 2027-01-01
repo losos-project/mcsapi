@@ -29,12 +29,12 @@ pub struct HeadChange {
 impl HeadChange {
     /// Whether this keeps the head as it is, the only configuration there
     /// is to apply.
-    pub(super) fn keeps(&self, mode: Mode, vrr: bool) -> bool {
+    pub(super) fn keeps(&self, mode: Mode, at: (i32, i32), vrr: bool) -> bool {
         self.mode.is_none_or(|m| {
             (m.width, m.height) == (mode.width, mode.height)
                 // Zero asks for any refresh; otherwise within a hertz.
                 && (m.refresh == 0 || (m.refresh - mode.refresh).abs() < 1000)
-        }) && self.position.is_none_or(|p| p == (0, 0))
+        }) && self.position.is_none_or(|p| p == at)
             && self
                 .transform
                 .is_none_or(|t| t == WEnum::Value(Transform::Normal))

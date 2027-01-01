@@ -79,7 +79,7 @@ impl<S: Shell + 'static> Host<S> {
             .or_else(|| self.wlr_exclusive_keyboard())
             .or_else(|| self.panels.focus.clone());
         let surface = if self.lock.locked {
-            self.lock.keyboard()
+            self.lock.keyboard(self.pointer)
         } else {
             layer.or_else(|| {
                 focused

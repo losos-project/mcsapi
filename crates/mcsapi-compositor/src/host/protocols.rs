@@ -1,6 +1,7 @@
 //! What the protocols of [`mcsapi_protocols`] need of the session, and the
 //! two that only leave a hint on a surface.
 
+use mcsapi::Geometry;
 use mcsapi_protocols::{
     ProtocolHost,
     effects::{BackgroundEffects, BackgroundEffectsHandler},
@@ -25,7 +26,7 @@ use smithay::{
             protocol::wl_surface::WlSurface,
         },
     },
-    utils::{Logical, Size},
+    utils::{Logical, Point},
 };
 
 use super::{Host, security::unsandboxed};
@@ -39,8 +40,12 @@ impl<S: Shell + 'static> ProtocolHost for Host<S> {
         &self.output
     }
 
-    fn screen(&self) -> Size<i32, Logical> {
-        self.backend.size().to_logical(1)
+    fn area_of(&self, output: &Output) -> Option<Geometry> {
+        self.displays_area(output)
+    }
+
+    fn area_at(&self, point: Point<i32, Logical>) -> Geometry {
+        self.displays.at(point.to_f64())
     }
 
     fn trusted(client: &Client) -> bool {

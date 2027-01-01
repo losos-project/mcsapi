@@ -5,10 +5,10 @@ use mcsapi_nearest::Nearest;
 use smithay::{
     backend::renderer::{
         Frame, Texture,
-        element::{RenderElement, surface::WaylandSurfaceRenderElement},
+        element::{Element, RenderElement},
         gles::{GlesFrame, GlesRenderer},
     },
-    utils::{Physical, Rectangle, Scale, Transform},
+    utils::{Physical, Point, Rectangle, Scale, Transform},
 };
 
 use crate::cursor;
@@ -16,36 +16,39 @@ use mcsapi_shell::Motion;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-/// Draws the cursor into `frame`, and returns the client buffers it drew,
-/// to be held until the frame is on screen.
+/// Draws the cursor into `frame`, which shows the scene from `origin` on.
+/// What it is drawn from must be held until the frame is on screen.
 /// # Errors
 /// When the renderer cannot draw it.
 pub fn draw_cursor(
     frame: &mut GlesFrame<'_, '_>,
-    cursor: cursor::Drawn,
-) -> Result<Vec<WaylandSurfaceRenderElement<GlesRenderer>>> {
+    cursor: &cursor::Drawn,
+    origin: Point<i32, Physical>,
+) -> Result {
     match cursor {
-        cursor::Drawn::Hidden | cursor::Drawn::Painted => Ok(Vec::new()),
+        cursor::Drawn::Hidden | cursor::Drawn::Painted => {}
         cursor::Drawn::Surface(elements) => {
-            draw_surfaces(frame, &elements, Scale::from(1.0), None)?;
-            Ok(elements)
+            for element in elements.iter().rev() {
+                let mut dst = element.geometry(Scale::from(1.0));
+                dst.loc -= origin;
+                let whole = Rectangle::from_size(dst.size);
+                element.draw(frame, element.src(), dst, &[whole], &[])?;
+            }
         }
         cursor::Drawn::Image {
             texture, at, size, ..
-        } => {
-            Frame::render_texture_from_to(
-                frame,
-                &texture,
-                Rectangle::from_size(texture.size()).to_f64(),
-                Rectangle::new(at, size),
-                &[Rectangle::from_size(size)],
-                &[],
-                Transform::Normal,
-                1.0,
-            )?;
-            Ok(Vec::new())
-        }
+        } => Frame::render_texture_from_to(
+            frame,
+            texture,
+            Rectangle::from_size(texture.size()).to_f64(),
+            Rectangle::new(*at - origin, *size),
+            &[Rectangle::from_size(*size)],
+            &[],
+            Transform::Normal,
+            1.0,
+        )?,
     }
+    Ok(())
 }
 
 /// Draws one window's surfaces; Smithay lists them topmost first.

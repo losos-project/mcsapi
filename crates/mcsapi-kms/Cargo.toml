@@ -11,6 +11,7 @@ repository.workspace = true
 mcsapi-gl = { workspace = true, features = ["gbm"] }
 mcsapi-nearest.workspace = true
 mcsapi-scene.workspace = true
+mcsapi-shell.workspace = true
 # Needs libdrm, libgbm, libinput, libudev and libseat.
 smithay = { workspace = true, features = [
     "backend_drm",

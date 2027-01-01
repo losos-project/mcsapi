@@ -6,7 +6,7 @@ use mcsapi::WindowId;
 use mcsapi_canvas::{Canvas, Painter, Pos2, Rect};
 
 use crate::{
-    Blur, GestureEvent, OutputTiming, Reserved, StopReason, WindowPictures,
+    Blur, Display, GestureEvent, OutputTiming, Reserved, StopReason, WindowPictures,
     client::{ClientRequest, Sandbox, TextField, WindowHint},
     command::{Capture, Command},
     placement::Placement,
@@ -19,8 +19,7 @@ use crate::GpuiPictures;
 
 /// The desktop shell driven by the compositor.
 ///
-/// Coordinates are logical and output-relative. Only window bookkeeping and
-/// [`Shell::placements`] are required; everything else has a neutral default.
+/// Only window bookkeeping and [`Shell::placements`] are required.
 pub trait Shell: 'static {
     /// Starts managing a new window (on its first commit, when its app ID and
     /// title are known) and returns its ID.
@@ -29,7 +28,12 @@ pub trait Shell: 'static {
     /// Stops managing a destroyed window.
     fn unmap_window(&mut self, window: WindowId);
 
-    /// The output was resized.
+    /// The displays changed, the main one first: [`Shell::set_output`] follows.
+    /// Coordinates are those of the whole screen, which every display that is
+    /// on shows a part of ([`Command::Displays`]), or all of when mirrored.
+    fn set_displays(&mut self, _displays: &[Display]) {}
+
+    /// The screen, which spans every display, was resized.
     fn set_output(&mut self, size: (i32, i32));
 
     /// Runtime panels ([`Role::Panel`](crate::Role::Panel)) now cover these strips along the
@@ -55,9 +59,8 @@ pub trait Shell: 'static {
     /// that never gets this call came from outside any sandbox.
     fn window_sandbox(&mut self, _window: WindowId, _sandbox: &Sandbox) {}
 
-    /// The process that made the window that was just mapped, from its Wayland
-    /// connection: a proxy, such as waypipe, where the client is behind one.
-    /// Called right after [`Shell::map_window`] and [`Shell::window_sandbox`].
+    /// The process that made the window just mapped: a proxy, such as waypipe,
+    /// where the client is behind one. Called after [`Shell::window_sandbox`].
     fn window_process(&mut self, _window: WindowId, _pid: u32) {}
 
     /// Whether a new window of `process` waits out of sight, drawing at this
@@ -86,10 +89,9 @@ pub trait Shell: 'static {
     fn tick(&mut self) {}
 
     /// Whether something the shell paints changed in a way the host cannot
-    /// see (a clock's minute, a sliding window), asked after every
-    /// [`Shell::tick`]. Without it, input, a client, a [`Command`], a job or
-    /// a canvas ([`Canvas::request_repaint`]) has to ask for the next frame.
-    /// The default draws every tick, which costs a frame's work each time.
+    /// see (a clock's minute), asked after every [`Shell::tick`]. Otherwise
+    /// input, a client, a [`Command`], a job or a canvas has to ask for the
+    /// next frame. The default draws every tick.
     fn needs_frame(&mut self) -> bool {
         true
     }
@@ -137,9 +139,8 @@ pub trait Shell: 'static {
     fn paint_decoration(&mut self, _painter: &Painter, _placement: &Placement) {}
 
     /// Whether the chrome is about to show what windows hold (an overview's
-    /// live thumbnails). Asked before each [`Shell::chrome`]. While it
-    /// holds, the host copies the screen into a texture once the windows
-    /// are drawn, a screen-sized copy each frame, so it is off by default.
+    /// live thumbnails), asked before each [`Shell::chrome`]. While it holds
+    /// the host makes a screen-sized copy each frame, so it is off by default.
     fn wants_window_pictures(&self) -> bool {
         false
     }
@@ -163,8 +164,7 @@ pub trait Shell: 'static {
     /// is `at`.
     fn paint_agent_label(&mut self, _painter: &Painter, _at: Pos2, _label: &str) {}
 
-    /// Areas to blur under the chrome this frame, bottom to top. Called right
-    /// after [`Shell::chrome`], so it can report panels laid out there.
+    /// Areas to blur under the chrome, bottom to top, asked after [`Shell::chrome`].
     fn blur_regions(&self) -> Vec<Blur> {
         Vec::new()
     }

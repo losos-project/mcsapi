@@ -154,14 +154,10 @@ impl<S: Shell + 'static> Dispatch<ZwlrVirtualPointerV1, VirtualPointer> for Host
 }
 
 impl<S: Shell + 'static> Host<S> {
-    /// Moves the pointer for a virtual pointer, kept on the output, as a
+    /// Moves the pointer for a virtual pointer, kept on a display, as a
     /// mouse on the bare seat does.
     fn virtual_motion(&mut self, to: Point<f64, Logical>, delta: Point<f64, Logical>, time: u32) {
-        let size = self.backend.size();
-        let to = Point::from((
-            to.x.clamp(0.0, f64::from(size.w - 1)),
-            to.y.clamp(0.0, f64::from(size.h - 1)),
-        ));
+        let to = self.displays.nearest(to);
         self.pointer = self.relative_motion(to, delta, delta, u64::from(time) * 1000);
         self.pointer_motion(time);
         self.activate_constraint();

@@ -26,11 +26,10 @@ impl Kms {
         }
         for display in &mut self.displays {
             // Buffers queued before the switch never flipped; start clean.
-            display.surface.reset_buffers();
             // Their vblank will not come either. The GPU finished those
             // frames while the seat was away, so their clients' buffers can
             // go back.
-            display.queued.clear();
+            display.start_over();
         }
         self.in_flight = Held::default();
         self.rescan();
@@ -45,13 +44,7 @@ impl Kms {
         self.powered = on;
         if !on {
             for display in &mut self.displays {
-                if let Err(e) = display.surface.surface().clear() {
-                    warn!(error = %e, "cannot turn the display off");
-                }
-                // No vblank comes for frames queued before, as on a VT
-                // switch.
-                display.surface.reset_buffers();
-                display.queued.clear();
+                display.turn_off();
             }
         }
     }

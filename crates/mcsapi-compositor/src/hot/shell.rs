@@ -19,6 +19,7 @@ impl<S: Shell> Shell for super::Hot<S> {
     forward! {
         fn map_window(&mut self, app_id: &str, title: &str) -> WindowId;
         fn unmap_window(&mut self, window: WindowId);
+        fn set_displays(&mut self, displays: &[mcsapi_shell::Display]);
         fn set_output(&mut self, size: (i32, i32));
         fn focused(&self) -> Option<WindowId>;
         fn placements(&self) -> Vec<Placement>;
