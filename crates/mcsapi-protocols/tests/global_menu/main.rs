@@ -4,7 +4,7 @@
 mod desktop;
 
 use desktop::Desktop;
-use mcsapi_global_menu::{Entry, Item, Menu};
+use mcsapi_global_menu::{Entry, Item, Mark, Menu};
 
 fn item(id: &str, disabled: bool) -> Entry {
     Entry::Item(Item {
@@ -12,7 +12,12 @@ fn item(id: &str, disabled: bool) -> Entry {
         label: id.to_uppercase(),
         shortcut: Some("Ctrl+N".to_owned()),
         disabled,
-        checked: (id == "hidden").then_some(true),
+        mark: match id {
+            "hidden" => Some(Mark::Switch(true)),
+            "by name" => Some(Mark::Choice(true)),
+            "by size" => Some(Mark::Choice(false)),
+            _ => None,
+        },
     })
 }
 
@@ -33,7 +38,11 @@ fn menus() -> Vec<Menu> {
         },
         Menu {
             label: "View".to_owned(),
-            entries: vec![item("hidden", false)],
+            entries: vec![
+                item("hidden", false),
+                item("by name", false),
+                item("by size", false),
+            ],
         },
     ]
 }

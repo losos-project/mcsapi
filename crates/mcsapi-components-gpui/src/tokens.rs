@@ -3,6 +3,7 @@
 use gpui::{App, Global, Hsla, Pixels, Rgba, px};
 use mcsapi_nearest::Nearest;
 use mcsapi_ui::theme::{Density, Theme};
+use ui::MarkColors;
 
 use crate::Measure;
 
@@ -128,6 +129,15 @@ impl Tokens {
     #[must_use]
     pub fn card_radius(&self) -> Pixels {
         self.radius + px(2.0)
+    }
+
+    /// What switches, and the dot of a choice, are drawn with.
+    #[must_use]
+    pub const fn marks(&self) -> MarkColors {
+        MarkColors::new(
+            (self.primary, self.primary_foreground),
+            (self.field, self.border, self.muted_foreground),
+        )
     }
 }
 

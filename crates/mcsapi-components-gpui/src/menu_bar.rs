@@ -2,18 +2,20 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Context, ElementId, IntoElement, Menu, RenderOnce, Window, div, prelude::*, px};
-use ui::{ButtonCommon as _, ButtonStyle, ContextMenu, PopoverMenu};
+use gpui::{App, Context, ElementId, IntoElement, RenderOnce, Window, div, prelude::*, px};
+use ui::{ButtonCommon as _, ButtonStyle, ContextMenu, EntryMark, PopoverMenu};
 
 mod describe;
 #[cfg(not(target_family = "wasm"))]
 mod desktop;
 mod keys;
+mod menu;
 
-use describe::{Described, Entry};
+use describe::{Described, Entry, Mark};
 #[cfg(not(target_family = "wasm"))]
 use desktop::Desktop;
 pub use keys::bind_menu_keys;
+pub use menu::{Menu, MenuItem};
 
 /// The app's menus. Draw it at the top of the window on every render.
 ///
@@ -29,9 +31,9 @@ pub struct MenuBar {
 
 impl MenuBar {
     /// A bar of `menus`, as they are now.
-    pub fn new(menus: impl IntoIterator<Item = Menu>) -> Self {
+    pub fn new(menus: impl IntoIterator<Item = impl Into<Menu>>) -> Self {
         Self {
-            menus: menus.into_iter().collect(),
+            menus: menus.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -72,6 +74,14 @@ impl MenuBar {
             })
     }
 
+    /// What ends an item with `mark`.
+    const fn mark(mark: Mark) -> EntryMark {
+        match mark {
+            Mark::Switch(on) => EntryMark::Switch(on),
+            Mark::Choice(chosen) => EntryMark::Choice(chosen),
+        }
+    }
+
     fn fill(mut menu: ContextMenu, described: &Rc<Described>, entries: &[Entry]) -> ContextMenu {
         for entry in entries {
             menu = match entry {
@@ -86,10 +96,10 @@ impl MenuBar {
                     )
                 }
                 Entry::Item(item) => match described.action(&item.id) {
-                    Some(action) => menu.action_checked_with_disabled(
+                    Some(action) => menu.action_marked(
                         item.label.clone(),
                         action,
-                        item.checked == Some(true),
+                        item.mark.map(Self::mark),
                         item.disabled,
                     ),
                     None => menu,

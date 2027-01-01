@@ -1,6 +1,6 @@
 //! Which row is selected when a menu takes the focus, with and without assistive technology.
 
-use super::super::{ContextMenu, ContextMenuEntry};
+use super::super::{ContextMenu, ContextMenuEntry, EntryMark};
 use crate::prelude::*;
 use gpui::{Entity, Focusable, prelude::*};
 use gpui::{TestAppContext, VisualTestContext, WindowOptions};
@@ -28,7 +28,7 @@ fn assert_focus_selection(cx: &mut TestAppContext, persistent: bool, a11y_enable
                 menu.header("Options")
                     .entry("First", None, |_, _| {})
                     .separator()
-                    .item(ContextMenuEntry::new("Checked").toggleable(IconPosition::Start, true))
+                    .item(ContextMenuEntry::new("Checked").mark(EntryMark::Switch(true)))
             };
             if persistent {
                 ContextMenu::build_persistent(window, cx, build_menu)

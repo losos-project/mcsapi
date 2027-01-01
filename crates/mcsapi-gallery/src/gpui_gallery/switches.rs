@@ -1,7 +1,7 @@
 //! Controls that are on or off.
 
 use gpui::{Context, Div, Window};
-use mcsapi_components_gpui::{Checkbox, Switch, Toggle, Tokens};
+use mcsapi_components_gpui::{Switch, Toggle, Tokens};
 
 use super::{GalleryView, any, row, rows};
 
@@ -58,53 +58,6 @@ pub(super) fn toggle(
     ])
 }
 
-pub(super) fn checkbox(
-    view: &mut GalleryView,
-    t: &Tokens,
-    _: &mut Window,
-    cx: &mut Context<GalleryView>,
-) -> Div {
-    rows([
-        row(
-            t,
-            "Interactive",
-            [
-                any(Checkbox::new("terms", view.agreed.terms)
-                    .label("Accept terms and conditions")
-                    .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.agreed.terms = *on;
-                        cx.notify();
-                    }))),
-                any(Checkbox::new("updates", view.agreed.updates)
-                    .label("Email me about updates")
-                    .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.agreed.updates = *on;
-                        cx.notify();
-                    }))),
-            ],
-        ),
-        row(
-            t,
-            "States",
-            [
-                any(Checkbox::new("unchecked", false).label("Unchecked")),
-                any(Checkbox::new("checked", true).label("Checked")),
-                any(Checkbox::new("bare", true)),
-            ],
-        ),
-        row(
-            t,
-            "Disabled",
-            [
-                any(Checkbox::new("off", false)
-                    .label("Unchecked")
-                    .enabled(false)),
-                any(Checkbox::new("on", true).label("Checked").enabled(false)),
-            ],
-        ),
-    ])
-}
-
 pub(super) fn switch(
     view: &mut GalleryView,
     t: &Tokens,
@@ -136,7 +89,7 @@ pub(super) fn switch(
             [
                 any(Switch::new("off", false).label("Off")),
                 any(Switch::new("on", true).label("On")),
-                any(Switch::new("bare", true)),
+                any(Switch::new("bare", true).name("Without a label")),
             ],
         ),
         row(

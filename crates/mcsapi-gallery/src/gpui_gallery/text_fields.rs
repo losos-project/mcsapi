@@ -1,7 +1,7 @@
 //! Fields to type in and their labels.
 
 use gpui::{Context, Div, ParentElement, Styled, Window, div};
-use mcsapi_components_gpui::{Checkbox, Input, Label, Measure, Textarea, Tokens};
+use mcsapi_components_gpui::{Input, Label, Measure, Switch, Textarea, Tokens};
 
 use super::{GalleryView, any, row, rows};
 
@@ -19,7 +19,7 @@ pub(super) fn input(
             "Password",
             [
                 any(Input::new(&view.password).width(240.0)),
-                any(Checkbox::new("reveal", revealed)
+                any(Switch::new("reveal", revealed)
                     .label("Show")
                     .on_change(cx.listener(|this, on: &bool, _, cx| {
                         this.password

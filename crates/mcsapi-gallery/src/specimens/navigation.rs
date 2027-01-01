@@ -27,7 +27,7 @@ pub(super) const SPECIMENS: &[Specimen] = &[
         category: Category::Navigation,
         source: "mcsapi",
         summary: "The app's menus, in the desktop's top bar where it has a place for them.",
-        api: &["MenuBar"],
+        api: &["MenuBar", "Menu", "MenuItem"],
     },
     Specimen {
         name: "Collapsible",

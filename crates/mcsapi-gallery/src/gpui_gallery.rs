@@ -47,7 +47,6 @@ pub(crate) const RENDERERS: &[(&str, Renderer)] = &[
     ("Input", text_fields::input),
     ("Textarea", text_fields::textarea),
     ("Label", text_fields::label),
-    ("Checkbox", switches::checkbox),
     ("Switch", switches::switch),
     ("Radio Group", pickers::radio_group),
     ("Slider", pickers::slider),
@@ -140,12 +139,6 @@ struct TextStyle {
     underline: bool,
 }
 
-/// The checkboxes that are checked.
-struct Agreed {
-    terms: bool,
-    updates: bool,
-}
-
 /// The switches that are on.
 struct Network {
     airplane: bool,
@@ -177,7 +170,6 @@ pub struct GalleryView {
     message: Entity<TextInput>,
     read_only_area: Entity<TextInput>,
     email: Entity<TextInput>,
-    agreed: Agreed,
     network: Network,
     density: usize,
     volume: f32,
