@@ -4,14 +4,15 @@ use std::rc::Rc;
 
 use gpui::{
     App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, ParentElement, RenderOnce, Role,
-    SharedString, Styled, Window, div, prelude::*, px,
+    SharedString, Styled, Window, div, prelude::*,
 };
 
 use super::{ButtonSize, ButtonVariant, pressable};
-use crate::{Handler, Tokens};
+use crate::{Handler, Measure, Tokens};
 
 /// shadcn's Button, 36 px high with 16 px of padding at the default size,
-/// whatever the variant. A label wider than its place ends in "…".
+/// whatever the variant, and smaller without a touchscreen. A label wider
+/// than its place ends in "…".
 #[derive(IntoElement)]
 #[must_use = "add it as a child"]
 pub struct Button {
@@ -101,8 +102,8 @@ impl RenderOnce for Button {
             .role(Role::Button)
             .aria_label(self.label.clone())
             .max_w_full()
-            .h(px(height))
-            .px(px(padding))
+            .h(Measure::control(height))
+            .px(Measure::space(padding))
             .rounded(t.radius)
             .border_1()
             .border_color(if self.variant == ButtonVariant::Outline {
@@ -112,11 +113,11 @@ impl RenderOnce for Button {
             })
             .bg(fill)
             .text_color(text)
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .font_weight(FontWeight::MEDIUM)
             .child(div().min_w_0().truncate().child(self.label));
         if self.size == ButtonSize::Icon {
-            element = element.w(px(height));
+            element = element.w(Measure::control(height));
         }
         if !self.disabled {
             element = element.hover(move |style| {

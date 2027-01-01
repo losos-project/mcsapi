@@ -44,6 +44,15 @@ impl UiDensity {
     }
 }
 
+impl From<mcsapi_theme::Density> for UiDensity {
+    fn from(density: mcsapi_theme::Density) -> Self {
+        match density {
+            mcsapi_theme::Density::Compact => Self::Compact,
+            mcsapi_theme::Density::Roomy => Self::Default,
+        }
+    }
+}
+
 impl From<String> for UiDensity {
     fn from(s: String) -> Self {
         match s.as_str() {

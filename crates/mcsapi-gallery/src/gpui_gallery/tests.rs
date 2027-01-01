@@ -7,9 +7,10 @@ use crate::{find, specimens};
 
 /// Items of mcsapi-components-gpui that no specimen needs to list.
 const NOT_SHOWN: &[&str] = &[
-    // Every specimen is drawn with the tokens and every text field with
+    // Every specimen is drawn with the tokens and sizes and every field with
     // these; the theme select and the form specimens exercise them.
     "Tokens",
+    "Measure",
     "TextInput",
     "bind_text_input_keys",
     "bind_menu_keys",

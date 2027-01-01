@@ -4,7 +4,7 @@ use gpui::{
     App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 pub use mcsapi_ui::controls::BadgeVariant;
 
@@ -47,13 +47,13 @@ impl RenderOnce for Badge {
             .max_w_full()
             .flex()
             .items_center()
-            .px(px(8.0))
+            .px(Measure::space(8.0))
             .py(px(2.0))
             .rounded_full()
             .border_1()
             .border_color(border)
             .bg(fill)
-            .text_size(px(12.0))
+            .text_size(Measure::text(12.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(text)
             .child(div().min_w_0().truncate().child(self.text))
@@ -79,13 +79,13 @@ impl RenderOnce for Kbd {
             .flex_none()
             .h(px(20.0))
             .min_w(px(20.0))
-            .px(px(4.0))
+            .px(Measure::space(4.0))
             .flex()
             .items_center()
             .justify_center()
             .rounded(px(4.0))
             .bg(t.muted)
-            .text_size(px(12.0))
+            .text_size(Measure::text(12.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(t.muted_foreground)
             .child(self.0)

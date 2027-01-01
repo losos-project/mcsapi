@@ -4,7 +4,7 @@ use gpui::{
     Context, Div, InteractiveElement, Menu, MenuItem, ParentElement, Styled, Window, actions, div,
     px,
 };
-use mcsapi_components_gpui::{MenuBar, Tokens, typography};
+use mcsapi_components_gpui::{Measure, MenuBar, Tokens, typography};
 
 use super::GalleryView;
 
@@ -50,7 +50,7 @@ pub(super) fn menu_bar(
         .w(px(420.0))
         .flex()
         .flex_col()
-        .gap(px(8.0))
+        .gap(Measure::space(8.0))
         .track_focus(&focus)
         .capture_any_mouse_down(move |_, window, cx| window.focus(&focus, cx))
         .on_action(move |_: &NewNote, _, cx| {

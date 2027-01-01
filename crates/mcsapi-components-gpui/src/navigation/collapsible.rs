@@ -7,7 +7,7 @@ use gpui::{
     Role, SharedString, Styled, Window, div, prelude::*, px,
 };
 
-use crate::{Tokens, actions::pressable};
+use crate::{Measure, Tokens, actions::pressable};
 
 /// shadcn's Collapsible: a header that shows or hides its children. It
 /// remembers whether it is open under its ID.
@@ -69,12 +69,12 @@ impl RenderOnce for Collapsible {
         .aria_label(self.title.clone())
         .aria_expanded(open)
         .w_full()
-        .h(px(44.0))
+        .h(Measure::control(44.0))
         .justify_between()
         .border_1()
         .border_color(gpui::transparent_black())
         .rounded(px(4.0))
-        .text_size(px(14.0))
+        .text_size(Measure::text(14.0))
         .font_weight(FontWeight::MEDIUM)
         .text_color(t.foreground)
         .hover(gpui::Styled::underline)
@@ -98,9 +98,9 @@ impl RenderOnce for Collapsible {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(4.0))
-                        .pb(px(12.0))
-                        .text_size(px(14.0))
+                        .gap(Measure::space(4.0))
+                        .pb(Measure::space(12.0))
+                        .text_size(Measure::text(14.0))
                         .text_color(t.foreground)
                         .children(self.children),
                 )

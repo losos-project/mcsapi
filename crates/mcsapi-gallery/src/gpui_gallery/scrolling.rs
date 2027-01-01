@@ -3,7 +3,7 @@
 use gpui::{
     Context, Div, ParentElement, Styled, UniformListScrollHandle, Window, div, px, uniform_list,
 };
-use mcsapi_components_gpui::{Badge, BadgeVariant, ScrollArea, ScrollBar, Tokens};
+use mcsapi_components_gpui::{Badge, BadgeVariant, Measure, ScrollArea, ScrollBar, Tokens};
 
 use super::{GalleryView, any, row, rows};
 
@@ -27,7 +27,7 @@ fn frame(t: &Tokens) -> Div {
         .flex()
         .flex_col()
         .w(px(280.0))
-        .p(px(8.0))
+        .p(Measure::space(8.0))
         .border_1()
         .border_color(t.border)
         .rounded(t.card_radius())
@@ -48,8 +48,8 @@ pub(super) fn scroll_area(
         .names("Tag")
         .map(|tag| Badge::new(tag).variant(BadgeVariant::Outline));
     let across = ScrollArea::across("scroll-across")
-        .gap(px(6.0))
-        .pb(px(12.0))
+        .gap(Measure::space(6.0))
+        .pb(Measure::space(12.0))
         .children(tags);
     let wide = div()
         .flex_none()
@@ -64,15 +64,23 @@ pub(super) fn scroll_area(
     .track_scroll(&listed)
     .size_full();
     rows([
-        row(t, "Down", [any(frame(t).h(px(140.0)).child(down))]),
+        row(
+            t,
+            "Down",
+            [any(frame(t).h(Measure::control(140.0)).child(down))],
+        ),
         row(t, "Across", [any(frame(t).child(across))]),
-        row(t, "Both ways", [any(frame(t).h(px(140.0)).child(both))]),
+        row(
+            t,
+            "Both ways",
+            [any(frame(t).h(Measure::control(140.0)).child(both))],
+        ),
         row(
             t,
             "Bar for a list",
             [any(frame(t)
                 .relative()
-                .h(px(140.0))
+                .h(Measure::control(140.0))
                 .child(list)
                 .child(ScrollBar::new("scroll-list-bar", &listed)))],
         ),

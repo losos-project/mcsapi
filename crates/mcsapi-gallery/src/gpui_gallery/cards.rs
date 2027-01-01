@@ -2,7 +2,7 @@
 
 use gpui::{Context, Div, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{
-    Alert, AlertVariant, Button, ButtonVariant, Card, Empty, ErrorAlert, Tokens,
+    Alert, AlertVariant, Button, ButtonVariant, Card, Empty, ErrorAlert, Measure, Tokens,
 };
 
 use super::{GalleryView, any, row, rows};
@@ -26,7 +26,7 @@ pub(super) fn card(
                     .child(
                         div()
                             .flex()
-                            .gap(px(8.0))
+                            .gap(Measure::space(8.0))
                             .child(Button::new("Deploy"))
                             .child(Button::new("Cancel").variant(ButtonVariant::Outline)),
                     ),

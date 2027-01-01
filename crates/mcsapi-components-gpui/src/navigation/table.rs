@@ -2,10 +2,10 @@
 
 use gpui::{
     App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div,
-    prelude::*, px,
+    prelude::*,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 /// shadcn's Table: a header row over rows highlighted on hover.
 #[derive(IntoElement)]
@@ -45,23 +45,25 @@ impl RenderOnce for Table {
         let row = |cells: Vec<SharedString>, color| {
             div()
                 .flex()
-                .h(px(40.0))
+                .h(Measure::control(40.0))
                 .items_center()
                 .border_b_1()
                 .border_color(t.border)
                 .text_color(color)
-                .children(
-                    cells
-                        .into_iter()
-                        .map(|cell| div().flex_1().px(px(8.0)).truncate().child(cell)),
-                )
+                .children(cells.into_iter().map(|cell| {
+                    div()
+                        .flex_1()
+                        .px(Measure::space(8.0))
+                        .truncate()
+                        .child(cell)
+                }))
         };
         let hover = t.muted.opacity(0.5);
         div()
             .flex()
             .flex_col()
             .w_full()
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .child(row(self.header, t.muted_foreground).font_weight(FontWeight::MEDIUM))
             .children(self.rows.into_iter().enumerate().map(|(index, cells)| {
                 row(cells, t.foreground)
@@ -70,7 +72,7 @@ impl RenderOnce for Table {
             }))
             .children(self.caption.map(|caption| {
                 div()
-                    .pt(px(12.0))
+                    .pt(Measure::space(12.0))
                     .flex()
                     .justify_center()
                     .text_color(t.muted_foreground)

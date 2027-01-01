@@ -1,8 +1,8 @@
 //! Widgets of the desktop shell.
 
-use gpui::{Context, Div, ParentElement, Styled, Window, div, px};
+use gpui::{Context, Div, ParentElement, Styled, Window, div};
 use mcsapi::{Desktop, WindowId, WorkspaceId, widgets::gpui_workspace_bar};
-use mcsapi_components_gpui::{Tokens, typography};
+use mcsapi_components_gpui::{Measure, Tokens, typography};
 
 use super::{GalleryView, any, row, rows};
 
@@ -35,7 +35,7 @@ pub(super) fn workspace_bar(
             [any(div()
                 .flex()
                 .flex_col()
-                .gap(px(6.0))
+                .gap(Measure::space(6.0))
                 .child(gpui_workspace_bar(
                     &view.desktop,
                     &theme.palette,

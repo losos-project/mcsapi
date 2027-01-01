@@ -2,11 +2,11 @@
 
 use gpui::{
     Context, CursorStyle, Focusable as _, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Render, Styled as _, Window, div, px,
+    ParentElement as _, Render, Styled as _, Window, div,
 };
 
 use super::{CONTEXT, TextElement, TextInput};
-use crate::{Metrics, Tokens};
+use crate::{Measure, Metrics, Tokens};
 
 impl Render for TextInput {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -15,7 +15,7 @@ impl Render for TextInput {
             .flex()
             .w_full()
             .line_height(Metrics::line(self.size))
-            .text_size(px(self.size))
+            .text_size(Measure::text(self.size))
             .text_color(Tokens::get(cx).foreground)
             .child(TextElement { input: cx.entity() });
         let element = self.describe(element, cx);

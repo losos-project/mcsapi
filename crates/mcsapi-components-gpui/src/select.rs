@@ -7,7 +7,7 @@ use gpui::{
     SharedString, Stateful, Styled, Window, deferred, div, prelude::*, px,
 };
 
-use crate::{Handler, Tokens, actions::pressable, overlays::backdrop};
+use crate::{Handler, Measure, Tokens, actions::pressable, overlays::backdrop};
 
 mod list;
 
@@ -129,13 +129,13 @@ impl Select {
             )
             .w(px(self.width))
             .max_w_full()
-            .h(px(36.0))
-            .px(px(12.0))
+            .h(Measure::control(36.0))
+            .px(Measure::space(12.0))
             .justify_between()
             .border_1()
             .border_color(if is_open { t.ring } else { t.border })
             .rounded(t.radius)
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .text_color(color)
             .child(div().min_w_0().truncate().child(text))
             .child(div().text_color(t.muted_foreground).child("⌄"))

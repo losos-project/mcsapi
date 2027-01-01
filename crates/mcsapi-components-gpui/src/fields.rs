@@ -5,7 +5,7 @@ use gpui::{
     TextRun, Window, div, prelude::*, px,
 };
 
-use crate::{Metrics, TextInput, Tokens};
+use crate::{Measure, Metrics, TextInput, Tokens};
 
 /// shadcn's Input: a single-line field around a [`TextInput`].
 #[derive(IntoElement)]
@@ -28,7 +28,8 @@ impl Input {
         }
     }
 
-    /// Sets the room beside and above the text, 12 and 8 px otherwise.
+    /// Sets the room beside and above the text, 12 and 8 px otherwise, as
+    /// for a touchscreen: [`Measure::space`] makes it smaller without one.
     pub fn padding(mut self, x: f32, y: f32) -> Self {
         self.pad = (x, y);
         self
@@ -59,9 +60,9 @@ fn text_frame(input: &Input, window: &Window, cx: &App) -> gpui::Div {
                 }
             });
         })
-        .px(px(input.pad.0))
-        .py(px(input.pad.1))
-        .min_h(px(Metrics::LINE) * input.rows + px(16.0))
+        .px(Measure::space(input.pad.0))
+        .py(Measure::space(input.pad.1))
+        .min_h(Metrics::line(state.size) * input.rows + Measure::space(8.0) * 2)
         .bg(t.field)
         .border_1()
         .border_color(if focused { t.ring } else { t.border })
@@ -128,7 +129,7 @@ impl Textarea {
     fn around(input: &Input, window: &Window, cx: &App) -> Pixels {
         let style = window.text_style();
         let state = input.text.read(cx);
-        let size = px(state.size);
+        let size = Measure::text(state.size);
         let text = state.display_text();
         let widths = text.split('\n').map(|line| {
             let run = TextRun {
@@ -146,7 +147,7 @@ impl Textarea {
             .map(|line| line.width)
             .fold(Pixels::ZERO, Pixels::max);
         // The room beside the text, the frame's border and the cursor.
-        widest + px(2.0 * input.pad.0 + 4.0)
+        widest + Measure::space(input.pad.0) * 2 + px(4.0)
     }
 }
 

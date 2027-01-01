@@ -1,7 +1,7 @@
 //! Avatars, separators and boxes of a fixed ratio.
 
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{AspectRatio, Avatar, Separator, Tokens, typography};
+use mcsapi_components_gpui::{AspectRatio, Avatar, Measure, Separator, Tokens, typography};
 
 use super::{GalleryView, any, row, rows};
 
@@ -40,7 +40,7 @@ pub(super) fn separator(
                 .w(px(320.0))
                 .flex()
                 .flex_col()
-                .gap(px(6.0))
+                .gap(Measure::space(6.0))
                 .child(
                     div()
                         .font_weight(FontWeight::MEDIUM)
@@ -55,7 +55,7 @@ pub(super) fn separator(
             [any(div()
                 .flex()
                 .h(px(20.0))
-                .gap(px(12.0))
+                .gap(Measure::space(12.0))
                 .child("Blog")
                 .child(Separator::vertical())
                 .child("Docs")

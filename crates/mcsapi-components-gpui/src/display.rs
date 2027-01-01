@@ -7,7 +7,7 @@ use gpui::{
 
 use ui::LabelCommon as _;
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 mod card;
 mod empty;
@@ -164,6 +164,6 @@ pub fn blockquote(tokens: &Tokens, content: impl IntoElement) -> Div {
     div()
         .border_l_2()
         .border_color(tokens.border)
-        .pl(px(24.0))
+        .pl(Measure::space(24.0))
         .child(content)
 }

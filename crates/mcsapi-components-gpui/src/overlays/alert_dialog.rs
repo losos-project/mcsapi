@@ -2,10 +2,10 @@
 
 use std::rc::Rc;
 
-use gpui::{App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px};
+use gpui::{App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div};
 
 use super::{dialog_layer, header};
-use crate::{Button, ButtonVariant, Handler, Tokens};
+use crate::{Button, ButtonVariant, Handler, Measure, Tokens};
 
 /// The button a user chose in an [`AlertDialog`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -96,8 +96,8 @@ impl RenderOnce for AlertDialog {
             div()
                 .flex()
                 .justify_end()
-                .gap(px(8.0))
-                .mt(px(16.0))
+                .gap(Measure::space(8.0))
+                .mt(Measure::space(16.0))
                 .child(
                     Button::new(self.cancel)
                         .variant(ButtonVariant::Outline)

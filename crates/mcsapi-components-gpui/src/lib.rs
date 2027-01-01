@@ -61,6 +61,8 @@ mod han;
 #[cfg(feature = "gpui")]
 mod input;
 #[cfg(feature = "gpui")]
+mod measure;
+#[cfg(feature = "gpui")]
 mod menu_bar;
 #[cfg(feature = "gpui")]
 mod metrics;
@@ -108,6 +110,8 @@ pub use forms::{RadioGroup, Slider, Switch};
 pub use han::HanFonts;
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
+#[cfg(feature = "gpui")]
+pub use measure::Measure;
 #[cfg(feature = "gpui")]
 pub use menu_bar::{MenuBar, bind_menu_keys};
 #[cfg(feature = "gpui")]

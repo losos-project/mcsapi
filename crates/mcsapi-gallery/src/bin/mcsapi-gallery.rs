@@ -1,13 +1,14 @@
 //! Opens the widget gallery in a GPUI window.
 //!
 //! ```console
-//! $ cargo run -p mcsapi-gallery --features gpui -- [--theme light] [--search forms] [widget]
+//! $ cargo run -p mcsapi-gallery --features gpui -- [--theme light] [--search forms] [--compact] [widget]
 //! ```
 //!
 //! `widget` opens one specimen, for example `Button` or `"Alert Dialog"`;
 //! without it every widget is listed. `--theme` picks a preset: `desktop`
 //! (default), `light`, or `violet`. `--search` starts with a filter, which
-//! matches widget names, categories, and API items.
+//! matches widget names, categories, and API items. `--compact` draws at the
+//! sizes for a mouse instead of those for a touchscreen.
 
 use std::io::IsTerminal;
 
@@ -22,7 +23,7 @@ use tracing_subscriber::EnvFilter;
 /// of a wrong invocation's report.
 fn usage() -> String {
     let mut text = String::from(
-        "usage: mcsapi-gallery [--theme <preset>] [--search <text>] [widget]\npresets:",
+        "usage: mcsapi-gallery [--theme <preset>] [--search <text>] [--compact] [widget]\npresets:",
     );
     for preset in &PRESETS {
         text += "\n  ";
@@ -87,6 +88,7 @@ fn main() -> miette::Result<()> {
                 Some(text) => options.search = Some(text),
                 None => return Err(bad("--search needs text").into()),
             },
+            "--compact" => options.compact = true,
             "-h" | "--help" => {
                 println!("{}", usage());
                 return Ok(());

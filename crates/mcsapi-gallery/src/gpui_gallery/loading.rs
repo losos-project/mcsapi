@@ -1,7 +1,7 @@
 //! Progress, spinners and placeholders.
 
-use gpui::{Context, Div, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{Button, Progress, Skeleton, Spinner, Tokens};
+use gpui::{Context, Div, ParentElement, Styled, Window, div};
+use mcsapi_components_gpui::{Button, Measure, Progress, Skeleton, Spinner, Tokens};
 
 use super::{GalleryView, any, row, rows};
 
@@ -58,7 +58,7 @@ pub(super) fn skeleton(
                 any(div()
                     .flex()
                     .flex_col()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Skeleton::new(240.0, 16.0))
                     .child(Skeleton::new(180.0, 16.0))),
             ],
@@ -69,7 +69,7 @@ pub(super) fn skeleton(
             [any(div()
                 .flex()
                 .flex_col()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Skeleton::new(280.0, 120.0))
                 .child(Skeleton::new(280.0, 16.0))
                 .child(Skeleton::new(200.0, 16.0)))],

@@ -8,7 +8,7 @@ use gpui::{
     prelude::*, px,
 };
 
-use crate::{ScrollArea, Tokens};
+use crate::{Measure, ScrollArea, Tokens};
 
 mod alert_dialog;
 mod dialog;
@@ -81,7 +81,7 @@ fn dialog_layer(
         .aria_label(title)
         .occlude()
         .w(px(width))
-        .p(px(24.0))
+        .p(Measure::space(24.0))
         .max_h(viewport.height)
         .flex()
         .bg(tokens.background)
@@ -120,16 +120,16 @@ fn header(tokens: &Tokens, title: SharedString, description: Option<SharedString
     div()
         .flex()
         .flex_col()
-        .gap(px(6.0))
+        .gap(Measure::space(6.0))
         .child(
             div()
-                .text_size(px(18.0))
+                .text_size(Measure::text(18.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(title),
         )
         .children(description.map(|description| {
             div()
-                .text_size(px(14.0))
+                .text_size(Measure::text(14.0))
                 .text_color(tokens.muted_foreground)
                 .child(description)
         }))

@@ -2,11 +2,11 @@
 
 use gpui::{Div, FontWeight, Hsla, ParentElement, SharedString, Styled, div, px};
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 fn styled(text: impl Into<SharedString>, size: f32, color: Hsla) -> Div {
     div()
-        .text_size(px(size))
+        .text_size(Measure::text(size))
         .text_color(color)
         .child(text.into())
 }
@@ -61,7 +61,7 @@ pub fn inline_code(tokens: &Tokens, text: impl Into<SharedString>) -> Div {
     styled(text, 14.0, tokens.foreground)
         .flex_none()
         .font_family("monospace")
-        .px(px(4.0))
+        .px(Measure::space(4.0))
         .rounded(px(4.0))
         .bg(tokens.muted)
 }

@@ -5,7 +5,7 @@ use gpui::{
     Window, div, px,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 /// shadcn's Empty: what a view shows when it has nothing in it, with optional
 /// actions as children.
@@ -55,8 +55,8 @@ impl RenderOnce for Empty {
             .flex()
             .flex_col()
             .items_center()
-            .gap(px(8.0))
-            .p(px(24.0))
+            .gap(Measure::space(8.0))
+            .p(Measure::space(24.0))
             .border_1()
             .border_dashed()
             .border_color(t.border)
@@ -70,18 +70,18 @@ impl RenderOnce for Empty {
                     .justify_center()
                     .rounded(t.radius)
                     .bg(t.muted)
-                    .text_size(px(20.0))
+                    .text_size(Measure::text(20.0))
                     .child(icon)
             }))
             .child(
                 div()
-                    .text_size(px(18.0))
+                    .text_size(Measure::text(18.0))
                     .font_weight(FontWeight::MEDIUM)
                     .child(self.title),
             )
             .children(self.description.map(|description| {
                 div()
-                    .text_size(px(14.0))
+                    .text_size(Measure::text(14.0))
                     .text_color(t.muted_foreground)
                     .text_center()
                     .child(description)
@@ -89,8 +89,8 @@ impl RenderOnce for Empty {
             .children((!self.children.is_empty()).then(|| {
                 div()
                     .flex()
-                    .gap(px(8.0))
-                    .mt(px(8.0))
+                    .gap(Measure::space(8.0))
+                    .mt(Measure::space(8.0))
                     .children(self.children)
             }))
     }

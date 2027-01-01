@@ -1,8 +1,8 @@
 //! Dialogs in a window of their own.
 
-use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, TaskExt, Window, div, px};
+use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, TaskExt, Window, div};
 use mcsapi_components_gpui::{
-    Button, ButtonVariant, ErrorDialog, NativeDialog, Tokens, typography,
+    Button, ButtonVariant, ErrorDialog, Measure, NativeDialog, Tokens, typography,
 };
 use mcsapi_ui::dialog::{ActionRole, DialogAction};
 
@@ -20,7 +20,7 @@ impl Render for SampleDialog {
         let content = div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(typography::large(&t, "A window of its own"))
             .child(typography::muted(
                 &t,
@@ -34,7 +34,7 @@ impl Render for SampleDialog {
                     ],
                     |_, window, _| window.remove_window(),
                 )
-                .mt(px(8.0)),
+                .mt(Measure::space(8.0)),
             );
         let focus = self.focus.clone();
         NativeDialog::frame(window, cx, &focus, content, |window, _| {
