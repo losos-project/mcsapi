@@ -23,17 +23,10 @@ pub(super) const SPECIMENS: &[Specimen] = &[
         api: &["Label"],
     },
     Specimen {
-        name: "Checkbox",
-        category: Category::Forms,
-        source: "shadcn/ui",
-        summary: "An on/off choice, usually one of several.",
-        api: &["Checkbox"],
-    },
-    Specimen {
         name: "Switch",
         category: Category::Forms,
         source: "shadcn/ui",
-        summary: "An on/off setting that applies right away.",
+        summary: "Anything that is on or off. There is no tick box.",
         api: &["Switch"],
     },
     Specimen {

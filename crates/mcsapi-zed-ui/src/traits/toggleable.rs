@@ -1,7 +1,7 @@
 /// A trait for elements that can be toggled.
 ///
 /// Implement this for elements that are visually distinct
-/// when in two opposing states, like checkboxes or switches.
+/// when in two opposing states, like switches.
 pub trait Toggleable {
     /// Sets whether the element is selected.
     #[must_use]

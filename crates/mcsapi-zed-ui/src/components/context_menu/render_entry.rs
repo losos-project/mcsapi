@@ -4,7 +4,7 @@ mod end_slot;
 mod label;
 mod pointer;
 
-use super::{ContextMenu, ContextMenuEntry};
+use super::{ContextMenu, ContextMenuEntry, EntryMark, MarkColors};
 use crate::{KeyBinding, ListItem, prelude::*};
 use gpui::{Action, Role, prelude::*};
 
@@ -18,11 +18,9 @@ impl ContextMenu {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let ContextMenuEntry {
-            toggle,
+            mark,
             label,
             handler,
-            icon,
-            icon_size,
             icon_color,
             action,
             disabled,
@@ -42,8 +40,6 @@ impl ContextMenu {
 
         let icon_color = if *disabled {
             Color::Muted
-        } else if toggle.is_some() {
-            icon_color.unwrap_or(Color::Accent)
         } else {
             icon_color.unwrap_or(Color::Default)
         };
@@ -61,12 +57,8 @@ impl ContextMenu {
             .inset(true)
             .spacing(self.spacing)
             .disabled(*disabled)
-            .aria_role(if toggle.is_some() {
-                Role::MenuItemCheckBox
-            } else {
-                Role::MenuItem
-            })
-            .when_some(*toggle, |item, (_, checked)| item.aria_checked(checked))
+            .aria_role(mark.map_or(Role::MenuItem, EntryMark::role))
+            .when_some(*mark, |item, mark| item.aria_checked(mark.is_on()))
             .when(is_active_descendant, ListItem::aria_active_descendant)
             .aria_label(label.clone())
             .when_some(keyboard_shortcut, |item, keyboard_shortcut| {
@@ -75,20 +67,8 @@ impl ContextMenu {
             .toggle_state(Some(ix) == self.selected_index);
         let item = self.with_entry_pointer_handlers(item, ix, *disabled, cx);
         let item = item
-            .when_some(*toggle, |list_item, (position, toggled)| {
-                let contents = div()
-                    .flex_none()
-                    .child(
-                        Icon::new(icon.unwrap_or(IconName::Check))
-                            .color(icon_color)
-                            .size(*icon_size),
-                    )
-                    .when(!toggled, gpui::Styled::invisible);
-
-                match position {
-                    IconPosition::Start => list_item.start_slot(contents),
-                    IconPosition::End => list_item.end_slot(contents),
-                }
+            .when_some(*mark, |item, mark| {
+                item.end_slot(mark.draw(&MarkColors::menu(cx)))
             })
             .child(
                 h_flex()

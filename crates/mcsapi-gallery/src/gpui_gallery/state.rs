@@ -4,7 +4,7 @@ use gpui::{App, Context, Entity, Window, prelude::*};
 use mcsapi_components_gpui::{TextInput, Tokens};
 use mcsapi_ui::theme::Theme;
 
-use super::{Agreed, GalleryView, Network, Options, TextStyle, shell::sample_desktop};
+use super::{GalleryView, Network, Options, TextStyle, shell::sample_desktop};
 use crate::{PRESETS, find};
 
 fn text(
@@ -52,10 +52,6 @@ impl GalleryView {
             }),
             read_only_area,
             email: text(cx, |input| input.placeholder("m@example.com")),
-            agreed: Agreed {
-                terms: false,
-                updates: true,
-            },
             network: Network {
                 airplane: false,
                 wifi: true,

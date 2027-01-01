@@ -9,7 +9,7 @@ use gpui::{
 
 use crate::{Handler, Measure, Tokens, actions::pressable};
 
-/// A box and a label that toggle together, shared by checkbox and switch.
+/// A box and a label that toggle together, as one button.
 fn labelled(
     id: ElementId,
     control: impl IntoElement,

@@ -6,6 +6,7 @@ mod confirm;
 mod empty;
 mod entry;
 mod item;
+mod mark;
 mod persistent;
 mod render;
 mod render_entry;
@@ -23,6 +24,7 @@ mod tests;
 pub use aside::*;
 pub use entry::*;
 pub use item::*;
+pub use mark::*;
 
 use crate::{ListItemSpacing, prelude::*};
 use gpui::{

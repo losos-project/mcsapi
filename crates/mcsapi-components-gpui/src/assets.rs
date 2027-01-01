@@ -8,7 +8,7 @@ use gpui::{AssetSource, Result, SharedString};
 /// binary, ahead of none or after an app's own assets.
 ///
 /// GPUI takes one asset source, when the application is created, so pass this
-/// there; without it checkboxes, carets and every other icon draw nothing:
+/// there; without it arrows, carets and every other icon draw nothing:
 ///
 /// ```ignore
 /// gpui_platform::application()

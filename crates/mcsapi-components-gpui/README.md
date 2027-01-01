@@ -41,7 +41,6 @@ are reimplementations in Rust and GPUI, not copies of the React source.
 | Breadcrumb | `breadcrumb` | |
 | Button | `Button` | |
 | Card | `Card` | Pending: React Bits Spotlight/Tilted Card, Aceternity card effects |
-| Checkbox | `Checkbox` | |
 | Collapsible | `Collapsible` | |
 | Dialog | `Dialog` | Pending: Aceternity Animated Modal |
 | Empty | `Empty` | |

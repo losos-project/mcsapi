@@ -1,14 +1,13 @@
 //! How a [`ChoiceCard`] and its radio dot are drawn.
 
 use super::{ChoiceCard, ChoiceCardKind};
-use crate::{Checkbox, ToggleState, prelude::*};
+use crate::{Switch, ToggleState, prelude::*};
 use gpui::{BorderStyle, Corners, Edges, Hsla, Role, Toggled, canvas, quad};
 
 impl ChoiceCard {
     fn render_radio_indicator(is_selected: bool, border_color: Hsla, background: Hsla) -> Div {
-        // Sharing the checkbox slot size keeps radio and checkbox labels aligned.
         div()
-            .size(Checkbox::container_size())
+            .size(px(20.0))
             .flex_none()
             .flex()
             .items_center()
@@ -87,16 +86,16 @@ impl RenderOnce for ChoiceCard {
                 Self::render_radio_indicator(self.is_selected, border_color, editor_background)
                     .into_any_element(),
             ),
-            ChoiceCardKind::Checkbox => {
-                let checkbox_state = if self.is_selected {
+            ChoiceCardKind::Switch => {
+                let state = if self.is_selected {
                     ToggleState::Selected
                 } else {
                     ToggleState::Unselected
                 };
                 (
-                    Role::CheckBox,
+                    Role::Switch,
                     div()
-                        .child(Checkbox::new((self.id.clone(), "checkbox"), checkbox_state))
+                        .child(Switch::new((self.id.clone(), "switch"), state))
                         .into_any_element(),
                 )
             }

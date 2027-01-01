@@ -9,7 +9,7 @@ use gpui::{
     Window, div, prelude::*,
 };
 use mcsapi_components_gpui::{
-    Assets, Button, Checkbox, Switch, Tokens, install_theme, theme, theme::ActiveTheme as _, ui,
+    Assets, Button, Switch, Tokens, install_theme, theme, theme::ActiveTheme as _, ui,
 };
 
 struct Controls {
@@ -25,9 +25,9 @@ impl Render for Controls {
             .flex()
             .flex_col()
             .child(
-                div().debug_selector(|| "CHECKBOX".into()).child(
-                    Checkbox::new("check", false)
-                        .label("Check")
+                div().debug_selector(|| "SWITCH".into()).child(
+                    Switch::new("switch", false)
+                        .label("Switch")
                         .on_change(move |on, _, _| checked.set(Some(*on))),
                 ),
             )
@@ -36,7 +36,6 @@ impl Render for Controls {
                     Button::new("Press").on_click(move |_, _, _| clicks.set(clicks.get() + 1)),
                 ),
             )
-            .child(Switch::new("switch", true).label("Switch"))
     }
 }
 
@@ -52,12 +51,12 @@ fn components_install_a_theme_when_the_app_has_none(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(cx.update(|_, cx| theme::is_installed(cx)));
 
-    let checkbox = cx.debug_bounds("CHECKBOX").expect("checkbox bounds");
-    cx.simulate_click(checkbox.center(), Modifiers::default());
+    let switch = cx.debug_bounds("SWITCH").expect("switch bounds");
+    cx.simulate_click(switch.center(), Modifiers::default());
     assert_eq!(
         checked.get(),
         Some(true),
-        "Zed's checkbox reports the new state"
+        "the switch reports the new state"
     );
 
     let button = cx.debug_bounds("BUTTON").expect("button bounds");

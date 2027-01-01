@@ -5,7 +5,7 @@
 //! see the global too: they reach only menus of their own.
 
 use mcsapi_global_menu::{
-    Draft, Item, Menu, Mistake,
+    Draft, Item, Mark, Menu, Mistake,
     protocol::server::{
         mcsapi_global_menu_manager_v1::McsapiGlobalMenuManagerV1,
         mcsapi_global_menu_v1::{Error, McsapiGlobalMenuV1, State},
@@ -56,7 +56,7 @@ impl GlobalMenus {
     /// Offers the global.
     #[must_use]
     pub fn new<D: GlobalMenusHandler>(dh: &DisplayHandle) -> Self {
-        dh.create_global::<D, McsapiGlobalMenuManagerV1, ()>(1, ());
+        dh.create_global::<D, McsapiGlobalMenuManagerV1, ()>(2, ());
         Self::default()
     }
 
@@ -117,13 +117,16 @@ fn refuse(object: &McsapiGlobalMenuV1, mistake: Mistake) {
 
 /// An item as the app sent it.
 fn item(id: String, label: String, shortcut: Option<String>, state: State) -> Item {
+    let on = state.contains(State::On);
     Item {
         id,
         label,
         shortcut,
         disabled: state.contains(State::Disabled),
-        checked: state
-            .contains(State::Switch)
-            .then(|| state.contains(State::On)),
+        mark: if state.contains(State::Choice) {
+            Some(Mark::Choice(on))
+        } else {
+            state.contains(State::Switch).then_some(Mark::Switch(on))
+        },
     }
 }

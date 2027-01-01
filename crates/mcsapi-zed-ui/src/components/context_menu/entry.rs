@@ -1,12 +1,12 @@
 //! [`ContextMenuEntry`], a row with a label and a handler, and its setters.
 
-use super::{DocumentationAside, DocumentationSide, MenuEntryHandler};
+use super::{DocumentationAside, DocumentationSide, EntryMark, MenuEntryHandler};
 use crate::prelude::*;
 use gpui::{Action, AnyElement, App, prelude::*};
 use std::rc::Rc;
 
 pub struct ContextMenuEntry {
-    pub(super) toggle: Option<(IconPosition, bool)>,
+    pub(super) mark: Option<EntryMark>,
     pub(super) label: SharedString,
     pub(super) icon: Option<IconName>,
     pub(super) custom_icon_path: Option<SharedString>,
@@ -28,7 +28,7 @@ pub struct ContextMenuEntry {
 impl ContextMenuEntry {
     pub fn new(label: impl Into<SharedString>) -> Self {
         ContextMenuEntry {
-            toggle: None,
+            mark: None,
             label: label.into(),
             icon: None,
             custom_icon_path: None,
@@ -48,9 +48,10 @@ impl ContextMenuEntry {
         }
     }
 
+    /// Ends the entry with a switch, or the dot of a choice.
     #[must_use]
-    pub fn toggleable(mut self, toggle_position: IconPosition, toggled: bool) -> Self {
-        self.toggle = Some((toggle_position, toggled));
+    pub fn mark(mut self, mark: EntryMark) -> Self {
+        self.mark = Some(mark);
         self
     }
 
@@ -91,12 +92,6 @@ impl ContextMenuEntry {
     #[must_use]
     pub fn icon_color(mut self, icon_color: Color) -> Self {
         self.icon_color = Some(icon_color);
-        self
-    }
-
-    #[must_use]
-    pub fn toggle(mut self, toggle_position: IconPosition, toggled: bool) -> Self {
-        self.toggle = Some((toggle_position, toggled));
         self
     }
 

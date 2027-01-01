@@ -4,7 +4,7 @@ use gpui::IntoElement;
 use theme::ActiveTheme;
 
 use super::AlertModal;
-use crate::{Checkbox, ListBulletItem, ToggleState, component_prelude::*, prelude::*};
+use crate::{ListBulletItem, Switch, ToggleState, component_prelude::*, prelude::*};
 
 impl Component for AlertModal {
     fn scope() -> ComponentScope {
@@ -72,7 +72,7 @@ Review .zed/settings.json for any extensions or commands configured by this proj
                                     .p_3()
                                     .justify_between()
                                     .child(
-                                        Checkbox::new("trust-parent", ToggleState::Unselected)
+                                        Switch::new("trust-parent", ToggleState::Unselected)
                                             .label("Trust all projects in parent directory")
                                     )
                                     .child(

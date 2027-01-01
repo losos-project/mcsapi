@@ -1,7 +1,7 @@
 //! The builder methods that add entries which dispatch an action, and what the menu
 //! does when one of those actions is dispatched.
 
-use super::{ContextMenu, ContextMenuEntry, ContextMenuItem};
+use super::{ContextMenu, ContextMenuEntry, ContextMenuItem, EntryMark};
 use crate::prelude::*;
 use gpui::{Action, App, TaskExt, prelude::*};
 use std::{rc::Rc, time::Duration};
@@ -9,33 +9,34 @@ use std::{rc::Rc, time::Duration};
 impl ContextMenu {
     #[must_use]
     pub fn action(self, label: impl Into<SharedString>, action: Box<dyn Action>) -> Self {
-        self.action_checked(label, action, false)
+        self.action_marked(label, action, None, false)
     }
 
-    #[must_use]
-    pub fn action_checked(
-        self,
-        label: impl Into<SharedString>,
-        action: Box<dyn Action>,
-        checked: bool,
-    ) -> Self {
-        self.action_checked_with_disabled(label, action, checked, false)
-    }
-
+    /// For callers of before [`EntryMark`]: what is `checked` is a switch
+    /// that is on. What is not gets no mark.
     #[must_use]
     pub fn action_checked_with_disabled(
-        mut self,
+        self,
         label: impl Into<SharedString>,
         action: Box<dyn Action>,
         checked: bool,
         disabled: bool,
     ) -> Self {
+        let mark = checked.then_some(EntryMark::Switch(true));
+        self.action_marked(label, action, mark, disabled)
+    }
+
+    /// An entry that dispatches `action`, and shows what it sets.
+    #[must_use]
+    pub fn action_marked(
+        mut self,
+        label: impl Into<SharedString>,
+        action: Box<dyn Action>,
+        mark: Option<EntryMark>,
+        disabled: bool,
+    ) -> Self {
         self.items.push(ContextMenuItem::Entry(ContextMenuEntry {
-            toggle: if checked {
-                Some((IconPosition::Start, true))
-            } else {
-                None
-            },
+            mark,
             label: label.into(),
             action: Some(action.boxed_clone()),
             handler: Rc::new(move |context, window, cx| {
@@ -69,7 +70,7 @@ impl ContextMenu {
         action: Box<dyn Action>,
     ) -> Self {
         self.items.push(ContextMenuItem::Entry(ContextMenuEntry {
-            toggle: None,
+            mark: None,
             label: label.into(),
             action: Some(action.boxed_clone()),
             handler: Rc::new(move |context, window, cx| {
@@ -108,7 +109,7 @@ impl ContextMenu {
         handler: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Self {
         self.items.push(ContextMenuItem::Entry(ContextMenuEntry {
-            toggle: None,
+            mark: None,
             label: label.into(),
             action: Some(action.boxed_clone()),
             handler: Rc::new(move |_, window, cx| {

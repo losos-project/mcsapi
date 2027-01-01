@@ -25,4 +25,4 @@ pub mod protocol;
 #[cfg(feature = "client")]
 pub use client::{Connection, Error};
 pub use draft::{Draft, Mistake};
-pub use menu::{Entry, Item, Menu};
+pub use menu::{Entry, Item, Mark, Menu};
