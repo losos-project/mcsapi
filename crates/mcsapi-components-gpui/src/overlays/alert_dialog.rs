@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px};
 
 use super::{dialog_layer, header};
-use crate::{Button, ButtonVariant, Handler, Tokens};
+use crate::{Button, ButtonVariant, Handler, Tokens, words::t};
 
 /// The button a user chose in an [`AlertDialog`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -37,8 +37,8 @@ impl AlertDialog {
             open,
             title: title.into(),
             description: None,
-            confirm: "Continue".into(),
-            cancel: "Cancel".into(),
+            confirm: t!("Continue").into(),
+            cancel: t!("Cancel").into(),
             destructive: false,
             on_action: None,
         }
