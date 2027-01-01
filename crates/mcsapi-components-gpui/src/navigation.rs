@@ -2,6 +2,7 @@
 
 mod breadcrumb;
 mod collapsible;
+mod fold;
 mod table;
 mod tabs;
 
