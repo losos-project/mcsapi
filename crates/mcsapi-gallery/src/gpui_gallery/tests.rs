@@ -23,7 +23,7 @@ const NOT_SHOWN: &[&str] = &[
     "ui",
     "theme",
     // Chooses a font for the reader's language and draws nothing itself.
-    "HanShapes",
+    "HanFonts",
 ];
 
 #[test]

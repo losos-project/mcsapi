@@ -103,7 +103,7 @@ pub use fields::{Input, Textarea};
 #[cfg(feature = "gpui")]
 pub use forms::{RadioGroup, Slider, Switch};
 #[cfg(feature = "gpui")]
-pub use han::HanShapes;
+pub use han::HanFonts;
 #[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]
