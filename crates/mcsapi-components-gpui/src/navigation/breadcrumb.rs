@@ -35,7 +35,6 @@ pub fn breadcrumb(
                     .into_any_element();
             }
             let on_select = on_select.clone();
-            let color = t.foreground;
             div()
                 .flex()
                 .gap(Measure::space(8.0))
@@ -45,12 +44,12 @@ pub fn breadcrumb(
                         .role(Role::Link)
                         .aria_label(item.clone())
                         .cursor_pointer()
-                        .text_color(t.muted_foreground)
-                        .hover(move |style| style.text_color(color))
+                        .text_color(t.foreground)
+                        .hover(gpui::Styled::underline)
                         .child(item)
                         .on_click(move |_, window, cx| on_select(&index, window, cx)),
                 )
-                .child(div().text_color(t.muted_foreground).child("›"))
+                .child("›")
                 .into_any_element()
         }))
 }

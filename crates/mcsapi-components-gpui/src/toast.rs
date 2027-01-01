@@ -113,7 +113,7 @@ impl RenderOnce for Toaster {
                                     .child(toast.title),
                             )
                             .children(toast.description.map(|description| {
-                                div().text_color(t.muted_foreground).child(description)
+                                div().text_color(t.foreground).child(description)
                             }))
                             .on_click(move |_, _, cx| dismiss(cx, id))
                     }),
