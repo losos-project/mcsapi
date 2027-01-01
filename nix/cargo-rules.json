@@ -158,9 +158,6 @@
     "crates/mcsapi-components-gpui/src/menu_bar/keys.rs": {
       "free-function": 1
     },
-    "crates/mcsapi-components-gpui/src/metrics.rs": {
-      "constant": 1
-    },
     "crates/mcsapi-components-gpui/src/navigation/breadcrumb.rs": {
       "free-function": 1
     },
@@ -756,6 +753,9 @@
       "constant": 2,
       "long-doc-comment": 1,
       "short-name": 14
+    },
+    "crates/mcsapi-theme/src/density.rs": {
+      "constant": 2
     },
     "crates/mcsapi-theme/src/export.rs": {
       "free-function": 7,

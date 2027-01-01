@@ -18,7 +18,7 @@
     "inline-test": 1
   },
   "crates/mcsapi-theme/src/lib.rs": {
-    "open-field": 6
+    "open-field": 7
   },
   "crates/mcsapi-theme/src/palette.rs": {
     "open-field": 23
