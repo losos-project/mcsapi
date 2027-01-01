@@ -31,6 +31,12 @@ impl Fold {
         }
     }
 
+    /// Takes over what the app says, in the frame that is being drawn.
+    pub(super) fn follow(&mut self, open: bool) {
+        self.turns += usize::from(self.open != open);
+        self.open = open;
+    }
+
     /// An arrow that points right while it is folded and down while it is
     /// open. A press turns it; GPUI leaves that out where motion is reduced.
     pub(super) fn arrow(&self, color: Hsla) -> AnyElement {

@@ -32,7 +32,7 @@ are reimplementations in Rust and GPUI, not copies of the React source.
 
 | Component | Rust API | Overlap that wins later |
 | --- | --- | --- |
-| Accordion | `accordion_item` | |
+| Accordion | `Collapsible::divided` | |
 | Alert | `Alert` | |
 | Alert Dialog | `AlertDialog` | |
 | Aspect Ratio | `AspectRatio` | |
