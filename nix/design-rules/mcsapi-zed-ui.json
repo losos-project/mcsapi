@@ -3,6 +3,9 @@
     "crates/mcsapi-zed-ui/src/": {
       "own-frame": {
         "why": "the components draw their own frames"
+      },
+      "tick-box": {
+        "why": "Zed's components, copied as they are; derisk uses a Switch"
       }
     }
   },
