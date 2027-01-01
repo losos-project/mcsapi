@@ -82,7 +82,7 @@ impl<S: Shell + 'static> Host<S> {
     /// Re-places layer-shell surfaces for the output's size, and returns
     /// what their exclusive zones cover.
     pub(super) fn arrange_wlr_layers(&self) -> Reserved {
-        let size = self.backend.size();
+        let size = self.displays.main().size;
         let mut map = layer_map_for_output(&self.output);
         map.arrange();
         let zone = map.non_exclusive_zone();

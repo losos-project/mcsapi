@@ -1,10 +1,11 @@
-//! `zwlr_screencopy_manager_v1`: the screen, or a region of it.
+//! `zwlr_screencopy_manager_v1`: a display, or a region of it.
 
 use super::{CaptureHandler, Captures};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mcsapi_nearest::Nearest;
 use smithay::{
+    output::Output,
     reexports::{
         wayland_protocols_wlr::screencopy::v1::server::{
             zwlr_screencopy_frame_v1::{self, ZwlrScreencopyFrameV1},
@@ -23,6 +24,7 @@ use super::{Drawn, Request, Source, Target, shm::fits};
 
 /// A wlr frame's settings, and whether it was copied into already.
 pub struct WlrFrameData {
+    source: Source,
     pub(super) cursor: bool,
     pub(super) region: Rectangle<i32, Logical>,
     used: AtomicBool,
@@ -55,13 +57,12 @@ impl<D: CaptureHandler> Dispatch<ZwlrScreencopyManagerV1, (), D> for Captures {
         _dh: &DisplayHandle,
         data_init: &mut DataInit<'_, D>,
     ) {
-        let output = Rectangle::from_size(host.screen());
-        let (frame, cursor, region) = match request {
+        let (frame, cursor, output, asked) = match request {
             zwlr_screencopy_manager_v1::Request::CaptureOutput {
                 frame,
                 overlay_cursor,
-                ..
-            } => (frame, overlay_cursor != 0, output),
+                output,
+            } => (frame, overlay_cursor != 0, output, None),
             zwlr_screencopy_manager_v1::Request::CaptureOutputRegion {
                 frame,
                 overlay_cursor,
@@ -69,17 +70,25 @@ impl<D: CaptureHandler> Dispatch<ZwlrScreencopyManagerV1, (), D> for Captures {
                 y,
                 width,
                 height,
-                ..
+                output,
             } => {
                 let asked = Rectangle::new((x, y).into(), (width, height).into());
-                let region = asked.intersection(output).unwrap_or_default();
-                (frame, overlay_cursor != 0, region)
+                (frame, overlay_cursor != 0, output, Some(asked))
             }
             _ => return,
         };
+        let shown = Output::from_resource(&output);
+        let area = shown.as_ref().and_then(|o| host.area_of(o));
+        let region = area.and_then(|area| match asked {
+            Some(asked) => Rectangle::new(asked.loc + area.loc, asked.size).intersection(area),
+            None => Some(area),
+        });
+        let source = shown.map_or(Source::Gone, Source::Output);
+        let region = region.unwrap_or_default();
         let frame = data_init.init(
             frame,
             WlrFrameData {
+                source,
                 cursor,
                 region,
                 used: AtomicBool::new(false),
@@ -137,7 +146,7 @@ impl<D: CaptureHandler> Dispatch<ZwlrScreencopyFrameV1, WlrFrameData, D> for Cap
                 frame: frame.clone(),
                 damage,
             },
-            source: Source::Output,
+            source: data.source.clone(),
             region: Some(data.region),
             cursor: data.cursor,
             buffer,

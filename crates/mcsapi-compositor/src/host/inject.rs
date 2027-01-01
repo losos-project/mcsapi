@@ -89,12 +89,7 @@ impl<S: Shell> Host<S> {
     }
 
     fn move_pointer(&mut self, x: i32, y: i32, time: u32) {
-        let size = self.backend.size();
-        self.pointer = (
-            f64::from(x.clamp(0, (size.w - 1).max(0))),
-            f64::from(y.clamp(0, (size.h - 1).max(0))),
-        )
-            .into();
+        self.pointer = self.displays.nearest((f64::from(x), f64::from(y)).into());
         self.pointer_motion(time);
     }
 

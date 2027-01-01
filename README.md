@@ -114,7 +114,7 @@ The compositor host must implement:
 Policy state does not claim a surface is already configured, nor manage its
 lifetime. A useful host starting point is Smithay's
 [Smallvil example](https://github.com/Smithay/smithay/tree/v0.7.0/smallvil).
-Multi-output policy, floating windows, IPC, and session management are future
+Floating windows, IPC, and session management are future
 extensions, not implemented features.
 
 ## GPUI and widgets

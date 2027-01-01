@@ -1,5 +1,6 @@
 //! Runtime panels and overlays, which the compositor places itself.
 
+use mcsapi::Geometry;
 use smithay::{
     desktop::Window,
     reexports::{
@@ -31,12 +32,18 @@ pub(super) struct Panels {
 }
 
 impl<S: Shell + 'static> Host<S> {
-    /// Places panels and overlays on the output and tells the shell what
+    /// Where a runtime client is: on the main display.
+    fn panel_geometry(&self, role: Role) -> Option<Geometry> {
+        let area = self.displays.main();
+        let g = role.geometry((area.size.w, area.size.h))?;
+        Some(Geometry::new(g.loc + area.loc, g.size))
+    }
+
+    /// Places panels and overlays on the displays and tells the shell what
     /// panels cover.
     pub(super) fn arrange_layers(&mut self) {
-        let size = self.backend.size();
         for layer in &self.panels.layers {
-            let Some(g) = layer.role.geometry((size.w, size.h)) else {
+            let Some(g) = self.panel_geometry(layer.role) else {
                 continue;
             };
             if let Some(toplevel) = layer.window.toplevel() {
@@ -57,8 +64,7 @@ impl<S: Shell + 'static> Host<S> {
         // output's edges, so the larger of the two covers each edge.
         let panels = Reserved::of(self.panels.layers.iter().map(|l| l.role));
         let wlr = self.arrange_wlr_layers();
-        self.lock
-            .resize((self.backend.size().w, self.backend.size().h));
+        self.arrange_lock();
         let reserved = Reserved {
             top: panels.top.max(wlr.top),
             bottom: panels.bottom.max(wlr.bottom),
@@ -71,14 +77,15 @@ impl<S: Shell + 'static> Host<S> {
         }
     }
 
-    /// The topmost panel or overlay under the pointer; an overlay takes all.
+    /// The topmost panel or overlay under the pointer; an overlay takes all,
+    /// on the other displays too.
     pub(super) fn layer_under(&self) -> Option<&Layer> {
-        let size = self.backend.size();
         let (x, y) = self.point();
         self.panels.layers.iter().rev().find(|layer| {
-            layer.role.geometry((size.w, size.h)).is_some_and(|g| {
-                x >= g.loc.x && y >= g.loc.y && x < g.loc.x + g.size.w && y < g.loc.y + g.size.h
-            })
+            layer.role == Role::Overlay
+                || self.panel_geometry(layer.role).is_some_and(|g| {
+                    x >= g.loc.x && y >= g.loc.y && x < g.loc.x + g.size.w && y < g.loc.y + g.size.h
+                })
         })
     }
 

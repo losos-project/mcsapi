@@ -22,7 +22,8 @@ pub(super) fn watch<S: Shell + 'static>(
         DrmEvent::VBlank(crtc) => {
             let now = host.timing.clock.now();
             if let Backend::Kms(k) = &mut host.backend {
-                k.vblank(crtc, metadata.take(), now);
+                // What it missed is still in the scene.
+                host.redraw.dirty |= k.vblank(crtc, metadata.take(), now);
             }
         }
         DrmEvent::Error(e) => tracing::error!(error = %e, "DRM error"),
@@ -34,7 +35,7 @@ pub(super) fn watch<S: Shell + 'static>(
                 SessionEvent::PauseSession => k.pause(),
                 SessionEvent::ActivateSession => {
                     k.resume();
-                    host.follow_displays();
+                    host.displays_changed();
                 }
             }
         }
@@ -45,29 +46,8 @@ pub(super) fn watch<S: Shell + 'static>(
             && let Backend::Kms(k) = &mut host.backend
         {
             k.rescan();
-            host.follow_displays();
+            host.displays_changed();
         }
     })?;
     Ok(())
-}
-
-impl<S: Shell + 'static> Host<S> {
-    /// Follows the display that is the output on the bare seat, after a
-    /// display was plugged in or out: its size and refresh rate.
-    #[cfg(feature = "kms")]
-    fn follow_displays(&mut self) {
-        self.redraw.dirty = true;
-        let Backend::Kms(k) = &self.backend else {
-            return;
-        };
-        let (size, refresh) = (k.size(), k.refresh_mhz());
-        self.refresh_mhz = refresh;
-        if self
-            .output
-            .current_mode()
-            .is_none_or(|m| m.size != size || i32::try_from(refresh) != Ok(m.refresh))
-        {
-            self.resize_output(size);
-        }
-    }
 }

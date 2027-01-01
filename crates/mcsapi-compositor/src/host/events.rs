@@ -32,19 +32,17 @@ impl<S: Shell + 'static> Host<S> {
             InputEvent::PointerMotionAbsolute { event } => {
                 let size = self.backend.size();
                 let to = event.position_transformed((size.w, size.h).into());
+                let to = self.displays.nearest(to);
                 let delta = to - self.inputs.absolute.replace(to).unwrap_or(self.pointer);
                 self.pointer = self.relative_motion(to, delta, delta, Event::time(&event));
                 self.pointer_motion(Event::time_msec(&event));
             }
             // A mouse or touchpad on the bare seat moves the pointer by
-            // deltas; keep it on the output.
+            // deltas; keep it on a display.
             InputEvent::PointerMotion { event } => {
                 use smithay::backend::input::PointerMotionEvent as _;
-                let size = self.backend.size();
                 let delta = event.delta();
-                let mut to = self.pointer + delta;
-                to.x = to.x.clamp(0.0, f64::from(size.w - 1));
-                to.y = to.y.clamp(0.0, f64::from(size.h - 1));
+                let to = self.displays.nearest(self.pointer + delta);
                 self.pointer =
                     self.relative_motion(to, delta, event.delta_unaccel(), Event::time(&event));
                 self.pointer_motion(Event::time_msec(&event));
@@ -59,16 +57,16 @@ impl<S: Shell + 'static> Host<S> {
             // mouse. Further fingers are ignored until the first lifts.
             // Clients get pointer events, not wl_touch.
             InputEvent::TouchDown { event } if self.routing.touch.is_none() => {
-                let size = self.backend.size();
+                let area = self.displays.touch();
                 self.routing.touch = Some(event.slot());
-                self.pointer = event.position_transformed((size.w, size.h).into());
+                self.pointer = event.position_transformed(area.size) + area.loc.to_f64();
                 let time = Event::time_msec(&event);
                 self.pointer_motion(time);
                 self.pointer_button(BTN_LEFT, ButtonState::Pressed, time);
             }
             InputEvent::TouchMotion { event } if self.routing.touch == Some(event.slot()) => {
-                let size = self.backend.size();
-                self.pointer = event.position_transformed((size.w, size.h).into());
+                let area = self.displays.touch();
+                self.pointer = event.position_transformed(area.size) + area.loc.to_f64();
                 self.pointer_motion(Event::time_msec(&event));
             }
             InputEvent::TouchUp { event } if self.routing.touch == Some(event.slot()) => {

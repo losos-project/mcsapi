@@ -135,14 +135,17 @@ impl<D: OutputConfigHandler> Dispatch<ZwlrOutputConfigurationV1, Mutex<Pending>,
                     HeadChoice::Enabled(head) => Some(head),
                 };
                 let mode = current_mode(host.output());
+                let at = host.output().current_location();
                 // The only display cannot be turned off this way (output
                 // power does that), and nothing about it can change.
                 let keeps = head
                     .and_then(|h| h.data::<Mutex<HeadChange>>())
                     .is_some_and(|c| {
-                        c.lock()
-                            .unwrap_or_else(PoisonError::into_inner)
-                            .keeps(mode, host.vrr())
+                        c.lock().unwrap_or_else(PoisonError::into_inner).keeps(
+                            mode,
+                            at.into(),
+                            host.vrr(),
+                        )
                     });
                 if keeps {
                     configuration.succeeded();

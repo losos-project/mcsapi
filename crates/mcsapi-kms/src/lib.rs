@@ -7,14 +7,14 @@
 //! preferred mode through GBM buffers, and gives up the GPU and input
 //! devices whenever the seat moves to another VT.
 //!
-//! The first display connected is the session's output: its mode is the
-//! size clients and the shell lay out for, and its vblanks pace and time
-//! the frames. Every other display shows the same frame, scaled to fit with
-//! its aspect kept and the rest black: the displays mirror one another,
-//! they do not extend the desktop. A display plugged in later lights up at
-//! the next frame, one unplugged goes, and when the output's own display
-//! goes, the next one becomes the output and the session takes its size
-//! (`rescan`, on udev's change events for the GPU).
+//! The shell says how the displays share the screen (`DisplayLayout`). Until
+//! it does they mirror one another: the frame is the size of the first
+//! display connected, and the others show it scaled to fit with its aspect
+//! kept and the rest black. Arranged beside one another, the frame spans
+//! all of them and each shows its part. The main display's vblanks pace and
+//! time the frames either way. A display plugged in later lights up at the
+//! next frame, one unplugged goes, and when the main one goes, the next one
+//! takes its place (`rescan`, on udev's change events for the GPU).
 //!
 //! Frames are triple buffered: one buffer is on screen, one may wait for
 //! its page flip, and one more may be queued behind it, which Smithay's
@@ -67,20 +67,25 @@ use smithay::{
 
 use self::displays::Display;
 use mcsapi_scene::{Renderer as Rendering, held::Held};
+use mcsapi_shell::DisplayLayout;
 
+mod arrange;
 mod connected;
 mod copier;
 mod displays;
+mod edid;
 mod gamma;
 mod gpu;
 mod mesa;
 mod open;
+mod part;
 mod present;
 mod seat;
 mod vblank;
 
 pub use copier::{Copier, Late};
 pub use open::wanted;
+pub use present::Damage;
 
 /// Frames past the one on screen: one waiting for its flip and one queued
 /// behind it, which is triple buffering. Smithay's surface holds no more.
@@ -109,10 +114,15 @@ pub struct Kms {
     /// What a display plugged in later gets its scanout buffers from.
     allocator: GbmAllocator<DrmDeviceFd>,
     formats: FormatSet,
-    /// The displays driven, the output's first (see the module's note).
+    /// The displays driven, the main one first (see the module's note).
     displays: Vec<Display>,
-    /// The output's size and refresh rate, kept while no display is
-    /// connected, which draws nothing until one is.
+    /// How the shell wants them, and what that came to.
+    layout: DisplayLayout,
+    arranged: Vec<mcsapi_shell::Display>,
+    /// How many frames were copied to the displays.
+    frames: u64,
+    /// The size of the frame and the main display's refresh rate, kept while
+    /// no display is connected, which draws nothing until one is.
     size: Size<i32, Physical>,
     refresh_mhz: u32,
     /// Client surfaces drawn into the frame being drawn. Each holds its
@@ -146,7 +156,7 @@ pub struct Sources {
 }
 
 impl Kms {
-    /// The output's size in pixels.
+    /// The size in pixels of the frame, which spans every display.
     #[must_use]
     pub fn size(&self) -> Size<i32, Physical> {
         self.size

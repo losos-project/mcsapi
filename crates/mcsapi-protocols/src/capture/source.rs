@@ -1,7 +1,8 @@
-//! What a client may capture: the screen, or one window by its handle.
+//! What a client may capture: a display, or one window by its handle.
 
 use super::{CaptureHandler, Captures};
 use smithay::{
+    output::Output,
     reexports::{
         wayland_protocols::ext::image_capture_source::v1::server::{
             ext_foreign_toplevel_image_capture_source_manager_v1::{
@@ -46,12 +47,13 @@ impl<D: CaptureHandler> Dispatch<ExtOutputImageCaptureSourceManagerV1, (), D> fo
         _dh: &DisplayHandle,
         data_init: &mut DataInit<'_, D>,
     ) {
-        // There is one output, whichever the client names.
         if let ext_output_image_capture_source_manager_v1::Request::CreateSource {
-            source, ..
+            source,
+            output,
         } = request
         {
-            data_init.init(source, Source::Output);
+            let shown = Output::from_resource(&output);
+            data_init.init(source, shown.map_or(Source::Gone, Source::Output));
         }
     }
 }

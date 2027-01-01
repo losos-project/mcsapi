@@ -75,7 +75,7 @@ impl<D: CaptureHandler> Dispatch<ExtImageCopyCaptureFrameV1, ExtFrameData, D> fo
                 }
                 host.captures().pending.push(Request {
                     target: Target::Ext(frame.clone()),
-                    source: session.source,
+                    source: session.source.clone(),
                     region: None,
                     cursor: session.cursor,
                     buffer,

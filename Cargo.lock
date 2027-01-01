@@ -4240,6 +4240,7 @@ dependencies = [
  "mcsapi-gl",
  "mcsapi-nearest",
  "mcsapi-scene",
+ "mcsapi-shell",
  "smithay",
  "tracing",
 ]

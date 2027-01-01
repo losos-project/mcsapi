@@ -130,8 +130,7 @@ pub(crate) fn run<S: Shell + 'static>(config: Compositor<S>) -> Result {
     {
         host.access.atspi = Some(sources::watch_screen_readers(&handle)?);
     }
-    let size = host.backend.size();
-    host.shell.set_output((size.w, size.h));
+    host.displays_changed();
     host.shell
         .session_started(&host.socket_name.to_string_lossy());
 

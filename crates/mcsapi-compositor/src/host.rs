@@ -45,6 +45,7 @@ mod clipboard;
 mod commands;
 mod compositor;
 mod cursor;
+mod displays;
 #[cfg(feature = "kms")]
 mod dmabuf;
 mod elements;
@@ -155,6 +156,7 @@ pub(crate) struct Host<S: Shell> {
     keymap: keymap::Keymap,
     space: Space<Window>,
     output: Output,
+    displays: displays::Displays,
     backend: Backend,
     last_frame: last_frame::LastFrame,
     graphics: graphics::Graphics,

@@ -3,12 +3,9 @@
 use std::time::{Duration, Instant};
 
 use mcsapi_nearest::Nearest as _;
-use smithay::{
-    output::Mode as OutputMode,
-    reexports::calloop::{
-        LoopHandle,
-        timer::{TimeoutAction, Timer},
-    },
+use smithay::reexports::calloop::{
+    LoopHandle,
+    timer::{TimeoutAction, Timer},
 };
 
 #[cfg(feature = "kms")]
@@ -97,15 +94,7 @@ impl<S: Shell> Host<S> {
         let refresh = self.backend.monitor_refresh();
         if refresh != self.refresh_mhz {
             self.refresh_mhz = refresh;
-            if let Some(mode) = self.output.current_mode() {
-                let mode = OutputMode {
-                    refresh: refresh.nearest(),
-                    ..mode
-                };
-                self.output
-                    .change_current_state(Some(mode), None, None, None);
-                self.output.set_preferred(mode);
-            }
+            self.displays_changed();
         }
     }
 
