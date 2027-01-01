@@ -20,6 +20,23 @@ impl Density {
     /// The smallest letters compact sizes reach.
     const LETTERS: f32 = 12.0;
 
+    /// `"compact"` or `"roomy"`, as the published theme says it.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Compact => "compact",
+            Self::Roomy => "roomy",
+        }
+    }
+
+    /// Parses `"compact"` or `"roomy"`.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Compact, Self::Roomy]
+            .into_iter()
+            .find(|density| density.as_str() == text)
+    }
+
     /// A gap, a margin or a padding of `pixels`, a third smaller when
     /// compact. Hairlines stay.
     #[must_use]
