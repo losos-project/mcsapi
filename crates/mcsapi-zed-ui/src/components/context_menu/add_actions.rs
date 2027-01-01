@@ -12,20 +12,6 @@ impl ContextMenu {
         self.action_marked(label, action, None, false)
     }
 
-    /// For callers of before [`EntryMark`]: what is `checked` is a switch
-    /// that is on. What is not gets no mark.
-    #[must_use]
-    pub fn action_checked_with_disabled(
-        self,
-        label: impl Into<SharedString>,
-        action: Box<dyn Action>,
-        checked: bool,
-        disabled: bool,
-    ) -> Self {
-        let mark = checked.then_some(EntryMark::Switch(true));
-        self.action_marked(label, action, mark, disabled)
-    }
-
     /// An entry that dispatches `action`, and shows what it sets.
     #[must_use]
     pub fn action_marked(

@@ -31,9 +31,9 @@ pub struct MenuBar {
 
 impl MenuBar {
     /// A bar of `menus`, as they are now.
-    pub fn new(menus: impl IntoIterator<Item = impl Into<Menu>>) -> Self {
+    pub fn new(menus: impl IntoIterator<Item = Menu>) -> Self {
         Self {
-            menus: menus.into_iter().map(Into::into).collect(),
+            menus: menus.into_iter().collect(),
         }
     }
 }
