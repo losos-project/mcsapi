@@ -33,7 +33,7 @@ impl Render for Bar {
             .px_3()
             .bg(rgb(0x001b_1b1f))
             .text_color(rgb(0x00e6_e6ea))
-            .font_family("Inter")
+            .font_family("Slop Sans")
             .text_size(px(14.))
             .child("mcsapi · drawn by GPUI inside the compositor")
             .child(

@@ -22,7 +22,7 @@
 //! destructive = "#dc2626"
 //!
 //! [fonts]
-//! sans = "Inter"
+//! sans = "Slop Sans"
 //! sans_weight = 400
 //! monospace = "Hack"
 //! size = 14

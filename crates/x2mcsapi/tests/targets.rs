@@ -45,7 +45,7 @@ fn style_is_read_from_the_components() {
         ring_width: 2.0,
     };
     assert_eq!(style.geometry, sizes);
-    assert_eq!(style.fonts.proportional[0], "Inter");
+    assert_eq!(style.fonts.proportional[0], "Slop Sans");
     assert_eq!(style.fonts.weight, 400);
     assert_eq!(style.fonts.monospace[0], "Hack");
     assert!((style.fonts.body_size - 14.0).abs() < f32::EPSILON);
@@ -75,7 +75,7 @@ fn script_embeds_css_as_a_safe_string() {
         .expect("css literal");
     assert!(line.trim_end().ends_with("\";"));
     assert!(!script.contains("</"));
-    assert!(line.contains(r#"\"Inter\""#));
+    assert!(line.contains(r#"\"Slop Sans\""#));
 }
 
 #[test]
