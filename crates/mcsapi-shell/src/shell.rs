@@ -45,9 +45,8 @@ pub trait Shell: 'static {
     /// A window changed its title.
     fn set_title(&mut self, _window: WindowId, _title: &str) {}
 
-    /// A window changed its app ID. GPUI and some other toolkits set it
-    /// only after the commit that maps the window, so
-    /// [`Shell::map_window`] can see `app`.
+    /// A window changed its app ID, which GPUI and some other toolkits set only
+    /// after the commit that maps it: [`Shell::map_window`] can see `app`.
     fn set_app_id(&mut self, _window: WindowId, _app_id: &str) {}
 
     /// The window that was just mapped belongs to a client that connected
@@ -56,10 +55,9 @@ pub trait Shell: 'static {
     /// that never gets this call came from outside any sandbox.
     fn window_sandbox(&mut self, _window: WindowId, _sandbox: &Sandbox) {}
 
-    /// The process that made the window that was just mapped, from its
-    /// Wayland connection's peer credentials. Called right after
-    /// [`Shell::map_window`] (and [`Shell::window_sandbox`]). For a client
-    /// behind a proxy, such as waypipe or a sandbox's, it is the proxy.
+    /// The process that made the window that was just mapped, from its Wayland
+    /// connection: a proxy, such as waypipe, where the client is behind one.
+    /// Called right after [`Shell::map_window`] and [`Shell::window_sandbox`].
     fn window_process(&mut self, _window: WindowId, _pid: u32) {}
 
     /// Whether a new window of `process` waits out of sight, drawing at this
@@ -81,8 +79,7 @@ pub trait Shell: 'static {
     /// Focus a window (secondary clicks on window content).
     fn focus(&mut self, _window: WindowId) {}
 
-    /// The Wayland socket is ready; clients connect with this
-    /// `WAYLAND_DISPLAY`.
+    /// The Wayland socket is ready; clients connect with this `WAYLAND_DISPLAY`.
     fn session_started(&mut self, _wayland_display: &str) {}
 
     /// Called about every frame for clocks and other polled state.
@@ -118,6 +115,9 @@ pub trait Shell: 'static {
     fn key(&mut self, _key: &KeyInput) -> KeyRoute {
         KeyRoute::Client
     }
+
+    /// A key, not a [`Command::Keymap`], switched to the layout named `name`.
+    fn layout_switched(&mut self, _name: &str) {}
 
     /// A touchpad gesture. Return `true` from a begin event to take the whole
     /// gesture (for example three-finger swipes between workspaces); its later
