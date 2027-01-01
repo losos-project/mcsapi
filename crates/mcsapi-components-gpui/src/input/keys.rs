@@ -43,6 +43,11 @@ pub(super) const CONTEXT: &str = "McsapiTextInput";
 /// Binds the usual editing keys for text fields. Call once at startup.
 pub fn bind_text_input_keys(cx: &mut App) {
     let context = Some(CONTEXT);
+    let [all, paste, copy, cut] = if cx.platform_info().is_mac() {
+        ["cmd-a", "cmd-v", "cmd-c", "cmd-x"]
+    } else {
+        ["ctrl-a", "ctrl-v", "ctrl-c", "ctrl-x"]
+    };
     cx.bind_keys([
         KeyBinding::new("backspace", Backspace, context),
         KeyBinding::new("delete", Delete, context),
@@ -55,9 +60,9 @@ pub fn bind_text_input_keys(cx: &mut App) {
         KeyBinding::new("home", Home, context),
         KeyBinding::new("end", End, context),
         KeyBinding::new("enter", Newline, context),
-        KeyBinding::new("secondary-a", SelectAll, context),
-        KeyBinding::new("secondary-v", Paste, context),
-        KeyBinding::new("secondary-c", Copy, context),
-        KeyBinding::new("secondary-x", Cut, context),
+        KeyBinding::new(all, SelectAll, context),
+        KeyBinding::new(paste, Paste, context),
+        KeyBinding::new(copy, Copy, context),
+        KeyBinding::new(cut, Cut, context),
     ]);
 }
