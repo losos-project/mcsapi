@@ -1,0 +1,8 @@
+{
+  "old": {
+    "crates/mcsapi/src/widgets.rs": {
+      "fixed-size": 5,
+      "own-frame": 2
+    }
+  }
+}
