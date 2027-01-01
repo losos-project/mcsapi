@@ -29,7 +29,7 @@
     "open-field": 3
   },
   "crates/mcsapi-components-gpui/src/tokens.rs": {
-    "open-field": 16
+    "open-field": 17
   },
   "crates/mcsapi-components-gpui/src/words.rs": {
     "inline-test": 1
