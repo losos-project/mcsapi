@@ -36,7 +36,8 @@ impl Switch {
         }
     }
 
-    /// Sets the text beside the switch; clicking it toggles too.
+    /// Sets the text of the switch, which then takes the whole row: the text
+    /// at its start, the switch at its end. Clicking either toggles.
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
@@ -98,10 +99,10 @@ impl RenderOnce for Switch {
             .flex_initial()
             .min_w_0()
             .max_w_full()
-            .child(Self::track(on, &t))
-            .children(
-                self.label
-                    .map(|label| div().min_w_0().text_size(Measure::text(14.0)).child(label)),
-            )
+            .when_some(self.label, |row, label| {
+                let label = div().flex_1().min_w_0().child(label);
+                row.w_full().child(label.text_size(Measure::text(14.0)))
+            })
+            .child(Self::track(on, &t).flex_none())
     }
 }

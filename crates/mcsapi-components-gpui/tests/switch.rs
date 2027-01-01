@@ -74,3 +74,12 @@ fn a_long_label_wraps(cx: &mut TestAppContext) {
     assert!(long.size.height > short.size.height * 2.0);
     assert!(long.size.width <= px(160.0));
 }
+
+#[gpui::test]
+fn it_stands_at_the_end_of_its_row(cx: &mut TestAppContext) {
+    let (told, cx) = Page::open(600.0, cx);
+    let row = cx.debug_bounds("SECOND").expect("the second row");
+    let end = gpui::point(row.right() - px(12.0), row.center().y);
+    cx.simulate_click(end, gpui::Modifiers::none());
+    assert_eq!(told.get(), Some(true));
+}
