@@ -2,10 +2,8 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Context, ElementId, IntoElement, Menu, RenderOnce, Window, div, prelude::*};
+use gpui::{App, Context, ElementId, IntoElement, Menu, RenderOnce, Window, div, prelude::*, px};
 use ui::{ButtonCommon as _, ButtonStyle, ContextMenu, PopoverMenu};
-
-use crate::Measure;
 
 mod describe;
 #[cfg(not(target_family = "wasm"))]
@@ -46,11 +44,7 @@ impl RenderOnce for MenuBar {
             return div();
         };
         let described = Rc::new(described);
-        let bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(Measure::space(4.0));
+        let bar = div().flex().flex_none().items_center().px(px(4.0));
         bar.children((0..described.menus.len()).map(|index| Self::button(&described, index)))
     }
 }
