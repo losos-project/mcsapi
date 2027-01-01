@@ -42,6 +42,17 @@ impl Keymap {
         found
     }
 
+    /// What xkeyboard-config calls `layout`, such as `Slovak (QWERTY)`.
+    pub(super) fn name(&self, layout: Layout) -> &str {
+        self.0.layout_get_name(layout.0)
+    }
+
+    /// Whether a key that gives `sym` switches the layout, as Caps Lock does
+    /// with the option `grp:caps_toggle`.
+    pub(super) fn switches(sym: Keysym) -> bool {
+        (Keysym::ISO_Next_Group.raw()..=Keysym::ISO_Last_Group_Lock.raw()).contains(&sym.raw())
+    }
+
     /// The keymap in a file, to send to a client.
     pub(super) fn file(&self) -> KeymapFile {
         KeymapFile::new(&self.0)
@@ -50,6 +61,8 @@ impl Keymap {
 
 #[cfg(test)]
 mod tests {
+    use smithay::{backend::input::KeyState, input::keyboard::FilterResult, utils::SERIAL_COUNTER};
+
     use super::*;
     use crate::host::testing::Session;
 
@@ -69,6 +82,37 @@ mod tests {
         assert_eq!(keymap.key_for(Keysym::ccaron, Layout(0)), None);
         assert!(keymap.key_for(Keysym::ccaron, Layout(1)).is_some());
         assert!(Keymap::compile(&config("no such layout")).is_none());
+    }
+
+    #[test]
+    fn caps_lock_switches_the_layout_and_with_shift_is_caps_lock() {
+        let (mut session, _app) = Session::with_app();
+        let compositor = &mut session.compositor;
+        let config = XkbConfig {
+            options: Some("grp:caps_toggle".to_owned()),
+            variant: ",qwerty",
+            ..config("us,sk")
+        };
+        let keymap = Keymap::compile(&config).unwrap();
+        let keyboard = compositor.seat.add_keyboard(config, 400, 30).unwrap();
+        let (caps, shift) = (Keycode::new(66), Keycode::new(50));
+        let mut press = |key, state| {
+            let serial = SERIAL_COUNTER.next_serial();
+            let switched = keyboard.input(compositor, key, state, serial, 0, |_, _, handle| {
+                FilterResult::Intercept(Keymap::switches(handle.modified_sym()))
+            });
+            let held = keyboard.modifier_state();
+            let layout = Layout(held.serialized.layout_effective);
+            (switched, keymap.name(layout), held.caps_lock)
+        };
+        let (down, up) = (KeyState::Pressed, KeyState::Released);
+        assert_eq!(press(caps, down), (Some(true), "Slovak (QWERTY)", false));
+        press(caps, up);
+        press(shift, down);
+        assert_eq!(press(caps, down), (Some(false), "Slovak (QWERTY)", true));
+        press(caps, up);
+        press(shift, up);
+        assert_eq!(press(caps, down), (Some(true), "English (US)", true));
     }
 
     #[test]

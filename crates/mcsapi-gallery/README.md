@@ -21,6 +21,7 @@ list of specimens.
 ![Forms, light theme](screenshots/forms-light.png)
 ![Navigation, violet theme](screenshots/navigation-violet.png)
 ![Alert dialog, light theme](screenshots/alert-dialog-light.png)
+![On-screen display](screenshots/on-screen-display.png)
 
 ## Adding a component
 
