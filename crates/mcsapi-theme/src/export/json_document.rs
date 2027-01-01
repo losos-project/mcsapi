@@ -32,7 +32,7 @@ fn json_string(text: &str) -> String {
 /// {"id":"derisk-dark","name":"Derisk Dark","scheme":"dark",
 ///  "palette":{"background":"#0a0e12",...},
 ///  "tokens":{"background":"#0a0e12",...,"radius":6},
-///  "fonts":{"sans":"Inter",...},"icons":{"theme":"Papirus-Dark",...},
+///  "fonts":{"sans":"Slop Sans",...},"icons":{"theme":"Papirus-Dark",...},
 ///  "portal":{"color_scheme":1,"accent_color":[0.28,0.7,0.75],"contrast":0}}
 /// ```
 #[must_use]
