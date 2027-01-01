@@ -2,7 +2,9 @@
 
 use gpui::{App, Global, Hsla, Pixels, Rgba, px};
 use mcsapi_nearest::Nearest;
-use mcsapi_ui::theme::Theme;
+use mcsapi_ui::theme::{Density, Theme};
+
+use crate::Measure;
 
 /// shadcn/ui's semantic colors as GPUI [`Hsla`], derived by the theming
 /// engine (`mcsapi-theme`) from the desktop theme.
@@ -40,6 +42,8 @@ pub struct Tokens {
     pub field: Hsla,
     /// Corner radius of controls; cards use two more.
     pub radius: Pixels,
+    /// How close together everything is; [`Measure`] has the sizes.
+    pub density: Density,
 }
 
 impl Global for Tokens {}
@@ -54,7 +58,10 @@ impl Tokens {
     /// The tokens of a theme from the theming engine.
     #[must_use]
     pub fn from_spec(theme: &Theme) -> Self {
-        theme.tokens().into()
+        Self {
+            density: theme.density,
+            ..theme.tokens().into()
+        }
     }
 
     /// Makes `self` the tokens every component in `cx` draws with, and the
@@ -62,6 +69,7 @@ impl Tokens {
     /// draw with. Fonts already installed (by [`install_theme`]) are kept;
     /// otherwise `ui` gets the default theme's fonts.
     pub fn install(self, cx: &mut App) {
+        Measure::follow(self.density);
         cx.set_global(self);
         let tokens = self.to_spec_tokens();
         let appearance = if tokens.background.is_light() {
@@ -142,6 +150,7 @@ impl From<mcsapi_ui::theme::Tokens> for Tokens {
             overlay: hsla(t.overlay),
             field: hsla(t.field),
             radius: px(f32::from(t.radius)),
+            density: Density::default(),
         }
     }
 }
@@ -150,6 +159,7 @@ impl From<mcsapi_ui::theme::Tokens> for Tokens {
 /// theme and fonts for the components built on Zed's `ui`. Prefer it over
 /// `Tokens::from_spec(theme).install(cx)`, which cannot pass on the fonts.
 pub fn install_theme(theme: &mcsapi_ui::theme::Theme, cx: &mut App) {
+    Measure::follow(theme.density);
     cx.set_global(Tokens::from_spec(theme));
     theme::init_mcsapi(theme, cx);
 }

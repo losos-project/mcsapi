@@ -2,7 +2,7 @@
 //!
 //! A [`Theme`] is the one description of how the desktop looks: a light or
 //! dark [`Scheme`], five shell colors plus a destructive one ([`Palette`]),
-//! [`Fonts`], [`Icons`] and a corner radius. Everything that draws reads it,
+//! [`Fonts`], [`Icons`], a corner radius and a [`Density`]. Everything that draws reads it,
 //! whatever toolkit it uses:
 //!
 //! - GPUI components derive their colors from [`Theme::tokens`],
@@ -45,6 +45,7 @@
 
 mod builtin;
 mod color;
+mod density;
 pub mod export;
 pub mod file;
 mod fonts_icons;
@@ -53,6 +54,7 @@ mod library;
 mod palette;
 
 pub use color::{Color, ParseColorError};
+pub use density::Density;
 pub use file::{ParseError, Parsed, Warning};
 pub use fonts_icons::{Fonts, Icons};
 pub use han::HanShapes;
@@ -75,6 +77,9 @@ pub struct Theme {
     pub icons: Icons,
     /// Corner radius of controls in logical pixels; cards use two more.
     pub radius: u8,
+    /// How close together everything is. It follows the touchscreen, not the
+    /// theme file: see [`Theme::compact`].
+    pub density: Density,
 }
 
 impl Default for Theme {

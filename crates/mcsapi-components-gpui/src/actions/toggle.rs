@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use super::pressable;
-use crate::{Handler, Tokens};
+use crate::{Handler, Measure, Tokens};
 
 /// shadcn's Toggle: a button that stays pressed, raised onto the muted fill.
 #[derive(IntoElement)]
@@ -69,13 +69,13 @@ impl RenderOnce for Toggle {
             .role(Role::Button)
             .aria_label(self.label.clone())
             .aria_toggled(Toggled::from(pressed))
-            .h(px(self.height))
-            .min_w(px(self.height))
-            .px(px(10.0))
+            .h(Measure::control(self.height))
+            .min_w(Measure::control(self.height))
+            .px(Measure::space(10.0))
             .rounded(t.radius)
             .border_1()
             .border_color(gpui::transparent_black())
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .text_color(if pressed {
                 t.foreground
             } else {

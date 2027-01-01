@@ -4,7 +4,7 @@ use gpui::{
     Context, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px,
 };
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Empty, OsdHost, ScrollArea, Select, Toaster, Tokens, typography,
+    Badge, BadgeVariant, Empty, Measure, OsdHost, ScrollArea, Select, Toaster, Tokens, typography,
 };
 
 use super::{GalleryView, RENDERERS};
@@ -26,8 +26,8 @@ impl GalleryView {
             .id(specimen.name)
             .flex()
             .flex_col()
-            .gap(px(4.0))
-            .p(px(16.0))
+            .gap(Measure::space(4.0))
+            .p(Measure::space(16.0))
             .bg(t.card)
             .border_1()
             .border_color(t.border)
@@ -36,10 +36,10 @@ impl GalleryView {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(
                         div()
-                            .text_size(px(16.0))
+                            .text_size(Measure::text(16.0))
                             .font_weight(FontWeight::MEDIUM)
                             .child(specimen.name),
                     )
@@ -47,7 +47,7 @@ impl GalleryView {
             )
             .child(typography::muted(t, specimen.summary))
             .child(
-                div().flex().flex_wrap().gap(px(6.0)).children(
+                div().flex().flex_wrap().gap(Measure::space(6.0)).children(
                     specimen
                         .api
                         .iter()
@@ -73,15 +73,15 @@ impl Render for GalleryView {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(12.0))
-            .px(px(16.0))
-            .py(px(10.0))
+            .gap(Measure::space(12.0))
+            .px(Measure::space(16.0))
+            .py(Measure::space(10.0))
             .bg(t.field)
             .border_b_1()
             .border_color(t.border)
             .child(
                 div()
-                    .text_size(px(16.0))
+                    .text_size(Measure::text(16.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("mcsapi widget gallery"),
             )
@@ -101,7 +101,9 @@ impl Render for GalleryView {
                     })),
             );
         let sidebar = self.sidebar(&t, cx);
-        let mut content = ScrollArea::down("content").gap(px(16.0)).pr(px(8.0));
+        let mut content = ScrollArea::down("content")
+            .gap(Measure::space(16.0))
+            .pr(Measure::space(8.0));
         if shown.is_empty() {
             content = content.child(
                 Empty::new("No widgets match")
@@ -117,14 +119,15 @@ impl Render for GalleryView {
             .flex_col()
             .bg(t.background)
             .text_color(t.foreground)
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
+            .line_height(Measure::leading())
             .child(header)
             .child(
                 div()
                     .flex()
                     .flex_1()
                     .min_h_0()
-                    .p(px(16.0))
+                    .p(Measure::space(16.0))
                     .child(sidebar)
                     .child(div().w(px(24.0)))
                     .child(content),

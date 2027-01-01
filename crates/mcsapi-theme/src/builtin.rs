@@ -1,6 +1,6 @@
 //! The themes built into this crate.
 
-use crate::{Color, Fonts, Icons, Palette, Scheme, Theme};
+use crate::{Color, Density, Fonts, Icons, Palette, Scheme, Theme};
 
 impl Theme {
     /// IDs of the themes built into this crate, for [`Theme::builtin`].
@@ -28,6 +28,7 @@ impl Theme {
             fonts: Fonts::default(),
             icons: Icons::default(),
             radius: 6,
+            density: Density::default(),
         }
     }
 

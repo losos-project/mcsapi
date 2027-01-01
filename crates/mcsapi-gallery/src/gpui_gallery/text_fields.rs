@@ -1,7 +1,7 @@
 //! Fields to type in and their labels.
 
-use gpui::{Context, Div, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{Checkbox, Input, Label, Textarea, Tokens};
+use gpui::{Context, Div, ParentElement, Styled, Window, div};
+use mcsapi_components_gpui::{Checkbox, Input, Label, Measure, Textarea, Tokens};
 
 use super::{GalleryView, any, row, rows};
 
@@ -67,7 +67,7 @@ pub(super) fn label(
         [any(div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .child(Label::new("Email"))
             .child(Input::new(&view.email).width(240.0)))],
     )])

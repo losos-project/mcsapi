@@ -4,10 +4,10 @@ use std::rc::Rc;
 
 use gpui::{
     App, Div, ElementId, IntoElement, ParentElement, Role, SharedString, Stateful, Styled, Window,
-    div, prelude::*, px,
+    div, prelude::*,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 /// shadcn's Breadcrumb. Every item but the last is a link that reports its
 /// index to `on_select`.
@@ -25,8 +25,8 @@ pub fn breadcrumb(
         .id(id)
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .text_size(px(14.0))
+        .gap(Measure::space(8.0))
+        .text_size(Measure::text(14.0))
         .children(items.into_iter().enumerate().map(move |(index, item)| {
             if index == last {
                 return div()
@@ -38,7 +38,7 @@ pub fn breadcrumb(
             let color = t.foreground;
             div()
                 .flex()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(
                     div()
                         .id(index)

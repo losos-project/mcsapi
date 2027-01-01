@@ -4,10 +4,10 @@ use std::rc::Rc;
 
 use gpui::{
     App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window, div,
-    prelude::*, px,
+    prelude::*,
 };
 
-use crate::{Button, ButtonSize, ButtonVariant, Handler, words::t};
+use crate::{Button, ButtonSize, ButtonVariant, Handler, Measure, words::t};
 
 /// Page numbers to show for `current` of `total` pages, with `None` as an ellipsis.
 ///
@@ -91,7 +91,7 @@ impl RenderOnce for Pagination {
                     .into_any_element(),
                 None => div()
                     .id(("gap", slot))
-                    .w(px(36.0))
+                    .w(Measure::control(36.0))
                     .flex()
                     .justify_center()
                     .child("…")
@@ -102,7 +102,7 @@ impl RenderOnce for Pagination {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(
                 Button::new(t!("‹ Previous"))
                     .variant(ButtonVariant::Ghost)

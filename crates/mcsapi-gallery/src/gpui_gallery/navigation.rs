@@ -2,7 +2,7 @@
 
 use gpui::{Context, Div, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{
-    Pagination, Table, Tabs, Tokens, breadcrumb, page_window, typography,
+    Measure, Pagination, Table, Tabs, Tokens, breadcrumb, page_window, typography,
 };
 
 use super::{GalleryView, any, row, rows};
@@ -21,7 +21,7 @@ pub(super) fn tabs(
             [any(div()
                 .flex()
                 .flex_col()
-                .gap(px(6.0))
+                .gap(Measure::space(6.0))
                 .child(Tabs::new("account", TABS, view.tab).on_change(cx.listener(
                     |this, index: &usize, _, cx| {
                         this.tab = *index;
@@ -59,7 +59,7 @@ pub(super) fn breadcrumbs(
             [any(div()
                 .flex()
                 .flex_col()
-                .gap(px(6.0))
+                .gap(Measure::space(6.0))
                 .child(breadcrumb(
                     "path",
                     PATH,
@@ -105,7 +105,7 @@ pub(super) fn pagination(
             [any(div()
                 .flex()
                 .flex_col()
-                .gap(px(6.0))
+                .gap(Measure::space(6.0))
                 .child(
                     Pagination::new("long", view.long, 20).on_change(cx.listener(
                         |this, page: &usize, _, cx| {

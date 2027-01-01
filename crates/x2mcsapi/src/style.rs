@@ -38,7 +38,7 @@ impl Style {
         let tokens = theme.tokens();
         Self {
             tokens,
-            geometry: Geometry::of(&tokens),
+            geometry: Geometry::of(&tokens, theme.density),
             fonts: Fonts::of(&theme.fonts),
             scheme: theme.scheme,
         }

@@ -72,7 +72,7 @@ impl TextInput {
             lines: Vec::new(),
             last_bounds: None,
             slid: px(0.0),
-            line_height: px(Metrics::LINE),
+            line_height: Metrics::line(14.0),
             size: 14.0,
             is_selecting: false,
         }

@@ -34,6 +34,7 @@ impl GalleryView {
         read_only_area.update(cx, |input, _| input.set_disabled(true));
         let view = Self {
             preset,
+            compact: options.compact,
             selected: options.selected.as_deref().and_then(find).map(|s| s.name),
             search: text(cx, |input| {
                 input.placeholder("Search widgets").with_text(search_text)
@@ -78,7 +79,8 @@ impl GalleryView {
     }
 
     pub(super) fn theme(&self) -> Theme {
-        PRESETS[self.preset].theme()
+        let theme = PRESETS[self.preset].theme();
+        if self.compact { theme.compact() } else { theme }
     }
 
     pub(super) fn install_theme(&self, cx: &mut App) {

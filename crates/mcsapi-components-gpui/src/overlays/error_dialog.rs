@@ -3,11 +3,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px,
+    App, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*,
 };
 
 use super::NativeDialog;
-use crate::{Button, ButtonVariant, Tokens, words::t};
+use crate::{Button, ButtonVariant, Measure, Tokens, words::t};
 
 /// A callback for after a window is gone, so with no window to pass.
 type AppCallback = Rc<dyn Fn(&mut App)>;
@@ -123,11 +123,15 @@ impl Render for ErrorDialog {
             .and_then(|link| self.docs.online_url(link));
         let muted = |text: SharedString| {
             div()
-                .text_size(px(14.0))
+                .text_size(Measure::text(14.0))
                 .text_color(t.muted_foreground)
                 .child(text)
         };
-        let mut buttons = div().flex().justify_end().gap(px(8.0)).mt(px(16.0));
+        let mut buttons = div()
+            .flex()
+            .justify_end()
+            .gap(Measure::space(8.0))
+            .mt(Measure::space(16.0));
         let details = self.details.clone();
         buttons = buttons.child(
             Button::new(t!("Copy details"))
@@ -159,10 +163,10 @@ impl Render for ErrorDialog {
         let content = div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .child(
                 div()
-                    .text_size(px(18.0))
+                    .text_size(Measure::text(18.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(tone)
                     .child(self.title.clone()),

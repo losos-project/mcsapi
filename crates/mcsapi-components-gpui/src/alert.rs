@@ -1,10 +1,10 @@
 //! shadcn's Alert.
 
 use gpui::{
-    App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px,
+    App, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div,
 };
 
-use crate::Tokens;
+use crate::{Measure, Tokens};
 
 pub use mcsapi_ui::controls::AlertVariant;
 
@@ -51,14 +51,14 @@ impl RenderOnce for Alert {
         let mut alert = div()
             .flex()
             .flex_col()
-            .gap(px(4.0))
-            .px(px(16.0))
-            .py(px(12.0))
+            .gap(Measure::space(4.0))
+            .px(Measure::space(16.0))
+            .py(Measure::space(12.0))
             .bg(t.card)
             .border_1()
             .border_color(t.border)
             .rounded(t.card_radius())
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .child(
                 div()
                     .text_color(title)

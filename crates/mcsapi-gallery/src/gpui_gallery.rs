@@ -90,6 +90,8 @@ pub struct Options {
     pub search: Option<String>,
     /// Specimen to show alone.
     pub selected: Option<String>,
+    /// Draws at the sizes for a mouse, not for a touchscreen.
+    pub compact: bool,
 }
 
 /// Opens the gallery in a GPUI window and runs until it closes.
@@ -161,6 +163,7 @@ enum OpenDialog {
 /// The gallery's root view.
 pub struct GalleryView {
     preset: usize,
+    compact: bool,
     selected: Option<&'static str>,
     search: Entity<TextInput>,
     // Actions

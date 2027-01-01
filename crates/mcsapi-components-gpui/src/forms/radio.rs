@@ -7,7 +7,7 @@ use gpui::{
     SharedString, Styled, Toggled, Window, div, prelude::*, px,
 };
 
-use crate::{Handler, Tokens, actions::pressable};
+use crate::{Handler, Measure, Tokens, actions::pressable};
 
 /// A box and a label that toggle together, shared by checkbox and switch.
 fn labelled(
@@ -19,11 +19,11 @@ fn labelled(
     tokens: &Tokens,
 ) -> gpui::Stateful<gpui::Div> {
     pressable(id, disabled, on_click, tokens)
-        .gap(px(8.0))
+        .gap(Measure::space(8.0))
         .rounded(px(4.0))
         .border_1()
         .border_color(gpui::transparent_black())
-        .text_size(px(14.0))
+        .text_size(Measure::text(14.0))
         .font_weight(FontWeight::MEDIUM)
         .text_color(tokens.foreground)
         .child(control)
@@ -79,7 +79,7 @@ impl RenderOnce for RadioGroup {
             .role(Role::RadioGroup)
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(self.options.into_iter().enumerate().map(|(index, option)| {
                 let chosen = index == self.selected;
                 let dot = div()

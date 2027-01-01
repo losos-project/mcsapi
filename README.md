@@ -182,6 +182,13 @@ at 3:1 contrast against the background (WCAG 1.4.11), darkened or
 lightened only as far as needed. Unknown keys load with a warning, so
 themes written for newer versions still work.
 
+Sizes are written as a touchscreen needs them. A desktop that has none draws
+with `Theme::compact()`, and everything gets smaller: `Measure::space`,
+`Measure::text` and `Measure::control` in `mcsapi-components-gpui` give the
+size for the theme's `Density`, and so do the GTK and Kvantum themes of
+`x2mcsapi`. Apps use them in place of `px` for gaps, letters and the heights
+of what can be pressed. No target gets lower than 24 px (WCAG 2.5.8).
+
 ## Touchpad gestures
 
 `mcsapi-compositor` routes gestures from begin to end: `Shell::gesture` may

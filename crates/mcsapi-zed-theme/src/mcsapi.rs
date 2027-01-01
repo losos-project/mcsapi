@@ -25,7 +25,7 @@ pub use settings::McsapiThemeSettings;
 pub fn init_mcsapi(theme: &mcsapi_theme::Theme, cx: &mut App) {
     install(
         theme_from_mcsapi(theme),
-        McsapiThemeSettings::new(&theme.fonts),
+        McsapiThemeSettings::new(&theme.fonts).with_density(theme.density.into()),
         cx,
     );
 }
