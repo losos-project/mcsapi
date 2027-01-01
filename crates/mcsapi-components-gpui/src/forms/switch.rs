@@ -18,7 +18,6 @@ pub struct Switch {
     id: ElementId,
     on: bool,
     label: Option<SharedString>,
-    detail: Option<SharedString>,
     name: Option<SharedString>,
     disabled: bool,
     on_change: Option<Handler<bool>>,
@@ -31,7 +30,6 @@ impl Switch {
             id: id.into(),
             on,
             label: None,
-            detail: None,
             name: None,
             disabled: false,
             on_change: None,
@@ -42,12 +40,6 @@ impl Switch {
     /// at its start, the switch at its end. Clicking either toggles.
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
-        self
-    }
-
-    /// Writes a few words between the label and the switch.
-    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
-        self.detail = Some(detail.into());
         self
     }
 
@@ -111,10 +103,6 @@ impl RenderOnce for Switch {
                 let label = div().flex_1().min_w_0().child(label);
                 row.w_full().child(label.text_size(Measure::text(14.0)))
             })
-            .children(self.detail.map(|detail| {
-                let detail = div().min_w_0().child(detail);
-                detail.text_size(Measure::text(13.0))
-            }))
             .child(Self::track(on, &t).flex_none())
     }
 }
