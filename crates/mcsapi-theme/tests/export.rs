@@ -26,6 +26,9 @@ fn exports_carry_the_theme() {
     assert!(json.contains("\"primary\":\"#48b3c0\""));
     assert!(json.contains("\"field\":\"#10161c\""));
     assert!(json.contains("\"radius\":6"));
+    assert!(json.contains("\"density\":\"roomy\""));
+    let compact = export::json("derisk-dark", &Theme::dark().compact());
+    assert!(compact.contains("\"density\":\"compact\""));
     // Balanced braces and brackets: the JSON is well formed enough for any
     // parser to read; the CI job for consumers checks it with a real one.
     assert_eq!(json.matches('{').count(), json.matches('}').count());
