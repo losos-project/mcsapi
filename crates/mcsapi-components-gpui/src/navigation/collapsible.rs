@@ -1,4 +1,4 @@
-//! shadcn's Collapsible and the items of its Accordion.
+//! shadcn's Collapsible.
 
 use std::rc::Rc;
 
@@ -9,6 +9,9 @@ use gpui::{
 
 use super::fold::Fold;
 use crate::{Measure, Tokens, actions::pressable};
+
+/// What is told that it was opened or folded.
+type Toggled = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 
 /// shadcn's Collapsible: a header that shows or hides its children. It
 /// remembers whether it is open under its ID. A click, Enter and Space turn
@@ -21,6 +24,7 @@ pub struct Collapsible {
     detail: Option<SharedString>,
     header: Option<AnyElement>,
     default_open: bool,
+    held: Option<(bool, Toggled)>,
     divider: bool,
     children: Vec<AnyElement>,
 }
@@ -34,6 +38,7 @@ impl Collapsible {
             detail: None,
             header: None,
             default_open: false,
+            held: None,
             divider: false,
             children: Vec::new(),
         }
@@ -45,9 +50,27 @@ impl Collapsible {
         self
     }
 
+    /// Leaves it to the app whether it is open: `on_toggle` is told what a
+    /// press asks for, and nothing moves until `open` says so too.
+    pub fn held(
+        mut self,
+        open: bool,
+        on_toggle: impl Fn(&bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.held = Some((open, Rc::new(on_toggle)));
+        self
+    }
+
     /// Says `detail` before the arrow, such as how much is in here.
     pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
         self.detail = Some(detail.into());
+        self
+    }
+
+    /// Draws a rule under it. Several of these in a stack are shadcn's
+    /// Accordion.
+    pub fn divided(mut self) -> Self {
+        self.divider = true;
         self
     }
 
@@ -66,16 +89,22 @@ impl Collapsible {
         }
     }
 
+    /// What a press does: it turns `fold` over, or asks the app to where the
+    /// app holds it, whose word `fold` takes over here.
+    fn toggle(&self, fold: &Entity<Fold>, cx: &mut App) -> Toggled {
+        let fold = fold.clone();
+        let Some((open, toggled)) = &self.held else {
+            return Rc::new(move |open, _, cx| fold.update(cx, |fold, cx| fold.set(*open, cx)));
+        };
+        fold.update(cx, |fold, _| fold.follow(*open));
+        toggled.clone()
+    }
+
     /// The button, without what it says.
-    fn button(
-        name: SharedString,
-        fold: &Entity<Fold>,
-        open: bool,
-        tokens: &Tokens,
-    ) -> Stateful<Div> {
-        let (clicked, pressed) = (fold.clone(), fold.clone());
-        let on_click = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-            clicked.update(cx, |fold, cx| fold.set(!open, cx));
+    fn button(name: SharedString, toggle: Toggled, open: bool, tokens: &Tokens) -> Stateful<Div> {
+        let clicked = toggle.clone();
+        let on_click = move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+            clicked(&!open, window, cx);
         };
         let (ring, hover) = (tokens.ring, tokens.hover);
         pressable("header".into(), false, Some(Rc::new(on_click)), tokens)
@@ -86,8 +115,8 @@ impl Collapsible {
             // Tab reaches it; only the keys show the ring, not a click.
             .focus(|style| style)
             .focus_visible(move |style| style.border_color(ring))
-            .on_key_down(move |event: &KeyDownEvent, _, cx| {
-                let open = match event.keystroke.key.as_str() {
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                let asked = match event.keystroke.key.as_str() {
                     "right" => true,
                     "left" => false,
                     _ => return,
@@ -96,7 +125,9 @@ impl Collapsible {
                     return;
                 }
                 cx.stop_propagation();
-                pressed.update(cx, |fold, cx| fold.set(open, cx));
+                if asked != open {
+                    toggle(&asked, window, cx);
+                }
             })
             .w_full()
             .min_h(Measure::control(44.0))
@@ -122,6 +153,7 @@ impl RenderOnce for Collapsible {
         let t = Tokens::get(cx);
         let default_open = self.default_open;
         let fold = window.use_keyed_state(self.id.clone(), cx, move |_, _| Fold::new(default_open));
+        let toggle = self.toggle(&fold, cx);
         let open = fold.read(cx).is_open();
         let arrow = fold.read(cx).arrow(t.foreground);
         let name = self.name();
@@ -133,7 +165,7 @@ impl RenderOnce for Collapsible {
                 .child(title)
                 .into_any_element()
         });
-        let header = Self::button(name, &fold, open, &t)
+        let header = Self::button(name, toggle, open, &t)
             .child(div().flex_1().min_w_0().child(said))
             .children(self.detail.map(|detail| div().flex_none().child(detail)))
             .child(arrow);
@@ -161,14 +193,5 @@ impl RenderOnce for Collapsible {
                         .children(children),
                 )
             })
-    }
-}
-
-/// shadcn's `AccordionItem`: a [`Collapsible`] with a rule under it. Stack
-/// several to build an accordion.
-pub fn accordion_item(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Collapsible {
-    Collapsible {
-        divider: true,
-        ..Collapsible::new(id, title)
     }
 }

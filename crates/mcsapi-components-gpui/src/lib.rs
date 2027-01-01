@@ -115,7 +115,7 @@ pub use menu_bar::{Menu, MenuBar, MenuItem, bind_menu_keys};
 #[cfg(feature = "gpui")]
 use metrics::Metrics;
 #[cfg(feature = "gpui")]
-pub use navigation::{Collapsible, Table, Tabs, accordion_item, breadcrumb};
+pub use navigation::{Collapsible, Table, Tabs, breadcrumb};
 #[cfg(feature = "gpui")]
 pub use osd::{Osd, OsdHost};
 #[cfg(feature = "gpui")]

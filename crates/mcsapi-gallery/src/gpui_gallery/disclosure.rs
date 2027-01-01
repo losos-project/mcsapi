@@ -1,7 +1,7 @@
 //! Sections that open and close.
 
 use gpui::{Context, Div, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{Collapsible, Tokens, accordion_item};
+use mcsapi_components_gpui::{Collapsible, Tokens};
 
 use super::GalleryView;
 
@@ -41,12 +41,12 @@ pub(super) fn accordion(
         .w(px(420.0))
         .flex()
         .flex_col()
-        .child(accordion_item("accessible", "Is it accessible?").child(
+        .child(Collapsible::new("accessible", "Is it accessible?").divided().child(
             "Yes. Tab reaches the headers, and Enter, Space and the arrow keys work on them.",
         ))
         .child(
-            accordion_item("styled", "Is it styled?")
+            Collapsible::new("styled", "Is it styled?").divided()
                 .child("Yes. It reads its colors from the shell theme."),
         )
-        .child(accordion_item("animated", "Is it animated?").child("The arrow turns as it opens."))
+        .child(Collapsible::new("animated", "Is it animated?").divided().child("The arrow turns as it opens."))
 }

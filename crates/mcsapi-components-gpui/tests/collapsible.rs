@@ -6,20 +6,25 @@ use gpui::{
     Context, IntoElement, KeyUpEvent, Keystroke, Modifiers, Render, TestAppContext,
     VisualTestContext, Window, div, prelude::*, px,
 };
-use mcsapi_components_gpui::{Collapsible, accordion_item};
+use mcsapi_components_gpui::Collapsible;
 
-/// A plain one over one whose header is an element.
-struct Page;
+/// A plain one, one whose header is an element, and one the page holds.
+#[derive(Default)]
+struct Page {
+    /// Whether the last one is open, and how often a press asked for it.
+    held: (bool, usize),
+}
 
 impl Render for Page {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let box_named = |name: &'static str| div().h(px(20.0)).debug_selector(move || name.into());
         div()
             .flex()
             .flex_col()
             .w(px(300.0))
             .child(
-                accordion_item("files", "Files")
+                Collapsible::new("files", "Files")
+                    .divided()
                     .detail("3 on")
                     .child(box_named("FIRST")),
             )
@@ -28,12 +33,25 @@ impl Render for Page {
                     .header(box_named("HEADER").w_full())
                     .child(box_named("SECOND")),
             )
+            .child(
+                Collapsible::new("held", "Held")
+                    .header(box_named("HOLDER").w_full())
+                    .held(
+                        self.held.0,
+                        cx.listener(|this, open: &bool, _, cx| {
+                            // The first press is turned down.
+                            this.held = (*open && this.held.1 > 0, this.held.1 + 1);
+                            cx.notify();
+                        }),
+                    )
+                    .child(box_named("THIRD")),
+            )
     }
 }
 
 impl Page {
     fn open(cx: &mut TestAppContext) -> &mut VisualTestContext {
-        let (_, cx) = cx.add_window_view(|_, _| Self);
+        let (_, cx) = cx.add_window_view(|_, _| Self::default());
         cx.run_until_parked();
         cx
     }
@@ -81,4 +99,16 @@ fn a_click_anywhere_on_its_header_opens_it(cx: &mut TestAppContext) {
     assert!(Page::shows("SECOND", cx));
     cx.simulate_click(header.center(), Modifiers::default());
     assert!(!Page::shows("SECOND", cx));
+}
+
+#[gpui::test]
+fn the_app_may_hold_it(cx: &mut TestAppContext) {
+    let cx = Page::open(cx);
+    let header = cx.debug_bounds("HOLDER").expect("the header");
+    cx.simulate_click(header.center(), Modifiers::default());
+    assert!(!Page::shows("THIRD", cx), "the page said no");
+    cx.simulate_click(header.center(), Modifiers::default());
+    assert!(Page::shows("THIRD", cx));
+    cx.simulate_click(header.center(), Modifiers::default());
+    assert!(!Page::shows("THIRD", cx));
 }
