@@ -161,9 +161,6 @@
     "crates/mcsapi-components-gpui/src/navigation/breadcrumb.rs": {
       "free-function": 1
     },
-    "crates/mcsapi-components-gpui/src/navigation/collapsible.rs": {
-      "free-function": 1
-    },
     "crates/mcsapi-components-gpui/src/osd.rs": {
       "constant": 1
     },
