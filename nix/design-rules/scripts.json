@@ -1,0 +1,8 @@
+{
+  "old": {
+    "bindings/node/index.js": {
+      "hardcoded-address": 1,
+      "hardcoded-path": 1
+    }
+  }
+}

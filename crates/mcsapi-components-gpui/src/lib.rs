@@ -86,6 +86,8 @@ mod toast;
 mod tokens;
 #[cfg(feature = "gpui")]
 mod tooltip;
+#[cfg(feature = "gpui")]
+mod words;
 
 #[cfg(feature = "gpui")]
 pub use actions::{Button, ButtonSize, ButtonVariant, Toggle, ToggleGroup};

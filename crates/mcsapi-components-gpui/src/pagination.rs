@@ -7,7 +7,7 @@ use gpui::{
     prelude::*,
 };
 
-use crate::{Button, ButtonSize, ButtonVariant, Handler, Measure};
+use crate::{Button, ButtonSize, ButtonVariant, Handler, Measure, words::t};
 
 /// Page numbers to show for `current` of `total` pages, with `None` as an ellipsis.
 ///
@@ -104,14 +104,14 @@ impl RenderOnce for Pagination {
             .items_center()
             .gap(Measure::space(4.0))
             .child(
-                Button::new("‹ Previous")
+                Button::new(t!("‹ Previous"))
                     .variant(ButtonVariant::Ghost)
                     .enabled(page > 0)
                     .on_click(go(page.saturating_sub(1))),
             )
             .children(numbers)
             .child(
-                Button::new("Next ›")
+                Button::new(t!("Next ›"))
                     .variant(ButtonVariant::Ghost)
                     .enabled(page + 1 < total)
                     .on_click(go((page + 1).min(total.saturating_sub(1)))),

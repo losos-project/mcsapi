@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use super::NativeDialog;
-use crate::{Button, ButtonVariant, Measure, Tokens};
+use crate::{Button, ButtonVariant, Measure, Tokens, words::t};
 
 /// A callback for after a window is gone, so with no window to pass.
 type AppCallback = Rc<dyn Fn(&mut App)>;
@@ -86,10 +86,14 @@ impl ErrorDialog {
 
     /// Opens the dialog's window. The task fails when the platform cannot.
     pub fn open(mut self, cx: &mut App) -> gpui::Task<gpui::Result<gpui::WindowHandle<Self>>> {
-        let title = self
-            .window_title
-            .take()
-            .unwrap_or_else(|| if self.warning { "Warning" } else { "Error" }.into());
+        let title = self.window_title.take().unwrap_or_else(|| {
+            if self.warning {
+                t!("Warning")
+            } else {
+                t!("Error")
+            }
+            .into()
+        });
         NativeDialog::new(title).open(cx, move |_, cx| Self {
             focus: Some(cx.focus_handle()),
             ..self
@@ -130,7 +134,7 @@ impl Render for ErrorDialog {
             .mt(Measure::space(16.0));
         let details = self.details.clone();
         buttons = buttons.child(
-            Button::new("Copy details")
+            Button::new(t!("Copy details"))
                 .id("error-dialog-copy")
                 .variant(ButtonVariant::Ghost)
                 .on_click(move |_, _, cx| {
@@ -141,7 +145,7 @@ impl Render for ErrorDialog {
         if let Some(link) = self.doc.clone().filter(|_| openable) {
             let docs = self.docs.clone();
             buttons = buttons.child(
-                Button::new("Learn more")
+                Button::new(t!("Learn more"))
                     .id("error-dialog-learn-more")
                     .variant(ButtonVariant::Outline)
                     .on_click(move |_, _, _| {
@@ -152,7 +156,7 @@ impl Render for ErrorDialog {
             );
         }
         buttons = buttons.child(
-            Button::new("OK")
+            Button::new(t!("OK"))
                 .id("error-dialog-ok")
                 .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
         );
@@ -173,7 +177,7 @@ impl Render for ErrorDialog {
                     .clone()
                     .map(|code| muted(code).font_family("monospace")),
             )
-            .children(address.map(|address| muted(format!("More at {address}").into())))
+            .children(address.map(|address| muted(t!("More at %{address}", address).into())))
             .child(buttons);
         let this = cx.entity().downgrade();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
