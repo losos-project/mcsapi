@@ -2,7 +2,7 @@
 
 use smithay::reexports::calloop::channel;
 
-use crate::{Job, Remote, host, hot};
+use crate::{Remote, host, hot, remote::Sent};
 use mcsapi_scene::Renderer;
 use mcsapi_shell::{Keysym, RuntimeClient, press::Modifiers, shell::Shell};
 
@@ -18,7 +18,7 @@ pub struct Compositor<S> {
     pub(crate) bus_menus: bool,
     pub(crate) launch: Vec<String>,
     pub(crate) runtime: Vec<RuntimeClient>,
-    pub(crate) jobs: Option<channel::Channel<Job<S>>>,
+    pub(crate) jobs: Option<channel::Channel<Sent<S>>>,
     pub(crate) renderer: Option<Renderer>,
     #[cfg(feature = "gpui")]
     pub(crate) gpui: Option<GpuiApp>,
