@@ -9,7 +9,6 @@ use gpui::{
 
 use mcsapi_ui::dialog::{ActionRole, DialogAction, ParentWindow};
 
-use super::escape_listener;
 use crate::{Button, ButtonVariant, Handler, Measure, ScrollArea, Tokens};
 
 /// A dialog in a window of its own: a native, modal child of the active
@@ -71,9 +70,9 @@ impl NativeDialog {
     /// The dialog's button row, right-aligned in reading order:
     /// [`ActionRole::Default`] as the primary button, [`ActionRole::Cancel`]
     /// as an outline one, and the rest as ghost buttons. `on_action` gets
-    /// the index of the action pressed, or of the default when Enter is
-    /// pressed. Escape is [`NativeDialog::frame`]'s, so pass the cancel to
-    /// its `on_escape`.
+    /// the index of the action pressed. Enter presses the one that Tab has
+    /// reached and no other, so that nobody agrees by typing. Escape is
+    /// [`NativeDialog::frame`]'s, so pass the cancel to its `on_escape`.
     pub fn actions(
         actions: &[DialogAction],
         on_action: impl Fn(&usize, &mut Window, &mut App) + 'static,
@@ -95,22 +94,6 @@ impl NativeDialog {
                 Button::new(action.label.clone())
                     .variant(variant)
                     .on_click(move |_, window, cx| on_action(&index, window, cx)),
-            );
-        }
-        if let Some(default) = DialogAction::default_index(actions) {
-            row = row.child(
-                canvas(
-                    |_, _, _| {},
-                    move |_, (), window, _| {
-                        let on_action = on_action.clone();
-                        window.on_key_event(move |event: &KeyDownEvent, phase, window, cx| {
-                            if phase.bubble() && event.keystroke.key == "enter" {
-                                on_action(&default, window, cx);
-                            }
-                        });
-                    },
-                )
-                .size_0(),
             );
         }
         row
@@ -188,6 +171,10 @@ impl NativeDialog {
                     .bar_outside(10.0)
                     .child(measured),
             )
-            .child(escape_listener(Rc::new(on_escape)))
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" {
+                    on_escape(window, cx);
+                }
+            })
     }
 }

@@ -34,7 +34,8 @@ pub(crate) fn pressable(
     }
     let ring = tokens.ring;
     let base = base
-        .focusable()
+        // Tab stops here, not only the pointer.
+        .tab_index(0)
         .cursor_pointer()
         .focus(move |style| style.border_color(ring));
     match on_click {

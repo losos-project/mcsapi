@@ -61,7 +61,7 @@ impl TextInput {
     /// An empty single-line field.
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            focus_handle: cx.focus_handle(),
+            focus_handle: cx.focus_handle().tab_stop(true),
             content: String::new(),
             placeholder: SharedString::default(),
             label: SharedString::default(),
