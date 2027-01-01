@@ -2,8 +2,8 @@
 
 use gpui::{
     DispatchEventResult, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent,
-    Pixels, PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollWheelEvent, Size,
-    TouchPhase, WindowBackgroundAppearance, point, px, size,
+    Pixels, PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollEvent, ScrollSource,
+    Size, TouchPhase, WindowBackgroundAppearance, point, px, size,
 };
 
 use super::{Geometry, Wanted, WindowState};
@@ -71,11 +71,12 @@ impl WindowState {
                 } else {
                     ScrollDelta::Pixels(point(px(*dx), px(*dy)))
                 };
-                Some(PlatformInput::ScrollWheel(ScrollWheelEvent {
+                Some(PlatformInput::Scroll(ScrollEvent {
                     position: self.pointer.borrow().position(),
                     delta,
                     modifiers,
                     touch_phase: TouchPhase::Moved,
+                    source: ScrollSource::Pointer,
                 }))
             }
             _ => self.pointer.borrow_mut().event(input, modifiers),

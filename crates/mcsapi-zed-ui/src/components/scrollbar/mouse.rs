@@ -1,8 +1,8 @@
 //! The mouse events of a scrollbar: clicks, drags, hovering and the wheel.
 
 use gpui::{
-    Along, DispatchPhase, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ScrollWheelEvent, Window,
+    Along, DispatchPhase, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ScrollEvent,
+    Window,
 };
 
 use super::{
@@ -58,7 +58,7 @@ impl<T: ScrollableHandle> ScrollbarElement<T> {
         window.on_mouse_event({
             let state = self.state.clone();
 
-            move |event: &ScrollWheelEvent, phase, window, cx| {
+            move |event: &ScrollEvent, phase, window, cx| {
                 state.update(cx, |state, cx| {
                     if phase.capture() && state.parent_hovered(window) {
                         state.update_hovered_thumb(event.position, window, cx);

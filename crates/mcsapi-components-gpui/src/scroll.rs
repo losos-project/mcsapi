@@ -146,7 +146,7 @@ impl RenderOnce for ScrollArea {
         .child(bars)
         // An area in another keeps a turn of the wheel it could use, and
         // passes on the one it is at its end for.
-        .on_scroll_wheel(move |_, _, cx| {
+        .on_scroll(move |_, _, cx| {
             if Self::place(&moved) != before {
                 cx.stop_propagation();
             }

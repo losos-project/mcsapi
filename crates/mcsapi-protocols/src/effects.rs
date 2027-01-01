@@ -136,7 +136,7 @@ impl<D: BackgroundEffectsHandler> Dispatch<ExtBackgroundEffectSurfaceV1, Weak<Wl
         let region = match request {
             // The region is copied now; later changes to it do not count.
             ext_background_effect_surface_v1::Request::SetBlurRegion { region } => region
-                .map(|region| {
+                .map_or_default(|region| {
                     let mut rects: Vec<Rectangle<i32, Logical>> = Vec::new();
                     for (kind, rect) in get_region_attributes(&region).rects {
                         match kind {
@@ -151,8 +151,7 @@ impl<D: BackgroundEffectsHandler> Dispatch<ExtBackgroundEffectSurfaceV1, Weak<Wl
                         }
                     }
                     rects
-                })
-                .unwrap_or_default(),
+                }),
             // Removes the effect on the next commit.
             ext_background_effect_surface_v1::Request::Destroy => Vec::new(),
             _ => return,

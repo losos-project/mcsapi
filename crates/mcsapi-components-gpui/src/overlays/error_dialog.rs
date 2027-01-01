@@ -84,16 +84,13 @@ impl ErrorDialog {
         self
     }
 
-    /// Opens the dialog's window.
-    ///
-    /// # Errors
-    /// When the platform cannot open a window.
-    pub fn open(mut self, cx: &mut App) -> gpui::Result<gpui::WindowHandle<Self>> {
+    /// Opens the dialog's window. The task fails when the platform cannot.
+    pub fn open(mut self, cx: &mut App) -> gpui::Task<gpui::Result<gpui::WindowHandle<Self>>> {
         let title = self
             .window_title
             .take()
             .unwrap_or_else(|| if self.warning { "Warning" } else { "Error" }.into());
-        NativeDialog::new(title).open(cx, |_, cx| Self {
+        NativeDialog::new(title).open(cx, move |_, cx| Self {
             focus: Some(cx.focus_handle()),
             ..self
         })

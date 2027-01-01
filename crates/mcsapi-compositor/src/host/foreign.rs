@@ -27,24 +27,20 @@ use super::Host;
 impl<S: Shell + 'static> Host<S> {
     /// A window's title and app ID, as its client reports them.
     pub(super) fn names(window: &Window) -> (String, String) {
-        window
-            .toplevel()
-            .map(|t| {
-                with_states(t.wl_surface(), |states| {
-                    states
-                        .data_map
-                        .get::<XdgToplevelSurfaceData>()
-                        .and_then(|d| d.lock().ok())
-                        .map(|d| {
-                            (
-                                d.title.clone().unwrap_or_default(),
-                                d.app_id.clone().unwrap_or_default(),
-                            )
-                        })
-                        .unwrap_or_default()
-                })
+        window.toplevel().map_or_default(|t| {
+            with_states(t.wl_surface(), |states| {
+                states
+                    .data_map
+                    .get::<XdgToplevelSurfaceData>()
+                    .and_then(|d| d.lock().ok())
+                    .map_or_default(|d| {
+                        (
+                            d.title.clone().unwrap_or_default(),
+                            d.app_id.clone().unwrap_or_default(),
+                        )
+                    })
             })
-            .unwrap_or_default()
+        })
     }
 }
 

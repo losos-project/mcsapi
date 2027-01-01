@@ -90,18 +90,16 @@ impl Lock {
         &self,
         renderer: &mut GlesRenderer,
     ) -> Vec<WaylandSurfaceRenderElement<GlesRenderer>> {
-        self.surface()
-            .map(|surface| {
-                render_elements_from_surface_tree(
-                    renderer,
-                    surface,
-                    (0, 0),
-                    Scale::from(1.0),
-                    1.0,
-                    Kind::Unspecified,
-                )
-            })
-            .unwrap_or_default()
+        self.surface().map_or_default(|surface| {
+            render_elements_from_surface_tree(
+                renderer,
+                surface,
+                (0, 0),
+                Scale::from(1.0),
+                1.0,
+                Kind::Unspecified,
+            )
+        })
     }
 
     /// A frame without the session is on screen: tells the locker.
