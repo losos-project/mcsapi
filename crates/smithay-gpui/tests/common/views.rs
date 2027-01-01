@@ -2,8 +2,9 @@
 
 use gpui::prelude::*;
 use gpui::{
-    App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, MouseButton, Point, Render, Role,
-    Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, div, px, rgb, rgba, size,
+    AnyWindowHandle, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, MouseButton, Point,
+    Render, Role, Task, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle,
+    WindowOptions, div, px, rgb, rgba, size,
 };
 
 use super::field::Field;
@@ -55,16 +56,24 @@ impl Render for Typed {
     }
 }
 
+/// Waits for a window the test needs.
+fn opens<V: 'static>(window: Task<gpui::Result<WindowHandle<V>>>, cx: &App) {
+    cx.spawn(async move |_| {
+        window.await.expect("a window opens");
+    })
+    .detach();
+}
+
 pub fn open_field(cx: &mut App) {
-    cx.open_window(options(), |window, cx| -> Entity<Field> {
+    let window = cx.open_window(options(), |window, cx| -> Entity<Field> {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         cx.new(|_| Field {
             focus,
             text: String::new(),
         })
-    })
-    .expect("a window opens");
+    });
+    opens(window, cx);
 }
 
 /// Red until its window is as large as it asks while it draws, then green.
@@ -88,8 +97,8 @@ impl Render for Growing {
 }
 
 pub fn open_growing(cx: &mut App) {
-    cx.open_window(options(), |_, cx| cx.new(|_| Growing))
-        .expect("a window opens");
+    let window = cx.open_window(options(), |_, cx| cx.new(|_| Growing));
+    opens(window, cx);
 }
 
 fn options() -> WindowOptions {
@@ -101,8 +110,8 @@ fn options() -> WindowOptions {
 }
 
 pub fn open_swatch(cx: &mut App) {
-    cx.open_window(options(), |_, cx| cx.new(|_| Swatch { clicked: false }))
-        .expect("a window opens");
+    let window = cx.open_window(options(), |_, cx| cx.new(|_| Swatch { clicked: false }));
+    opens(window, cx);
 }
 
 /// Nothing, but for half-transparent red from the middle down.
@@ -121,48 +130,51 @@ pub fn open_tinted(cx: &mut App) {
         window_background: WindowBackgroundAppearance::Transparent,
         ..options()
     };
-    cx.open_window(options, |_, cx| cx.new(|_| Tinted))
-        .expect("a window opens");
+    let window = cx.open_window(options, |_, cx| cx.new(|_| Tinted));
+    opens(window, cx);
 }
 
 pub fn open_typed(cx: &mut App) {
-    cx.open_window(options(), |window, cx| -> Entity<Typed> {
+    let window = cx.open_window(options(), |window, cx| -> Entity<Typed> {
         let view = cx.new(|cx| Typed {
             focus: cx.focus_handle(),
             text: String::new(),
         });
         window.focus(&view.read(cx).focus.clone(), cx);
         view
-    })
-    .expect("a window opens");
+    });
+    opens(window, cx);
 }
 
 /// The swatch, and a menu-like popup under its point (10, 0) that grabs.
 pub fn open_with_popup(cx: &mut App) {
+    let parent = cx.open_window(options(), |_, cx| cx.new(|_| Swatch { clicked: false }));
+    cx.spawn(async move |cx| {
+        let parent = parent.await.expect("a window opens");
+        cx.open_window(popup(parent.into()), |_, cx| {
+            cx.new(|_| Swatch { clicked: false })
+        })
+        .await
+        .expect("a popup opens");
+    })
+    .detach();
+}
+
+fn popup(parent: AnyWindowHandle) -> WindowOptions {
     use gpui::popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions};
     use gpui::{WindowKind, point};
-    let parent = cx
-        .open_window(options(), |_, cx| cx.new(|_| Swatch { clicked: false }))
-        .expect("a window opens");
-    let popup = PopupOptions {
-        parent: parent.into(),
-        anchor_rect: Bounds::new(point(px(10.), px(0.)), size(px(1.), px(32.))),
-        anchor: PopupAnchor::BottomLeft,
-        gravity: PopupGravity::BottomRight,
-        constraint_adjustment: PopupConstraintAdjustment::empty(),
-        offset: point(px(0.), px(2.)),
-        grab: true,
-    };
-    cx.open_window(
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::new(
-                Point::default(),
-                size(px(40.), px(20.)),
-            ))),
-            kind: WindowKind::AnchoredPopup(popup),
-            ..WindowOptions::default()
-        },
-        |_, cx| cx.new(|_| Swatch { clicked: false }),
-    )
-    .expect("a popup opens");
+    let bounds = Bounds::new(Point::default(), size(px(40.), px(20.)));
+    WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        kind: WindowKind::AnchoredPopup(PopupOptions {
+            parent,
+            anchor_rect: Bounds::new(point(px(10.), px(0.)), size(px(1.), px(32.))),
+            anchor: PopupAnchor::BottomLeft,
+            gravity: PopupGravity::BottomRight,
+            constraint_adjustment: PopupConstraintAdjustment::empty(),
+            offset: point(px(0.), px(2.)),
+            grab: true,
+        }),
+        ..WindowOptions::default()
+    }
 }

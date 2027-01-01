@@ -87,7 +87,9 @@ impl<S: Shell + 'static> Host<S> {
         let config = XkbConfig {
             layout,
             variant,
-            options: (!options.is_empty()).then(|| options.to_owned()),
+            // A layout comes with its options, none included: the ones the
+            // session began with may be about another layout.
+            options: (!layout.is_empty() || !options.is_empty()).then(|| options.to_owned()),
             ..XkbConfig::default()
         };
         let keymap = Keymap::compile(&config);

@@ -48,12 +48,14 @@ mod color;
 pub mod export;
 pub mod file;
 mod fonts_icons;
+mod han;
 mod library;
 mod palette;
 
 pub use color::{Color, ParseColorError};
 pub use file::{ParseError, Parsed, Warning};
 pub use fonts_icons::{Fonts, Icons};
+pub use han::HanShapes;
 pub use library::{Library, LoadError};
 pub use palette::{Palette, Scheme, Tokens};
 

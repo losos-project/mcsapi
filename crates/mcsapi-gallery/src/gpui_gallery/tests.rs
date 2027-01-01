@@ -22,6 +22,8 @@ const NOT_SHOWN: &[&str] = &[
     "install_theme",
     "ui",
     "theme",
+    // Chooses a font for the reader's language and draws nothing itself.
+    "HanFonts",
 ];
 
 #[test]

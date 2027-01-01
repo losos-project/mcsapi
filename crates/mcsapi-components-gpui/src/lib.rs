@@ -57,6 +57,8 @@ mod fields;
 #[cfg(feature = "gpui")]
 mod forms;
 #[cfg(feature = "gpui")]
+mod han;
+#[cfg(feature = "gpui")]
 mod input;
 #[cfg(feature = "gpui")]
 mod menu_bar;
@@ -64,6 +66,8 @@ mod menu_bar;
 mod metrics;
 #[cfg(feature = "gpui")]
 mod navigation;
+#[cfg(feature = "gpui")]
+mod osd;
 #[cfg(feature = "gpui")]
 mod overlays;
 #[cfg(feature = "gpui")]
@@ -103,6 +107,8 @@ pub use fields::{Input, Textarea};
 #[cfg(feature = "gpui")]
 pub use forms::{RadioGroup, Slider, Switch};
 #[cfg(feature = "gpui")]
+pub use han::HanFonts;
+#[cfg(feature = "gpui")]
 pub use input::{TextInput, bind_text_input_keys};
 #[cfg(feature = "gpui")]
 pub use menu_bar::{MenuBar, bind_menu_keys};
@@ -110,6 +116,8 @@ pub use menu_bar::{MenuBar, bind_menu_keys};
 use metrics::Metrics;
 #[cfg(feature = "gpui")]
 pub use navigation::{Collapsible, Table, Tabs, accordion_item, breadcrumb};
+#[cfg(feature = "gpui")]
+pub use osd::{Osd, OsdHost};
 #[cfg(feature = "gpui")]
 pub use overlays::{AlertDialog, AlertDialogAction, Dialog, ErrorDialog, NativeDialog};
 #[cfg(feature = "gpui")]

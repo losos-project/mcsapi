@@ -108,8 +108,7 @@ pub fn renderer_name(renderer: &mut GlesRenderer) -> Result<String, GlesError> {
             let name = gl.GetString(ffi::RENDERER);
             (!name.is_null()).then(|| CStr::from_ptr(name.cast()))
         };
-        name.map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default()
+        name.map_or_default(|name| name.to_string_lossy().into_owned())
     })
 }
 

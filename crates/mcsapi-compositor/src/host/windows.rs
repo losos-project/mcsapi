@@ -49,8 +49,7 @@ impl<S: Shell + 'static> Host<S> {
                 .data_map
                 .get::<XdgToplevelSurfaceData>()
                 .and_then(|d| d.lock().ok())
-                .map(|d| (d.app_id.clone(), d.title.clone()))
-                .unwrap_or_default()
+                .map_or_default(|d| (d.app_id.clone(), d.title.clone()))
         });
         let id = self.shell.map_window(
             app_id.as_deref().unwrap_or("app"),
@@ -87,10 +86,7 @@ impl<S: Shell + 'static> Host<S> {
 
     /// A window's title and app ID, as its client reports them.
     pub(super) fn window_label(&self, window: WindowId) -> (String, String) {
-        self.windows
-            .get(&window)
-            .map(Self::names)
-            .unwrap_or_default()
+        self.windows.get(&window).map_or_default(Self::names)
     }
 
     /// The topmost window whose content is under the pointer.

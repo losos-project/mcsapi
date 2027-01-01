@@ -3,9 +3,8 @@
 use std::ops::Not;
 
 use gpui::{
-    AnyElement, App, Bounds, ContentMask, DispatchPhase, Edges, Element, ElementId, Entity,
-    GlobalElementId, HitboxBehavior, IntoElement, LayoutId, Pixels, Point, Position, Style, Window,
-    relative, size,
+    App, Bounds, ContentMask, DispatchPhase, Edges, Element, ElementId, Entity, GlobalElementId,
+    HitboxBehavior, LayoutId, Pixels, Point, Position, Style, Window, relative, size,
 };
 
 use super::{
@@ -127,17 +126,5 @@ impl<T: ScrollableHandle> Element for ScrollbarElement<T> {
             self.listen_for_mouse_move(capture_phase, window);
             self.listen_for_mouse_up(capture_phase, window);
         });
-    }
-}
-
-impl<T: ScrollableHandle> IntoElement for ScrollbarElement<T> {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-
-    fn into_any_element(self) -> AnyElement {
-        T::into_scrollbar_element(self)
     }
 }

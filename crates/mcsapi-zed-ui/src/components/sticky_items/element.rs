@@ -1,8 +1,8 @@
 //! The element that paints the sticky items and their decorations.
 
 use gpui::{
-    AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement,
-    LayoutId, Pixels, Style, Window,
+    AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, LayoutId,
+    Pixels, Style, Window,
 };
 use smallvec::SmallVec;
 
@@ -11,14 +11,6 @@ pub(super) struct StickyItemsElement {
     pub(super) drifting_decoration: Option<AnyElement>,
     pub(super) rest_elements: SmallVec<[AnyElement; 8]>,
     pub(super) rest_decorations: SmallVec<[AnyElement; 1]>,
-}
-
-impl IntoElement for StickyItemsElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
 }
 
 impl Element for StickyItemsElement {

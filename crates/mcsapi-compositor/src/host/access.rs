@@ -53,7 +53,7 @@ impl<S: Shell> Host<S> {
     #[cfg(feature = "gpui")]
     fn views(&self) -> Vec<a11y::Chrome<'static>> {
         let layer = self.gpui.as_ref().filter(|_| !self.lock.locked);
-        layer.map(super::gpui::Layer::views).unwrap_or_default()
+        layer.map_or_default(super::gpui::Layer::views)
     }
 
     /// An action from an AT-SPI client (a screen reader, or an agent

@@ -130,16 +130,14 @@ impl<S: Shell> Host<S> {
                 .windows
                 .get(&p.window)
                 .and_then(|w| Some((w, self.space.element_location(w)?)))
-                .map(|(w, loc)| {
+                .map_or_default(|(w, loc)| {
                     let blurs = w
                         .toplevel()
-                        .map(|t| surface_blurs(t.wl_surface(), loc, p.client))
-                        .unwrap_or_default();
+                        .map_or_default(|t| surface_blurs(t.wl_surface(), loc, p.client));
                     let alpha = p.motion.map_or(1.0, |m| f32::from(m.opacity) / 255.0);
                     let elements = Bounds(p.client).elements(w, renderer, loc, screen, alpha);
                     (blurs, elements)
-                })
-                .unwrap_or_default();
+                });
             windows.push(elements);
         }
         let mut panels = Vec::new();
