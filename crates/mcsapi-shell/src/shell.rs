@@ -10,7 +10,7 @@ use crate::{
     client::{ClientRequest, Sandbox, TextField, WindowHint},
     command::{Capture, Command},
     placement::Placement,
-    press::{KeyInput, KeyRoute, Press},
+    press::{Hold, KeyInput, KeyRoute, Press},
     workspace::WorkspaceInfo,
 };
 
@@ -72,11 +72,8 @@ pub trait Shell: 'static {
     /// A window of `process` that waits drew something new.
     fn waiting_drew(&mut self, _process: u32) {}
 
-    /// A window stopped answering the compositor's pings (`responding` is
-    /// false), or answered again. It is pinged when it is clicked or typed
-    /// into, and is told about once its client has gone five seconds
-    /// without a pong: it is stuck, and draws nothing until it gets back.
-    /// Every window of the same client changes together.
+    /// A window's client left a ping unanswered for five seconds (`responding`
+    /// is false), or answered again. A click or typing into it pings it.
     fn window_responding(&mut self, _window: WindowId, _responding: bool) {}
 
     /// Focus a window (secondary clicks on window content).
@@ -99,6 +96,13 @@ pub trait Shell: 'static {
     /// Whether the chrome owns the pointer at `at` (bars, overlays).
     fn chrome_wants_pointer(&self, _at: (i32, i32)) -> bool {
         false
+    }
+
+    /// Whether a primary-button press at `from`, now at `to`, waits before
+    /// anyone gets it, as one at the screen's edge that may become a swipe.
+    /// Asked at the press, which is not on a panel, and at each motion.
+    fn hold_press(&mut self, _from: (i32, i32), _to: (i32, i32)) -> Hold {
+        Hold::Give
     }
 
     /// A primary-button press outside the chrome.
@@ -220,15 +224,13 @@ pub trait Shell: 'static {
     /// The input that follows is synthetic (`true`: injected with
     /// [`Command::Input`] or [`Command::Act`], or an action from an AT-SPI
     /// client) or comes from the seat (`false`). Called when that changes.
-    /// A shell can refuse to let synthetic input confirm what only a person
-    /// should, such as powering off.
+    /// A shell can keep it from confirming what only a person should.
     fn input_source(&mut self, _synthetic: bool) {}
 
     /// A Wayland client's focused text field asked for text input
     /// (`Some`), or the one that had stopped (`None`). An on-screen keyboard
     /// shows itself here; while a field is active, [`Input::Text`](crate::Input::Text) reaches it
-    /// as committed text rather than as key presses, so characters the
-    /// keymap lacks still arrive.
+    /// as committed text, so characters the keymap lacks still arrive.
     fn text_input(&mut self, _field: Option<TextField>) {}
 
     /// A client said something new about one of its windows.
@@ -246,9 +248,8 @@ pub trait Shell: 'static {
     }
 
     /// A client asked for `window` to come forward and get the keyboard
-    /// (`xdg_activation_v1`), with a token from a recent user action, such as
-    /// a click on a link or a launch; requests without one never get here.
-    /// A shell may mark it as wanting attention instead of focusing it.
+    /// (`xdg_activation_v1`), with a token from a recent user action. A shell
+    /// may mark it as wanting attention instead of focusing it.
     fn activate(&mut self, window: WindowId) {
         self.focus(window);
     }
@@ -259,10 +260,8 @@ pub trait Shell: 'static {
     fn idle_inhibited(&mut self, _inhibited: bool) {}
 
     /// A screen locker (swaylock, through `ext_session_lock_v1`) locked the
-    /// session, or unlocked it. While locked the compositor shows only the
-    /// locker's surface and sends it every key and pointer event, and the
-    /// shell none. If the locker dies without unlocking, the session stays
-    /// locked until another locker unlocks it.
+    /// session, or unlocked it. While locked only the locker is shown and gets
+    /// input. If it dies without unlocking, the session stays locked.
     fn session_locked(&mut self, _locked: bool) {}
 
     /// The shell's workspaces in order, for pagers outside it

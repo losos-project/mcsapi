@@ -12,6 +12,16 @@ impl<S: Shell + 'static> Host<S> {
         if self.enhanced_assistance_takes_button(button, pressed) {
             return;
         }
+        self.give_held_press();
+        if button == BTN_LEFT && pressed && self.holds_press(time) {
+            return;
+        }
+        self.route_button(button, state, time);
+    }
+
+    /// Hands a button to whoever has the press it belongs to.
+    pub(super) fn route_button(&mut self, button: u32, state: ButtonState, time: u32) {
+        let pressed = state == ButtonState::Pressed;
         if pressed {
             self.routing.buttons += 1;
         } else {
