@@ -7,6 +7,14 @@
     # workspace's rust-version), so its binary cache covers rustc, clippy and
     # rust-analyzer. crane has no inputs of its own, so it needs no `follows`.
     crane.url = "github:ipetkov/crane";
+    # The check of the design rules (nix/design-rules.json). Its modules are
+    # not used, so nor are the inputs they have.
+    common = {
+      url = "git+https://github.com/losos-project/common?shallow=1";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.disko.follows = "";
+      inputs.impermanence.follows = "";
+    };
   };
 
   outputs =
@@ -14,6 +22,7 @@
       self,
       nixpkgs,
       crane,
+      common,
     }:
     let
       inherit (nixpkgs) lib;
@@ -136,6 +145,11 @@
             // {
               # No source file passes 200 lines (tools/check-lines).
               line-limit = import ./tools/check-lines { inherit pkgs self; };
+              # How the components are drawn, and what no code may hardcode.
+              design-rules = common.lib.designCheck {
+                inherit pkgs;
+                src = self;
+              };
               fmt = craneLib.cargoFmt {
                 inherit (commonArgs) src pname version;
                 cargoExtraArgs = "--all";

@@ -1,0 +1,395 @@
+{
+  "allowed": {
+    "crates/mcsapi-zed-ui/src/": {
+      "own-frame": {
+        "why": "the components draw their own frames"
+      }
+    }
+  },
+  "old": {
+    "crates/mcsapi-zed-ui/src/components/ai/agent_setup_button.rs": {
+      "fixed-size": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/ai_setting_item.rs": {
+      "fixed-size": 4,
+      "gray-text": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/ai_setting_item/preview.rs": {
+      "fixed-size": 6,
+      "gray-text": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/ai_setting_item/status.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/configured_api_card.rs": {
+      "fixed-size": 5,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/delta_illustration.rs": {
+      "fixed-color": 2,
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/preview.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/render.rs": {
+      "fixed-size": 6,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/render/icon.rs": {
+      "fixed-size": 2,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/ai/thread_item/render/metadata.rs": {
+      "fixed-size": 2,
+      "gray-text": 7
+    },
+    "crates/mcsapi-zed-ui/src/components/avatar.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/avatar/audio_status.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/avatar/preview.rs": {
+      "fixed-size": 1,
+      "hardcoded-address": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/banner.rs": {
+      "fixed-size": 6,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_like/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/button_link.rs": {
+      "fixed-size": 2,
+      "gray-text": 1,
+      "hardcoded-address": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/copy_button.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/copy_button/preview.rs": {
+      "fixed-size": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/button/icon_button/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/split_button.rs": {
+      "fixed-color": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/text_button/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/text_button/render.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/toggle_button/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/button/toggle_button/render.rs": {
+      "fixed-size": 3,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/callout/preview.rs": {
+      "fixed-size": 3,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/callout/render.rs": {
+      "bare-scroll": 1,
+      "fixed-size": 4,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/chip.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/choice_card.rs": {
+      "tick-box": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/choice_card/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/choice_card/render.rs": {
+      "fixed-size": 5,
+      "gray-text": 1,
+      "tick-box": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/collab/collab_notification.rs": {
+      "fixed-size": 5,
+      "gray-text": 2,
+      "hardcoded-address": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/collab/update_button/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/collab/update_button/render.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/aside.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/render.rs": {
+      "fixed-size": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/render_entry.rs": {
+      "fixed-size": 1,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/render_entry/label.rs": {
+      "fixed-size": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/render_item.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/render_panel.rs": {
+      "bare-scroll": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/context_menu/render_submenu.rs": {
+      "fixed-size": 2,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/count_badge.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/cell.rs": {
+      "fixed-size": 5
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/render.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/render_header.rs": {
+      "bare-scroll": 1,
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/render_row.rs": {
+      "bare-scroll": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/resize_handles.rs": {
+      "bare-scroll": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/data_table/scrollbars.rs": {
+      "bare-scroll": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/diff_stat.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/disclosure.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/divider.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/divider/preview.rs": {
+      "fixed-size": 7
+    },
+    "crates/mcsapi-zed-ui/src/components/dropdown_menu/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/dropdown_menu/render.rs": {
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/facepile.rs": {
+      "fixed-size": 1,
+      "hardcoded-address": 6
+    },
+    "crates/mcsapi-zed-ui/src/components/group.rs": {
+      "fixed-size": 8
+    },
+    "crates/mcsapi-zed-ui/src/components/icon/decorated_icon.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/icon/preview.rs": {
+      "fixed-size": 5
+    },
+    "crates/mcsapi-zed-ui/src/components/image.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/indicator.rs": {
+      "fixed-size": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/key.rs": {
+      "fixed-size": 1,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding/render.rs": {
+      "fixed-size": 1,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding_hint.rs": {
+      "fixed-size": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/keybinding_hint/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/highlighted_label/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/label_like.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/label_like/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/label_like/style.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/loading_label.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/spinner_label.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/label/text_label/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_bullet_item.rs": {
+      "fixed-size": 3,
+      "hardcoded-address": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_container.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_header.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_header/preview.rs": {
+      "fixed-size": 1,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_item/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_item/render.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/list/list_sub_header.rs": {
+      "fixed-size": 4,
+      "gray-text": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/modal.rs": {
+      "bare-scroll": 1,
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/modal/header.rs": {
+      "fixed-size": 3,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/modal/section.rs": {
+      "fixed-size": 3,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/notification/alert_modal.rs": {
+      "fixed-size": 8,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/notification/alert_modal/preview.rs": {
+      "fixed-size": 9,
+      "gray-text": 3,
+      "tick-box": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/notification/announcement_toast.rs": {
+      "fixed-size": 4,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/notification/announcement_toast/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/popover.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/progress/circular_progress/preview.rs": {
+      "fixed-size": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/progress/progress_bar.rs": {
+      "fixed-color": 1,
+      "fixed-size": 4
+    },
+    "crates/mcsapi-zed-ui/src/components/project_empty_state.rs": {
+      "fixed-size": 4,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/scrollbar/with_scrollbar.rs": {
+      "bare-scroll": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/tab.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tab/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tab_bar.rs": {
+      "bare-scroll": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tab_bar/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle.rs": {
+      "tick-box": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/checkbox.rs": {
+      "gray-text": 1,
+      "tick-box": 2
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/checkbox/preview.rs": {
+      "fixed-size": 1,
+      "tick-box": 13
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/checkbox/render.rs": {
+      "fixed-size": 1,
+      "tick-box": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/switch/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/switch/render.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/switch_field.rs": {
+      "fixed-size": 4,
+      "gray-text": 3
+    },
+    "crates/mcsapi-zed-ui/src/components/toggle/switch_field/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tooltip.rs": {
+      "fixed-size": 5,
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tooltip/link_preview.rs": {
+      "gray-text": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tree_view_item/preview.rs": {
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/components/tree_view_item/render.rs": {
+      "fixed-size": 3,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/styles/animation/preview.rs": {
+      "fixed-color": 4,
+      "fixed-size": 1
+    },
+    "crates/mcsapi-zed-ui/src/styles/color.rs": {
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/styles/color/preview.rs": {
+      "fixed-size": 1,
+      "gray-text": 2
+    },
+    "crates/mcsapi-zed-ui/src/styles/elevation.rs": {
+      "fixed-color": 6
+    },
+    "crates/mcsapi-zed-ui/src/styles/typography/headline.rs": {
+      "fixed-size": 1
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "old": {
+    "crates/mcsapi-zed-component/src/component_layout.rs": {
+      "fixed-size": 7,
+      "gray-text": 1,
+      "own-frame": 1
+    },
+    "crates/mcsapi-zed-component/src/component_layout/group.rs": {
+      "fixed-size": 7,
+      "gray-text": 1
+    }
+  }
+}

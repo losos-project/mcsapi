@@ -1,0 +1,9 @@
+{
+  "allowed": {
+    "crates/x2mcsapi/src/": {
+      "gray-text": {
+        "why": "themes for apps that are not ours, which name their muted colour"
+      }
+    }
+  }
+}
