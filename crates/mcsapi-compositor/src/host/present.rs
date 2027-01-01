@@ -94,7 +94,7 @@ impl<S: Shell> Host<S> {
                     1.0,
                 )?;
                 if let Some(cursor) = cursor {
-                    draw_cursor(&mut frame, cursor)?;
+                    draw_cursor(&mut frame, &cursor, (0, 0).into())?;
                 }
                 let _sync = frame.finish()?;
                 drop(framebuffer);

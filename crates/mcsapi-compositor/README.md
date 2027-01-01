@@ -11,9 +11,8 @@ decorations through xdg-decoration.
 
 Wayland protocols are listed under [Protocols](#protocols). The session runs nested in a window of the current X11 or Wayland session
 (Smithay's winit backend, GLES renderer, and a small painter for the canvas), or,
-with the `kms` feature, on the bare seat: every connected display at its
-preferred mode through DRM/KMS and GBM, the first one the output and the
-others showing the same frame scaled to fit, displays plugged in or out
+with the `kms` feature, on the bare seat: every connected display through
+DRM/KMS and GBM ([Several displays](#several-displays)), displays plugged in or out
 followed as they come and go, input from libinput, and the GPU and
 input devices taken through libseat (logind or seatd) and given back on a VT
 switch (Ctrl+Alt+F1–F12). The bare seat is used when neither `WAYLAND_DISPLAY`
@@ -112,6 +111,23 @@ can refuse to let an agent confirm what only a person should.
 
 Not yet: displays that extend the desktop rather than mirror it, direct
 scanout of client buffers, XWayland, popup grabs, linux-dmabuf.
+
+## Several displays
+
+Each display is told apart by what its EDID says (`DisplayIdentity`), and the
+shell hears of them through `Shell::set_displays`, the main one first, each
+with its modes and the area it shows. Until the shell asks for more, they all
+show the same picture, scaled to fit. `Command::Displays` carries a
+`DisplayLayout`: whether to mirror, and for each display its mode, its place,
+or that it is off. The screen then spans them all from `(0, 0)`, and each shows
+its own part at its own refresh rate. Displays never cover each other and
+always touch, so a place with a gap or an overlap is moved to the nearest one
+without (`DisplayLayout::beside`), and the pointer stays on a display. Panels,
+the lock screen, `wl_output`, `wlr-output-management` and screenshots know each
+display. Where a display refuses a mode, it gets the one it prefers of the rest.
+
+`MCSAPI_DISPLAYS=1600x900,1280x1024` splits a nested window into displays of
+those sizes side by side, to try a shell on several without having them.
 
 ## Protocols
 

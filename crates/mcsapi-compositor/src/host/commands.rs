@@ -48,6 +48,7 @@ impl<S: Shell + 'static> Host<S> {
                         variant,
                         options,
                     } => self.set_keymap(&layout, &variant, &options),
+                    Command::Displays(layout) => self.arrange_displays(layout),
                     Command::Sandbox { socket, sandbox } => self.security.listen(socket, sandbox),
                     Command::CloseSandbox(socket) => self.security.close(&socket),
                     Command::PickMenuItem { window, item } => self.pick_menu_item(window, &item),

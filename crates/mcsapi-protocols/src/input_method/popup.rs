@@ -27,7 +27,7 @@ impl InputMethod {
             let origin = host.surface_origin(&surface)?;
             Some(Rectangle::new(origin + cursor.loc, cursor.size))
         });
-        let screen = host.screen();
+        let screen = anchor.map_or_default(|anchor| host.area_at(anchor.loc));
         let Some(im) = &mut host.input_method().im else {
             return;
         };
@@ -38,12 +38,15 @@ impl InputMethod {
             };
             let size = bbox_from_surface_tree(&popup.surface, (0, 0)).size;
             let below = anchor.loc.y + anchor.size.h;
-            let y = if below + size.h > screen.h && anchor.loc.y >= size.h {
+            let y = if below + size.h > screen.loc.y + screen.size.h
+                && anchor.loc.y - screen.loc.y >= size.h
+            {
                 anchor.loc.y - size.h
             } else {
                 below
             };
-            let x = anchor.loc.x.min(screen.w - size.w).max(0);
+            let right = screen.loc.x + screen.size.w - size.w;
+            let x = anchor.loc.x.min(right).max(screen.loc.x);
             let at = Point::from((x, y));
             popup.at = Some(at);
             let relative = Rectangle::new(anchor.loc - at, anchor.size);

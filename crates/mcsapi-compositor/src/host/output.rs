@@ -1,17 +1,17 @@
-//! The session's one output, and the nested window that shows it.
+//! The main display's output, and the nested window that shows it.
 
 use mcsapi_nearest::Nearest as _;
 use smithay::{
     backend::winit::WinitEvent,
     output::{Mode as OutputMode, Output, PhysicalProperties, Subpixel},
     reexports::wayland_server::DisplayHandle,
-    utils::{Physical, Size, Transform},
+    utils::Transform,
 };
 
 use super::{Host, backend::Backend};
 use mcsapi_shell::Shell;
 
-/// The session's one output, as big as `backend` and refreshing as it does.
+/// The main display's output, as big as `backend` and refreshing as it does.
 pub(super) fn open_output<S: Shell + 'static>(
     dh: &DisplayHandle,
     backend: &Backend,
@@ -47,19 +47,6 @@ pub(super) fn open_output<S: Shell + 'static>(
 }
 
 impl<S: Shell + 'static> Host<S> {
-    /// The output is now `size`: the window was resized, or on the bare
-    /// seat another display became the output.
-    pub(super) fn resize_output(&mut self, size: Size<i32, Physical>) {
-        let mode = OutputMode {
-            size,
-            refresh: self.refresh_mhz.nearest(),
-        };
-        self.output
-            .change_current_state(Some(mode), None, None, None);
-        self.output.set_preferred(mode);
-        self.shell.set_output((size.w, size.h));
-    }
-
     pub(super) fn winit_event(&mut self, event: WinitEvent) {
         // A resize, or the window shown again after being covered; input
         // says itself whether it changes the scene (see `input`).
@@ -67,7 +54,7 @@ impl<S: Shell + 'static> Host<S> {
             self.redraw.dirty = true;
         }
         match event {
-            WinitEvent::Resized { size, .. } => self.resize_output(size),
+            WinitEvent::Resized { size, .. } => self.window_resized(size),
             WinitEvent::Input(event) => self.input(event),
             WinitEvent::CloseRequested => self.signal.stop(),
             #[cfg(feature = "atspi")]

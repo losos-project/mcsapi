@@ -17,7 +17,7 @@ use smithay::{
         Client, Display, DisplayHandle, Weak, backend::ClientData, delegate_dispatch,
         delegate_global_dispatch, protocol::wl_surface::WlSurface,
     },
-    utils::{Logical, Size},
+    utils::{Logical, Point, Rectangle},
     wayland::compositor::{CompositorClientState, CompositorHandler, CompositorState},
 };
 
@@ -60,8 +60,12 @@ impl ProtocolHost for Host {
         unreachable!("the menus ask for no output")
     }
 
-    fn screen(&self) -> Size<i32, Logical> {
-        Size::default()
+    fn area_of(&self, _output: &Output) -> Option<Rectangle<i32, Logical>> {
+        None
+    }
+
+    fn area_at(&self, _point: Point<i32, Logical>) -> Rectangle<i32, Logical> {
+        Rectangle::default()
     }
 
     fn trusted(_: &Client) -> bool {

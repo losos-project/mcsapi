@@ -13,6 +13,7 @@ mod blur;
 mod bus_menu;
 mod client;
 mod command;
+mod display;
 pub mod enhanced_assistance;
 mod gesture;
 #[cfg(feature = "gpui")]
@@ -30,6 +31,7 @@ pub use blur::Blur;
 pub use bus_menu::{BusMenu, GtkMenu};
 pub use client::{ClientRequest, Icon, IconImage, Sandbox, TextField, WindowHint};
 pub use command::{Capture, Command};
+pub use display::{Display, DisplayChoice, DisplayIdentity, DisplayLayout, DisplayMode};
 pub use gesture::GestureEvent;
 pub use mcsapi_global_menu as global_menu;
 pub use smithay::input::keyboard::Keysym;

@@ -28,9 +28,10 @@ impl<S: Shell + 'static> Host<S> {
         layers: &[WlrLayer],
     ) -> Option<(LayerSurface, WlSurface, Point<f64, Logical>)> {
         let map = layer_map_for_output(&self.output);
+        let origin = self.displays.main().loc;
         layers.iter().find_map(|&layer| {
             map.layers_on(layer).rev().find_map(|l| {
-                let loc = map.layer_geometry(l)?.loc;
+                let loc = map.layer_geometry(l)?.loc + origin;
                 let (surface, offset) =
                     l.surface_under(self.pointer - loc.to_f64(), WindowSurfaceType::ALL)?;
                 Some((l.clone(), surface, (offset + loc).to_f64()))
@@ -83,7 +84,7 @@ impl<S: Shell + 'static> Host<S> {
     /// it.
     pub(in crate::host) fn layer_click_focus(&self) -> Option<WlSurface> {
         if self.lock.locked {
-            return self.lock.keyboard();
+            return self.lock.keyboard(self.pointer);
         }
         match self.layer_hit()? {
             Hit::Runtime(Layer {

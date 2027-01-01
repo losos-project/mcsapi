@@ -70,18 +70,20 @@ fn adaptive_sync(vrr: bool) -> AdaptiveSyncState {
 }
 
 impl OutputConfig {
-    /// Tells output-management clients when the mode or adaptive sync
-    /// changed (the nested window was resized, or moved to another
-    /// monitor).
+    /// Tells output-management clients when the mode, position or
+    /// adaptive sync changed (the desktop arranged the displays anew, or
+    /// the nested window was resized).
     pub fn update<D: OutputConfigHandler>(host: &mut D) {
         let (mode, vrr) = (current_mode(host.output()), host.vrr());
+        let at = host.output().current_location();
         let dh = host.display().clone();
         let config = host.output_config();
-        if config.mode == Some(mode) && config.vrr == vrr {
+        if config.mode == Some(mode) && config.at == at && config.vrr == vrr {
             return;
         }
         let mode_changed = config.mode.is_some_and(|m| m != mode);
         config.mode = Some(mode);
+        config.at = at;
         config.vrr = vrr;
         config.serial = config.serial.wrapping_add(1);
         for head in &mut config.heads {
@@ -93,6 +95,7 @@ impl OutputConfig {
             {
                 std::mem::replace(&mut head.mode, new).finished();
             }
+            head.resource.position(at.x, at.y);
             if head.resource.version() >= 4 {
                 head.resource.adaptive_sync(adaptive_sync(vrr));
             }
@@ -128,7 +131,8 @@ impl<D: OutputConfigHandler> GlobalDispatch<ZwlrOutputManagerV1, (), D> for Outp
             return;
         };
         head.enabled(1);
-        head.position(0, 0);
+        let at = output.current_location();
+        head.position(at.x, at.y);
         head.transform(Transform::Normal);
         head.scale(1.0);
         if head.version() >= 2 {
@@ -141,6 +145,7 @@ impl<D: OutputConfigHandler> GlobalDispatch<ZwlrOutputManagerV1, (), D> for Outp
         }
         let config = host.output_config();
         config.mode.get_or_insert(mode);
+        config.at = at;
         config.vrr = vrr;
         manager.done(config.serial);
         config.heads.push(Head {

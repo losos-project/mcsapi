@@ -567,9 +567,6 @@
     "crates/mcsapi-kms/src/open.rs": {
       "free-function": 1
     },
-    "crates/mcsapi-kms/src/present.rs": {
-      "free-function": 2
-    },
     "crates/mcsapi-mcp/Cargo.toml": {
       "no-std": 1
     },

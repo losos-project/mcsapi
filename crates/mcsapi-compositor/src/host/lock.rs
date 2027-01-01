@@ -1,9 +1,9 @@
 //! `ext_session_lock_v1`: a screen locker (swaylock, hyprlock, gtklock)
-//! hides the session behind a surface of its own until the user
+//! hides the session behind surfaces of its own, one on each display, until the user
 //! authenticates.
 //!
-//! From the lock request on, frames show only the locker's surface (or the
-//! clear colour until it maps one), drawn over everything else, and the
+//! From the lock request on, frames show only the locker's surfaces (or the
+//! clear colour where it has none), drawn over everything else, and the
 //! locker is told the session is locked once such a frame has been drawn.
 //! Every key and pointer event goes to the locker: the shell's shortcuts,
 //! gestures and chrome see none, though Ctrl+Alt+F1–F12 still switch VTs on
@@ -12,7 +12,7 @@
 
 use std::time::Duration;
 
-use mcsapi_nearest::Nearest;
+use mcsapi::Geometry;
 use smithay::{
     backend::renderer::{
         element::{
@@ -25,6 +25,7 @@ use smithay::{
         WindowSurfaceType,
         utils::{send_frames_surface_tree, under_from_surface_tree},
     },
+    output::Output,
     reexports::wayland_server::{
         DisplayHandle,
         protocol::{wl_output::WlOutput, wl_surface::WlSurface},
@@ -35,8 +36,18 @@ use smithay::{
     },
 };
 
-use super::{Host, security::unsandboxed};
+use super::{Host, bounds::Bounds, security::unsandboxed};
 use mcsapi_shell::Shell;
+
+mod cover;
+
+/// The locker's surface for one display.
+struct Cover {
+    output: Output,
+    /// What of the screen the display shows; `None` while it is unplugged.
+    area: Option<Geometry>,
+    surface: LockSurface,
+}
 
 pub(super) struct Lock {
     state: SessionLockManagerState,
@@ -45,7 +56,8 @@ pub(super) struct Lock {
     /// The locker's confirmation, sent once a frame without the session is
     /// on screen.
     confirm: Option<SessionLocker>,
-    surface: Option<LockSurface>,
+    /// One for each display.
+    surfaces: Vec<Cover>,
 }
 
 impl Lock {
@@ -54,21 +66,20 @@ impl Lock {
             state: SessionLockManagerState::new::<Host<S>, _>(dh, unsandboxed),
             locked: false,
             confirm: None,
-            surface: None,
+            surfaces: Vec::new(),
         }
     }
 
-    /// The locker's surface, if one is mapped and the session is locked.
-    fn surface(&self) -> Option<&WlSurface> {
-        self.surface
-            .as_ref()
-            .filter(|_| self.locked)
-            .map(LockSurface::wl_surface)
+    /// The locker's surfaces and where they are, while the session is
+    /// locked.
+    fn shown(&self) -> impl Iterator<Item = (&Cover, Geometry)> {
+        let covers = self.surfaces.iter().filter(|_| self.locked);
+        covers.filter_map(|cover| Some((cover, cover.area?)))
     }
 
-    /// The locker's surface, locked or not.
-    pub(super) fn mapped(&self) -> Option<&WlSurface> {
-        self.surface.as_ref().map(LockSurface::wl_surface)
+    /// The locker's surfaces, locked or not.
+    pub(super) fn mapped(&self) -> impl Iterator<Item = &WlSurface> {
+        self.surfaces.iter().map(|cover| cover.surface.wl_surface())
     }
 
     /// The locker's surface under `pointer`.
@@ -76,13 +87,22 @@ impl Lock {
         &self,
         pointer: Point<f64, Logical>,
     ) -> Option<(WlSurface, Point<f64, Logical>)> {
-        under_from_surface_tree(self.surface()?, pointer, (0, 0), WindowSurfaceType::ALL)
+        let (cover, area) = self
+            .shown()
+            .find(|(_, area)| Bounds(*area).contains(pointer))?;
+        let surface = cover.surface.wl_surface();
+        under_from_surface_tree(surface, pointer, area.loc, WindowSurfaceType::ALL)
             .map(|(surface, at)| (surface, at.to_f64()))
     }
 
-    /// The surface the keyboard belongs to while locked.
-    pub(super) fn keyboard(&self) -> Option<WlSurface> {
-        self.surface().cloned()
+    /// The surface the keyboard belongs to while locked: the one on the
+    /// display with the pointer.
+    pub(super) fn keyboard(&self, pointer: Point<f64, Logical>) -> Option<WlSurface> {
+        let here = self
+            .shown()
+            .find(|(_, area)| Bounds(*area).contains(pointer));
+        let (cover, _) = here.or_else(|| self.shown().next())?;
+        Some(cover.surface.wl_surface().clone())
     }
 
     /// What to draw over the session while locked.
@@ -90,16 +110,18 @@ impl Lock {
         &self,
         renderer: &mut GlesRenderer,
     ) -> Vec<WaylandSurfaceRenderElement<GlesRenderer>> {
-        self.surface().map_or_default(|surface| {
-            render_elements_from_surface_tree(
-                renderer,
-                surface,
-                (0, 0),
-                Scale::from(1.0),
-                1.0,
-                Kind::Unspecified,
-            )
-        })
+        self.shown()
+            .flat_map(|(cover, area)| {
+                render_elements_from_surface_tree(
+                    renderer,
+                    cover.surface.wl_surface(),
+                    area.loc.to_physical(1),
+                    Scale::from(1.0),
+                    1.0,
+                    Kind::Unspecified,
+                )
+            })
+            .collect()
     }
 
     /// A frame without the session is on screen: tells the locker.
@@ -109,24 +131,12 @@ impl Lock {
         }
     }
 
-    pub(super) fn send_frames(&self, output: &smithay::output::Output, now: Duration) {
-        if let Some(surface) = self.surface() {
+    pub(super) fn send_frames(&self, output: &Output, now: Duration) {
+        for (cover, _) in self.shown() {
+            let surface = cover.surface.wl_surface();
             send_frames_surface_tree(surface, output, now, Some(Duration::ZERO), |_, _| {
                 Some(output.clone())
             });
-        }
-    }
-
-    /// Sizes the locker's surface to the output.
-    pub(super) fn resize(&self, size: (i32, i32)) {
-        let Some(surface) = &self.surface else {
-            return;
-        };
-        let [width, height] = [size.0.max(1), size.1.max(1)].map(Nearest::<u32>::nearest);
-        let size = (width, height).into();
-        let changed = surface.with_pending_state(|state| state.size.replace(size) != Some(size));
-        if changed {
-            surface.send_configure();
         }
     }
 }
@@ -157,16 +167,21 @@ impl<S: Shell + 'static> SessionLockHandler for Host<S> {
         self.lock.locked = false;
         self.redraw.dirty = true;
         self.lock.confirm = None;
-        self.lock.surface = None;
+        self.lock.surfaces.clear();
         self.shell.session_locked(false);
         self.sync();
     }
 
-    /// There is one output, so the surface covers it whichever it names.
-    fn new_surface(&mut self, surface: LockSurface, _output: WlOutput) {
-        self.lock.surface = Some(surface);
-        let size = self.backend.size();
-        self.lock.resize((size.w, size.h));
+    fn new_surface(&mut self, surface: LockSurface, output: WlOutput) {
+        let output = Output::from_resource(&output).unwrap_or_else(|| self.output.clone());
+        let mut cover = Cover {
+            area: None,
+            output,
+            surface,
+        };
+        cover.place(self.displays_area(&cover.output));
+        self.lock.surfaces.retain(|c| c.output != cover.output);
+        self.lock.surfaces.push(cover);
         self.sync();
     }
 }

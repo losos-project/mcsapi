@@ -27,7 +27,7 @@ pub(in crate::host) enum TabletInput<B: InputBackend> {
 impl<S: Shell + 'static> Host<S> {
     /// A pen on the bare seat.
     pub(in crate::host) fn tablet_event<B: InputBackend>(&mut self, event: TabletInput<B>) {
-        let size = self.backend.size();
+        let area = self.displays.touch();
         let tablet_seat = self.seat.tablet_seat();
         let dh = self.display.clone();
         match event {
@@ -45,11 +45,11 @@ impl<S: Shell + 'static> Host<S> {
                 }
             }
             TabletInput::Axis(event) => {
-                self.pointer = event.position_transformed((size.w, size.h).into());
+                self.pointer = event.position_transformed(area.size) + area.loc.to_f64();
                 self.pen_moved(&event, event.time_msec());
             }
             TabletInput::Proximity(event) => {
-                self.pointer = event.position_transformed((size.w, size.h).into());
+                self.pointer = event.position_transformed(area.size) + area.loc.to_f64();
                 let tool = tablet_seat.add_tool::<Self>(self, &dh, &event.tool());
                 let tablet = tablet_seat.get_tablet(&TabletDescriptor::from(&event.device()));
                 match (event.state(), self.surface_under(), tablet) {

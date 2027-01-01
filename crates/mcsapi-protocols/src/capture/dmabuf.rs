@@ -127,7 +127,7 @@ impl Captures {
             .iter()
             .enumerate()
             .filter(|(_, r)| get_dmabuf(&r.buffer).is_ok())
-            .map(|(i, r)| (i, r.cursor, r.region, r.source))
+            .map(|(i, r)| (i, r.cursor, r.region, r.source.clone()))
             .collect();
         let wanted: Vec<(usize, bool, Rectangle<i32, Logical>)> = waiting
             .into_iter()

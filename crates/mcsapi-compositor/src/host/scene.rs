@@ -136,7 +136,8 @@ impl<S: Shell> Host<S> {
         // What the cursor is drawn from is held with the frame's other client
         // buffers below.
         let (cursor_elements, over) = if in_scene {
-            (draw_cursor(&mut frame, cursor_drawn)?, None)
+            draw_cursor(&mut frame, &cursor_drawn, (0, 0).into())?;
+            (cursor_drawn.into_elements(), None)
         } else {
             (Vec::new(), Some(cursor_drawn))
         };

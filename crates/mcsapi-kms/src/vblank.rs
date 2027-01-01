@@ -14,25 +14,27 @@ use super::Kms;
 
 impl Kms {
     /// A vblank on `crtc`: its queued buffer is on screen. `now` stands in
-    /// for a timestamp the kernel took on another clock.
+    /// for a timestamp the kernel took on another clock. Says whether the
+    /// display missed a frame it can take now.
     pub fn vblank(
         &mut self,
         crtc: crtc::Handle,
         metadata: Option<DrmEventMetadata>,
         now: Time<Monotonic>,
-    ) {
-        let Some(i) = self.displays.iter().position(|d| d.crtc == crtc) else {
-            return;
+    ) -> bool {
+        let Some(i) = self.displays.iter().position(|d| d.crtc() == crtc) else {
+            return false;
         };
         let refresh_mhz = self.refresh_mhz;
         let display = &mut self.displays[i];
+        let behind = std::mem::take(&mut display.behind);
         // The frame waiting for this flip is on screen, so the GPU has read
         // every client buffer it drew (see `in_flight`). Smithay then flips
         // the frame queued behind it, if there is one.
         match display.surface.frame_submitted() {
             Ok(Some(())) => {
                 let Some(mut feedback) = display.queued.pop_front().and_then(|q| q.feedback) else {
-                    return;
+                    return behind;
                 };
                 let (time, seq, clock) = match metadata {
                     Some(DrmEventMetadata {
@@ -61,5 +63,6 @@ impl Kms {
                 }
             }
         }
+        behind
     }
 }

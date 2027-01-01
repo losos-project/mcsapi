@@ -1,10 +1,9 @@
 //! The display, for tools from other projects:
 //!
 //! - `zwlr_output_manager_v1` (wlr-randr, kanshi, nwg-displays) lists the
-//!   one output with its current mode, position, scale and adaptive sync.
-//!   A configuration that keeps all of that succeeds; one that changes it
-//!   fails, since the mode is the display's preferred one on the bare seat
-//!   and the window's size nested, and there is no other output to place.
+//!   main display with its mode, position, scale and adaptive sync. A
+//!   configuration that keeps all of that succeeds; one that changes it
+//!   fails, since the desktop's own settings arrange the displays.
 //! - `zwlr_output_power_manager_v1` (wlopm, swayidle) turns the display
 //!   off and on: on the bare seat its planes are disabled and DPMS goes
 //!   off; nested, the window keeps the last frame. No frame is drawn while
@@ -18,24 +17,27 @@
 
 use std::sync::Mutex;
 
-use smithay::reexports::{
-    wayland_protocols_wlr::{
-        gamma_control::v1::server::{
-            zwlr_gamma_control_manager_v1::ZwlrGammaControlManagerV1,
-            zwlr_gamma_control_v1::ZwlrGammaControlV1,
+use smithay::{
+    reexports::{
+        wayland_protocols_wlr::{
+            gamma_control::v1::server::{
+                zwlr_gamma_control_manager_v1::ZwlrGammaControlManagerV1,
+                zwlr_gamma_control_v1::ZwlrGammaControlV1,
+            },
+            output_management::v1::server::{
+                zwlr_output_configuration_head_v1::ZwlrOutputConfigurationHeadV1,
+                zwlr_output_configuration_v1::ZwlrOutputConfigurationV1,
+                zwlr_output_head_v1::ZwlrOutputHeadV1, zwlr_output_manager_v1::ZwlrOutputManagerV1,
+                zwlr_output_mode_v1::ZwlrOutputModeV1,
+            },
+            output_power_management::v1::server::{
+                zwlr_output_power_manager_v1::ZwlrOutputPowerManagerV1,
+                zwlr_output_power_v1::ZwlrOutputPowerV1,
+            },
         },
-        output_management::v1::server::{
-            zwlr_output_configuration_head_v1::ZwlrOutputConfigurationHeadV1,
-            zwlr_output_configuration_v1::ZwlrOutputConfigurationV1,
-            zwlr_output_head_v1::ZwlrOutputHeadV1, zwlr_output_manager_v1::ZwlrOutputManagerV1,
-            zwlr_output_mode_v1::ZwlrOutputModeV1,
-        },
-        output_power_management::v1::server::{
-            zwlr_output_power_manager_v1::ZwlrOutputPowerManagerV1,
-            zwlr_output_power_v1::ZwlrOutputPowerV1,
-        },
+        wayland_server::{Dispatch, DisplayHandle, GlobalDispatch},
     },
-    wayland_server::{Dispatch, DisplayHandle, GlobalDispatch},
+    utils::{Logical, Point},
 };
 
 use self::heads::Head;
@@ -90,6 +92,7 @@ pub struct OutputConfig {
     /// What clients were last told; a configuration for an older serial is
     /// cancelled.
     mode: Option<Mode>,
+    at: Point<i32, Logical>,
     vrr: bool,
     serial: u32,
     powers: Vec<ZwlrOutputPowerV1>,
@@ -108,6 +111,7 @@ impl OutputConfig {
         Self {
             heads: Vec::new(),
             mode: None,
+            at: Point::default(),
             vrr: false,
             serial: 1,
             powers: Vec::new(),

@@ -24,7 +24,7 @@ use smithay::{
         Client, Display, DisplayHandle, backend::ClientData, delegate_dispatch,
         delegate_global_dispatch,
     },
-    utils::{Logical, Size},
+    utils::{Logical, Point, Rectangle},
 };
 
 /// The process of every app here.
@@ -48,8 +48,12 @@ impl ProtocolHost for Host {
         unreachable!("the global menu asks for no output")
     }
 
-    fn screen(&self) -> Size<i32, Logical> {
-        Size::default()
+    fn area_of(&self, _output: &Output) -> Option<Rectangle<i32, Logical>> {
+        None
+    }
+
+    fn area_at(&self, _point: Point<i32, Logical>) -> Rectangle<i32, Logical> {
+        Rectangle::default()
     }
 
     fn trusted(_: &Client) -> bool {

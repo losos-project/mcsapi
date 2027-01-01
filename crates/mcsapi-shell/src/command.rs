@@ -2,7 +2,9 @@
 
 use mcsapi::{Geometry, WindowId};
 
-use crate::{Input, Keysym, RuntimeClient, StopReason, client::Sandbox, press::Modifiers};
+use crate::{
+    DisplayLayout, Input, Keysym, RuntimeClient, StopReason, client::Sandbox, press::Modifiers,
+};
 
 /// Work for the host, returned by [`Shell::take_commands`](crate::Shell::take_commands).
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -89,6 +91,9 @@ pub enum Command {
         /// layouts named.
         options: String,
     },
+    /// Arrange the displays from now on, those plugged in later too.
+    /// [`Shell::set_displays`](crate::Shell::set_displays) says what came of it.
+    Displays(DisplayLayout),
     /// Listen on a Unix socket at `socket` for the clients of one sandbox,
     /// as if a sandbox engine had opened it with `wp_security_context_v1`:
     /// every client that connects there is marked with `sandbox`, kept from

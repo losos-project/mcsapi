@@ -9,26 +9,33 @@ use smithay::{
     },
     desktop::utils::OutputPresentationFeedback,
     reexports::drm::control::{Mode, connector, crtc},
+    utils::{Physical, Rectangle},
 };
-use tracing::{info, warn};
+use tracing::warn;
 
-use super::{
-    Kms, Result,
-    connected::{connected, refresh_mhz},
-};
+use super::{Kms, Result};
 use mcsapi_scene::held::Held;
 
 /// One display: its connector, the CRTC scanning out to it at its mode, and
 /// the surface its frames go through.
 pub(super) struct Display {
-    pub(super) connector: connector::Handle,
-    pub(super) crtc: crtc::Handle,
-    pub(super) mode: Mode,
+    connector: connector::Handle,
+    pub(super) name: String,
+    crtc: crtc::Handle,
+    mode: Mode,
+    /// What it shows of the scene: a part its own size, or, mirrored, all
+    /// of the output's.
+    area: Rectangle<i32, Physical>,
     pub(super) surface: GbmBufferedSurface<GbmAllocator<DrmDeviceFd>, ()>,
     /// The frames handed to the surface whose vblank has not come yet,
     /// oldest first. The first waits for its page flip, a second for the
     /// vblank that shows the first.
     pub(super) queued: VecDeque<Queued>,
+    /// The numbers of the last frames copied to it, newest first, which say
+    /// how old a buffer that comes back is.
+    pub(super) shown: VecDeque<u64>,
+    /// It could not take the last frame, so it shows an older one.
+    pub(super) behind: bool,
     /// The gamma ramp a `zwlr_gamma_control_v1` client replaced, to put
     /// back when it lets go: red, then green, then blue.
     pub(super) replaced_gamma: Option<Vec<u16>>,
@@ -42,70 +49,77 @@ pub(super) struct Queued {
     pub(super) feedback: Option<OutputPresentationFeedback>,
 }
 
-impl Kms {
-    /// Follows the displays connected now: drives each new one, lets go of
-    /// each one gone, and makes the first one left the output if the
-    /// output's own display went. Only while the seat is ours; `resume`
-    /// looks again.
-    pub fn rescan(&mut self) {
-        if !self.active {
-            return;
-        }
-        let connected = match connected(&self.drm) {
-            Ok(connected) => connected,
-            Err(e) => {
-                warn!(error = %e, "cannot list the displays");
-                return;
-            }
-        };
-        let output = self.displays.first().map(|d| d.connector);
-        self.displays.retain(|d| {
-            let kept = connected.iter().any(|c| c.connector == d.connector);
-            if !kept {
-                info!(connector = ?d.connector, "display unplugged");
-            }
-            kept
-        });
-        for found in connected {
-            if self.displays.iter().any(|d| d.connector == found.connector) {
-                continue;
-            }
-            let Some(&crtc) = found
-                .crtcs
-                .iter()
-                .find(|crtc| self.displays.iter().all(|d| d.crtc != **crtc))
-            else {
-                warn!(connector = ?found.connector, "no CRTC left to drive this display");
-                continue;
-            };
-            match self.surface(crtc, found.mode, found.connector) {
-                Ok(surface) => {
-                    let (w, h) = found.mode.size();
-                    info!(connector = ?found.connector, w, h, "display connected");
-                    self.displays.push(Display {
-                        connector: found.connector,
-                        crtc,
-                        mode: found.mode,
-                        surface,
-                        queued: VecDeque::new(),
-                        replaced_gamma: None,
-                    });
-                }
-                Err(e) => {
-                    warn!(connector = ?found.connector, error = %e, "cannot drive this display");
-                }
-            }
-        }
-        if let Some(first) = self.displays.first() {
-            if output != Some(first.connector) {
-                info!(connector = ?first.connector, "the output's display");
-            }
-            let (w, h) = first.mode.size();
-            self.size = (i32::from(w), i32::from(h)).into();
-            self.refresh_mhz = refresh_mhz(&first.mode);
+impl Display {
+    /// A display that shows nothing yet.
+    pub(super) fn new(
+        (connector, name): (connector::Handle, String),
+        crtc: crtc::Handle,
+        mode: Mode,
+        surface: GbmBufferedSurface<GbmAllocator<DrmDeviceFd>, ()>,
+    ) -> Self {
+        Self {
+            connector,
+            name,
+            crtc,
+            mode,
+            area: Rectangle::default(),
+            surface,
+            queued: VecDeque::new(),
+            shown: VecDeque::new(),
+            behind: false,
+            replaced_gamma: None,
         }
     }
 
+    pub(super) fn connector(&self) -> connector::Handle {
+        self.connector
+    }
+
+    pub(super) fn crtc(&self) -> crtc::Handle {
+        self.crtc
+    }
+
+    pub(super) fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// What it shows of the scene.
+    pub(super) fn area(&self) -> Rectangle<i32, Physical> {
+        self.area
+    }
+
+    /// Shows `area` of the scene from the next frame on.
+    pub(super) fn show(&mut self, area: Rectangle<i32, Physical>) {
+        self.area = area;
+        self.shown.clear();
+    }
+
+    /// Has the surface show another mode.
+    pub(super) fn change_mode(&mut self, mode: Mode) -> Result {
+        self.surface.use_mode(mode)?;
+        self.mode = mode;
+        self.start_over();
+        Ok(())
+    }
+
+    /// Forgets the frames whose vblank will not come, or not as this display
+    /// was: the seat was away, or the mode changed.
+    pub(super) fn start_over(&mut self) {
+        self.surface.reset_buffers();
+        self.queued.clear();
+        self.shown.clear();
+    }
+
+    /// Its planes disabled and DPMS off.
+    pub(super) fn turn_off(&mut self) {
+        if let Err(e) = self.surface.surface().clear() {
+            warn!(connector = self.name, error = %e, "cannot turn the display off");
+        }
+        self.start_over();
+    }
+}
+
+impl Kms {
     /// A surface scanning out through `crtc` to `connector` at `mode`.
     ///
     /// The scanout buffers are allocated with a modifier both the plane and

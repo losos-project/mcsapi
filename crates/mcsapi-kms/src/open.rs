@@ -19,6 +19,7 @@ use super::{
     mesa::{open_gl, renderer_name},
 };
 use mcsapi_scene::{Renderer as Rendering, held::Held};
+use mcsapi_shell::DisplayLayout;
 
 impl Kms {
     /// Takes the seat, the GPU and its connected displays, drawing the way
@@ -97,6 +98,9 @@ impl Kms {
             allocator,
             formats,
             displays: Vec::new(),
+            layout: DisplayLayout::default(),
+            arranged: Vec::new(),
+            frames: 0,
             size: (0, 0).into(),
             refresh_mhz: 60_000,
             in_flight: Held::default(),

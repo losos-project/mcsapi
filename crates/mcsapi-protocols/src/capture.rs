@@ -3,7 +3,7 @@
 //! asks the portal, which asks the user):
 //!
 //! - `ext_image_copy_capture_manager_v1`, with sources from
-//!   `ext_output_image_capture_source_manager_v1` (the screen) and
+//!   `ext_output_image_capture_source_manager_v1` (a display) and
 //!   `ext_foreign_toplevel_image_capture_source_manager_v1` (one window, by
 //!   its `ext_foreign_toplevel_list_v1` handle): xdg-desktop-portal-wlr,
 //!   grim.
@@ -24,6 +24,7 @@
 use mcsapi::WindowId;
 use smithay::{
     backend::renderer::gles::GlesRenderer,
+    output::Output,
     reexports::{
         wayland_protocols::ext::{
             image_capture_source::v1::server::{
@@ -64,10 +65,10 @@ mod source;
 mod window;
 
 /// What a capture shows.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Source {
-    /// The screen.
-    Output,
+    /// What one display shows.
+    Output(Output),
     /// One window.
     Window(WindowId),
     /// A window that was gone before the source was made.
@@ -86,7 +87,8 @@ enum Target {
 struct Request {
     target: Target,
     source: Source,
-    /// For wlr captures of a region of the output.
+    /// For wlr captures of a region of the output, where it is on the
+    /// screen.
     region: Option<Rectangle<i32, Logical>>,
     cursor: bool,
     buffer: WlBuffer,
@@ -177,10 +179,10 @@ impl Captures {
 
 impl Source {
     /// Where it is in the frame, if it is on screen.
-    fn rect<D: CaptureHandler>(self, host: &D) -> Option<Rectangle<i32, Logical>> {
+    fn rect<D: CaptureHandler>(&self, host: &D) -> Option<Rectangle<i32, Logical>> {
         match self {
-            Self::Output => Some(Rectangle::from_size(host.screen())),
-            Self::Window(id) => host.window_rect(id).filter(|_| !host.locked()),
+            Self::Output(output) => host.area_of(output),
+            Self::Window(id) => host.window_rect(*id).filter(|_| !host.locked()),
             Self::Gone => None,
         }
     }

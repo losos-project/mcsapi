@@ -17,7 +17,7 @@ impl Kms {
     pub fn gamma_size(&self) -> Option<u32> {
         self.displays
             .first()
-            .and_then(|d| crtc_gamma_size(&self.drm, d.crtc))
+            .and_then(|d| crtc_gamma_size(&self.drm, d.crtc()))
     }
 
     /// Sets every display's gamma ramp: `gamma_size` entries of red, then
@@ -37,7 +37,7 @@ impl Kms {
             match result {
                 Err(e) if i == 0 => return Err(e),
                 Err(e) => {
-                    let connector = display.connector;
+                    let connector = display.connector();
                     warn!(?connector, error = %e, "cannot set the gamma ramp");
                 }
                 Ok(()) => {}
@@ -57,7 +57,7 @@ fn crtc_gamma_size(drm: &DrmDevice, crtc: crtc::Handle) -> Option<u32> {
 /// Sets `display`'s gamma ramp from `ramp`, resampled to its own length,
 /// or puts back the one it replaced.
 fn set_crtc_gamma(drm: &DrmDevice, display: &mut Display, ramp: Option<&[u16]>) -> io::Result<()> {
-    let Some(n) = crtc_gamma_size(drm, display.crtc).map(|n| n as usize) else {
+    let Some(n) = crtc_gamma_size(drm, display.crtc()).map(|n| n as usize) else {
         return Err(io::ErrorKind::Unsupported.into());
     };
     let ramp = match ramp {
@@ -66,7 +66,7 @@ fn set_crtc_gamma(drm: &DrmDevice, display: &mut Display, ramp: Option<&[u16]>) 
                 let mut old = vec![0; 3 * n];
                 let (red, rest) = old.split_at_mut(n);
                 let (green, blue) = rest.split_at_mut(n);
-                drm.get_gamma(display.crtc, red, green, blue)?;
+                drm.get_gamma(display.crtc(), red, green, blue)?;
                 display.replaced_gamma = Some(old);
             }
             resample(ramp, n)
@@ -78,7 +78,7 @@ fn set_crtc_gamma(drm: &DrmDevice, display: &mut Display, ramp: Option<&[u16]>) 
     };
     let (red, rest) = ramp.split_at(n);
     let (green, blue) = rest.split_at(n);
-    drm.set_gamma(display.crtc, red, green, blue)
+    drm.set_gamma(display.crtc(), red, green, blue)
 }
 
 /// A ramp of three channels, each `ramp.len() / 3` entries, as three of `n`

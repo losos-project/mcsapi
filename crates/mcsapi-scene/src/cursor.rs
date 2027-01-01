@@ -52,6 +52,16 @@ impl Drawn {
         }
     }
 
+    /// The client buffers it is drawn from, to hold until the frame is on
+    /// screen.
+    #[must_use]
+    pub fn into_elements(self) -> Vec<WaylandSurfaceRenderElement<GlesRenderer>> {
+        match self {
+            Self::Surface(elements) => elements,
+            Self::Hidden | Self::Painted | Self::Image { .. } => Vec::new(),
+        }
+    }
+
     /// What it shows: the same where only its position changed.
     #[must_use]
     pub fn id(&self) -> u64 {

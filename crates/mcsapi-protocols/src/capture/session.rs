@@ -34,8 +34,8 @@ impl Captures {
     ) -> Option<(i32, i32)> {
         let data = session.data::<SessionData>()?;
         let last = *data.size.lock().unwrap_or_else(PoisonError::into_inner);
-        match data.source {
-            Source::Window(id) if !host.has_window(id) => None,
+        match &data.source {
+            Source::Window(id) if !host.has_window(*id) => None,
             source => source.rect(host).map(|r| (r.size.w, r.size.h)).or(last),
         }
     }
@@ -50,7 +50,7 @@ impl Captures {
                 continue;
             };
             match Self::session_size(host, &session) {
-                None if !matches!(data.source, Source::Output) => {
+                None if !matches!(data.source, Source::Output(_)) => {
                     session.stopped();
                     continue;
                 }
@@ -134,7 +134,7 @@ impl<D: CaptureHandler> Dispatch<ExtImageCopyCaptureManagerV1, (), D> for Captur
                     );
                     return;
                 };
-                let source = source.data::<Source>().copied().unwrap_or(Source::Gone);
+                let source = source.data::<Source>().cloned().unwrap_or(Source::Gone);
                 let session = data_init.init(
                     session,
                     SessionData {
