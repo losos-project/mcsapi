@@ -29,6 +29,12 @@
         "most": 1
       }
     },
+    "crates/mcsapi-components-gpui/src/navigation/collapsible.rs": {
+      "fixed-size": {
+        "why": "one pixel for the border that the title stands in",
+        "most": 1
+      }
+    },
     "crates/mcsapi-components-gpui/src/scroll.rs": {
       "bare-scroll": {
         "why": "ScrollArea itself",
