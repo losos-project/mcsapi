@@ -52,6 +52,7 @@ impl Style {
             background: t.background.into(),
             foreground: t.foreground.into(),
             card: t.card.into(),
+            field: t.field.into(),
             muted: t.muted.into(),
             muted_foreground: t.muted_foreground.into(),
             primary: t.primary.into(),
@@ -64,6 +65,7 @@ impl Style {
             ring: t.ring.into(),
             overlay: t.overlay.into(),
             selection: Rgba::from(t.primary).with_alpha(0x55),
+            selected: t.background.mix(t.primary, 1.0 / 3.0).into(),
         }
     }
 }
@@ -77,6 +79,8 @@ pub struct Palette {
     pub foreground: Rgba,
     /// Cards, menus and popovers.
     pub card: Rgba,
+    /// Text fields, lists and documents.
+    pub field: Rgba,
     /// Subtle fills such as code and tracks.
     pub muted: Rgba,
     /// Placeholders and secondary text.
@@ -101,4 +105,7 @@ pub struct Palette {
     pub overlay: Rgba,
     /// Text selection: the primary color, translucent.
     pub selection: Rgba,
+    /// What `selection` looks like on the page background, opaque, for the
+    /// toolkits that draw other things under it.
+    pub selected: Rgba,
 }
