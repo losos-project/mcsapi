@@ -1,0 +1,12 @@
+{
+  "allowed": {
+    "crates/mcsapi-theme/src/": {
+      "fixed-color": {
+        "why": "the palettes are defined here"
+      },
+      "gray-text": {
+        "why": "the tokens are defined here"
+      }
+    }
+  }
+}

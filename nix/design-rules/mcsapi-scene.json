@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/mcsapi-scene/src/renderer.rs": {
+      "hardcoded-path": 3
+    }
+  }
+}

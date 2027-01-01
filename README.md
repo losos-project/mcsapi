@@ -278,6 +278,22 @@ a new file over the limit and any file in `tools/check-lines/line-limit.json`
 that grows. After splitting one of those files by purpose, run it with
 `--update` to write the shorter lengths down.
 
+## Design rules
+
+The `design-rules` flake check fails gray text, a fixed colour, font or size, a
+scrolling page without a `ScrollArea`, a tick box, and an address, a path or a
+name written into the code. The tool is
+[cargo-losos-rules](https://github.com/losos-project/common/tree/main/crates/cargo-losos-rules),
+whose readme has every rule:
+
+```console
+$ nix run --inputs-from . common#cargo-losos-rules -- losos-rules --design
+```
+
+`nix/design-rules/<crate>.json` counts what was there before. A count may fall
+and not rise, and `--update` writes the lower one down. What is meant to be so
+goes under `allowed` there, with the reason.
+
 ## Releases
 
 Every push to `main` that passes CI is published as a GitHub prerelease,
