@@ -124,38 +124,3 @@ impl MenuItem {
         }
     }
 }
-
-/// GPUI's own menus know only a check mark. One that is set becomes a switch
-/// that is on; write [`MenuItem::switch`] or [`MenuItem::choice`] instead.
-impl From<gpui::Menu> for Menu {
-    fn from(menu: gpui::Menu) -> Self {
-        Self {
-            name: menu.name,
-            items: menu.items.into_iter().filter_map(MenuItem::from).collect(),
-            disabled: menu.disabled,
-        }
-    }
-}
-
-impl MenuItem {
-    /// None for a menu only macOS has.
-    fn from(item: gpui::MenuItem) -> Option<Self> {
-        Some(match item {
-            gpui::MenuItem::Separator => Self::Separator,
-            gpui::MenuItem::Submenu(menu) => Self::Submenu(menu.into()),
-            gpui::MenuItem::SystemMenu(_) => return None,
-            gpui::MenuItem::Action {
-                name,
-                action,
-                checked,
-                disabled,
-                ..
-            } => Self::Action {
-                name,
-                action,
-                mark: checked.then_some(EntryMark::Switch(true)),
-                disabled,
-            },
-        })
-    }
-}
