@@ -37,6 +37,7 @@
               # The names clippy lets doc comments write without backticks.
               ./clippy.toml
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./crates)
+              ./crates/mcsapi-components-gpui/locales
               (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./bindings/node)
               # mcsapi-global-menu writes its Wayland code from these.
               ./crates/mcsapi-global-menu/protocols
