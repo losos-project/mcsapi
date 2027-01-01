@@ -7,7 +7,7 @@ use gpui::{
     SharedString, Stateful, Styled, Window, deferred, div, prelude::*, px,
 };
 
-use crate::{Handler, Tokens, actions::pressable, overlays::backdrop};
+use crate::{Handler, Tokens, actions::pressable, overlays::backdrop, words::t};
 
 mod list;
 
@@ -37,7 +37,7 @@ impl Select {
             id: id.into(),
             options: options.into_iter().map(Into::into).collect(),
             selected,
-            placeholder: "Select…".into(),
+            placeholder: t!("Select…").into(),
             label: None,
             width: 180.0,
             disabled: false,
