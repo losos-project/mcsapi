@@ -79,11 +79,7 @@ impl RenderOnce for Collapsible {
         .text_color(t.foreground)
         .hover(gpui::Styled::underline)
         .child(div().min_w_0().truncate().child(self.title))
-        .child(
-            div()
-                .text_color(t.muted_foreground)
-                .child(if open { "⌃" } else { "⌄" }),
-        );
+        .child(div().child(if open { "⌃" } else { "⌄" }));
         div()
             .id(self.id)
             .flex()

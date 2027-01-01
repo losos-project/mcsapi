@@ -121,10 +121,10 @@ impl Render for ErrorDialog {
             .as_ref()
             .filter(|_| self.address_only)
             .and_then(|link| self.docs.online_url(link));
-        let muted = |text: SharedString| {
+        let line = |text: SharedString| {
             div()
                 .text_size(Measure::text(14.0))
-                .text_color(t.muted_foreground)
+                .text_color(t.foreground)
                 .child(text)
         };
         let mut buttons = div()
@@ -171,13 +171,13 @@ impl Render for ErrorDialog {
                     .text_color(tone)
                     .child(self.title.clone()),
             )
-            .children(self.lines.iter().cloned().map(muted))
+            .children(self.lines.iter().cloned().map(line))
             .children(
                 self.code
                     .clone()
-                    .map(|code| muted(code).font_family("monospace")),
+                    .map(|code| line(code).font_family("monospace")),
             )
-            .children(address.map(|address| muted(t!("More at %{address}", address).into())))
+            .children(address.map(|address| line(t!("More at %{address}", address).into())))
             .child(buttons);
         let this = cx.entity().downgrade();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();

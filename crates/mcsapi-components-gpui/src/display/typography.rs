@@ -36,9 +36,9 @@ pub fn p(tokens: &Tokens, text: impl Into<SharedString>) -> Div {
     styled(text, 16.0, tokens.foreground)
 }
 
-/// Larger, muted introductory paragraph.
+/// Larger introductory paragraph.
 pub fn lead(tokens: &Tokens, text: impl Into<SharedString>) -> Div {
-    styled(text, 20.0, tokens.muted_foreground)
+    styled(text, 20.0, tokens.foreground)
 }
 
 /// Slightly larger emphasized text.
@@ -51,7 +51,8 @@ pub fn small(tokens: &Tokens, text: impl Into<SharedString>) -> Div {
     styled(text, 14.0, tokens.foreground).font_weight(FontWeight::MEDIUM)
 }
 
-/// De-emphasized text.
+/// Gray text, for what an app says about itself and for nothing else a
+/// person has to read.
 pub fn muted(tokens: &Tokens, text: impl Into<SharedString>) -> Div {
     styled(text, 14.0, tokens.muted_foreground)
 }

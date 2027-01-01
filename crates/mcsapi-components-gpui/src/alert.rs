@@ -46,7 +46,7 @@ impl RenderOnce for Alert {
         let (title, body) = if self.variant == AlertVariant::Destructive {
             (t.destructive, t.destructive.opacity(0.9))
         } else {
-            (t.foreground, t.muted_foreground)
+            (t.foreground, t.foreground)
         };
         let mut alert = div()
             .flex()
