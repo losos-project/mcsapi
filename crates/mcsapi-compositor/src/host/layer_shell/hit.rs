@@ -29,7 +29,8 @@ impl<S: Shell + 'static> Host<S> {
     ) -> Option<(LayerSurface, WlSurface, Point<f64, Logical>)> {
         let map = layer_map_for_output(&self.output);
         let origin = self.displays.main().loc;
-        layers.iter().find_map(|&layer| {
+        let drawn = |layer: &&WlrLayer| !(self.panels.are_hidden() && **layer == WlrLayer::Top);
+        layers.iter().filter(drawn).find_map(|&layer| {
             map.layers_on(layer).rev().find_map(|l| {
                 let loc = map.layer_geometry(l)?.loc + origin;
                 let (surface, offset) =

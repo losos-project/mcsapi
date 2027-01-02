@@ -2,13 +2,12 @@
 //!
 //! - `ext_foreign_toplevel_list_v1`: each window's title and app ID.
 //! - `zwlr_foreign_toplevel_manager_v1`: the same plus parent, whether the
-//!   window is focused or maximized, and requests to focus, close, maximize
-//!   or minimize it (waybar's taskbar, rofi's window mode). Focusing goes
+//!   window is focused, maximized or fullscreen, and requests to change
+//!   that, close it or minimize it (waybar's taskbar, rofi's window mode). Focusing goes
 //!   through `Shell::activate`, maximizing and minimizing through
 //!   `Shell::client_request`, as if the window had asked; restoring a
-//!   minimized window focuses it. Minimized and fullscreen are not reported,
-//!   since the shell does not say which of its unplaced windows are
-//!   minimized.
+//!   minimized window focuses it. Minimized is not reported, since the shell
+//!   does not say which of its unplaced windows are minimized.
 //!
 //! Both list every window, so sandboxed clients do not see them.
 
@@ -29,6 +28,7 @@ use smithay::{
 };
 
 use crate::ProtocolHost;
+use mcsapi_shell::Extent;
 
 mod update;
 mod wlr;
@@ -46,8 +46,8 @@ pub struct Info {
     pub parent: Option<WindowId>,
     /// Whether it has the focus.
     pub activated: bool,
-    /// Whether it fills its workspace.
-    pub maximized: bool,
+    /// How much of its display it has.
+    pub extent: Extent,
 }
 
 struct Entry {
@@ -68,6 +68,8 @@ pub enum Ask {
     Maximize,
     /// Put it out of sight.
     Minimize,
+    /// Give it its whole display, or take that back.
+    Fullscreen(bool),
 }
 
 /// A host whose windows taskbars list.

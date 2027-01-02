@@ -98,6 +98,7 @@ impl<S: Shell + 'static> Host<S> {
         if let Some(icon) = icon_of(surface) {
             self.shell.window_hint(id, WindowHint::Icon(icon));
         }
+        self.fullscreen_asked_early(id, surface);
         self.hint_menus(id);
         self.hint_bus_menu(id, surface);
         let pending = &mut self.toplevels.pending_activation;

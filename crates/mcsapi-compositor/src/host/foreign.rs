@@ -62,7 +62,10 @@ impl<S: Shell + 'static> ForeignHandler for Host<S> {
                     app_id,
                     parent,
                     activated: focused == Some(id),
-                    maximized: placements.iter().any(|p| p.window == id && p.maximized),
+                    extent: placements
+                        .iter()
+                        .find(|p| p.window == id)
+                        .map_or_default(|p| p.extent),
                 };
                 (id, info)
             })
@@ -78,6 +81,10 @@ impl<S: Shell + 'static> ForeignHandler for Host<S> {
             Ask::Close => self.close(window),
             Ask::Maximize => self.shell.client_request(window, ClientRequest::Maximize),
             Ask::Minimize => self.shell.client_request(window, ClientRequest::Minimize),
+            Ask::Fullscreen(on) => {
+                self.shell
+                    .client_request(window, ClientRequest::Fullscreen(on));
+            }
         }
         self.sync();
     }

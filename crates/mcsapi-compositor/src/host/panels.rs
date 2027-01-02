@@ -27,8 +27,26 @@ pub(super) struct Panels {
     pub(super) layers: Vec<Layer>,
     /// The panel a click gave the keyboard to ([`Role::Panel`] `keyboard`).
     pub(super) focus: Option<WlSurface>,
+    /// Whether a fullscreen window hides the panels.
+    hidden: bool,
     /// What the shell was last told panels cover.
     pub(super) reserved: Reserved,
+}
+
+impl Panels {
+    /// Whether a fullscreen window hides them.
+    pub(super) const fn are_hidden(&self) -> bool {
+        self.hidden
+    }
+
+    /// Hides them, or shows them again. One that is hidden gives the
+    /// keyboard back.
+    pub(super) fn hide(&mut self, hidden: bool) {
+        if hidden && !self.hidden {
+            self.focus = None;
+        }
+        self.hidden = hidden;
+    }
 }
 
 impl<S: Shell + 'static> Host<S> {
@@ -54,6 +72,10 @@ impl<S: Shell + 'static> Host<S> {
                 if toplevel.is_initial_configure_sent() {
                     toplevel.send_pending_configure();
                 }
+            }
+            if self.panels.hidden && layer.role != Role::Overlay {
+                self.space.unmap_elem(&layer.window);
+                continue;
             }
             let offset = layer.window.geometry().loc;
             self.space
@@ -83,9 +105,10 @@ impl<S: Shell + 'static> Host<S> {
         let (x, y) = self.point();
         self.panels.layers.iter().rev().find(|layer| {
             layer.role == Role::Overlay
-                || self.panel_geometry(layer.role).is_some_and(|g| {
-                    x >= g.loc.x && y >= g.loc.y && x < g.loc.x + g.size.w && y < g.loc.y + g.size.h
-                })
+                || (!self.panels.hidden
+                    && self
+                        .panel_geometry(layer.role)
+                        .is_some_and(|g| g.contains((x, y))))
         })
     }
 

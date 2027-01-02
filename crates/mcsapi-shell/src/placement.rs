@@ -5,6 +5,11 @@ use mcsapi_nearest::Nearest;
 
 use crate::Edge;
 
+mod extent;
+mod fullscreen;
+
+pub use extent::Extent;
+
 /// Where a window is drawn this frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Placement {
@@ -19,8 +24,8 @@ pub struct Placement {
     /// Edges that touch a neighbour or the screen edge; clients square their
     /// corners and drop shadows there.
     pub tiled: Edges,
-    /// Whether the window is maximized.
-    pub maximized: bool,
+    /// How much of its display the window was given.
+    pub extent: Extent,
     /// Drawn somewhere else, or faded, while the shell animates it; `None`
     /// draws it at `frame`.
     pub motion: Option<Motion>,
@@ -40,7 +45,7 @@ impl Placement {
             client: frame,
             focused,
             tiled: Edges::ALL,
-            maximized: false,
+            extent: Extent::Usual,
             motion: None,
             keeps_awake: true,
         }

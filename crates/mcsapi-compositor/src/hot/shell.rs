@@ -75,5 +75,6 @@ impl<S: Shell> Shell for super::Hot<S> {
         fn workspaces(&self) -> Vec<mcsapi_shell::WorkspaceInfo>;
         fn activate_workspace(&mut self, id: &str);
         fn inhibit_shortcuts(&mut self, window: WindowId) -> bool;
+        fn keeps_key(&self, key: &KeyInput) -> bool;
     }
 }

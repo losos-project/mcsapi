@@ -45,7 +45,7 @@ impl Tiling {
                     client,
                     focused: focused == Some(p.window),
                     tiled: mcsapi_compositor::Edges::ALL,
-                    maximized: false,
+                    extent: mcsapi_compositor::Extent::Usual,
                     motion: None,
                     keeps_awake: true,
                 }
