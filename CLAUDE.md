@@ -48,6 +48,20 @@ These are LosOS's (dasmatus/losos), and CI holds every one of them: the
    when one is required, is the first two lines. Try a draft with
    `bun .github/scripts/pr-rules.ts --file BODY.md "TITLE"`.
 
+# Unfinished work
+
+What mcsapi itself lacks is a checklist in `crates/mcsapi-compositor/README.md`
+and in `crates/smithay-gpui/README.md`. The pull request that finishes a point
+ticks its box (`- [x]`) and leaves the point there. Tick only what a test, a CI
+run or an installed system has shown to work, and say in the pull request which
+one. What is done in part becomes two points, one ticked and one open. What a
+pull request leaves undone gets an open box.
+
+What is missing in LosOS Desktop, this repository included, is a checklist in
+losos-project/desktop: `docs/not-done.md`. A point finished here is ticked
+there by the pull request that takes this repository's change in, so name the
+point in your pull request.
+
 # Before pushing
 
 Run `cargo fmt --all`, `bun nix/check-code.ts`, `cargo losos-rules --clippy

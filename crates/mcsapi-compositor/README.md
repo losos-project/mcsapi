@@ -109,8 +109,17 @@ Capture queued after them sees their result. While one runs,
 `Shell::input_source(true)` tells the shell the input is synthetic, so it
 can refuse to let an agent confirm what only a person should.
 
-Not yet: displays that extend the desktop rather than mirror it, direct
-scanout of client buffers, XWayland, popup grabs, linux-dmabuf.
+What was missing at first. The change that finishes a point ticks it and leaves
+it here:
+
+- [x] Displays that extend the desktop rather than mirror it
+      ([Several displays](#several-displays)).
+- [x] `linux-dmabuf`, on the bare seat of a machine with a GPU that draws.
+- [ ] Direct scanout of client buffers.
+- [ ] XWayland. X11 apps come through `xwayland-satellite`.
+- [ ] Popup grabs.
+- [ ] The cursor shape that a GPUI window of the shell's own asks for
+      ([below](#gpui-inside-the-compositor)).
 
 ## Several displays
 
@@ -341,8 +350,7 @@ what is in a field, sent as injected input: the shell can tell it from the
 person's hand, and one on something covered or scrolled away is dropped.
 
 `cargo run -p mcsapi-compositor --features gpui --example gpui_bar -- foot`
-shows a clickable GPUI bar over a Wayland client. Not done yet: the cursor
-shape the app asks for.
+shows a clickable GPUI bar over a Wayland client.
 
 ## GPUI runtime clients
 

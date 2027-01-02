@@ -45,10 +45,13 @@ and the `gpui_bar` example.
 
 ## Not done
 
-- The cursor shape arrives as `Event::Cursor`, but the compositor does not
-  show it yet.
-- One scale for a window, set by the compositor; no fractional-scale
-  negotiation, and no per-output scales.
-- A popup says where it hangs (`Event::Opened::popup`) but the constraint
-  adjustment is not applied: the shell slides or flips what runs off.
-- Each window makes its own wgpu device and glyph atlas.
+The change that finishes a point ticks it and leaves it here.
+
+- [ ] Show the cursor shape. It arrives as `Event::Cursor`, but the compositor
+      does not show it yet.
+- [ ] Negotiate a fractional scale, and a scale for each output. A window has one
+      scale, set by the compositor.
+- [ ] Apply a popup's constraint adjustment. It says where it hangs
+      (`Event::Opened::popup`), and the shell slides or flips what runs off.
+- [ ] Share the wgpu device and the glyph atlas between windows. Each makes its
+      own.
