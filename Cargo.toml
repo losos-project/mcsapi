@@ -12,16 +12,18 @@ repository = "https://github.com/losos-project/mcsapi"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+[workspace.lints.cargo]
+# [workspace.dependencies] names only what a member uses.
+unused_workspace_dependencies = "deny"
+
 [workspace.dependencies]
 mcsapi = { path = "crates/mcsapi", version = "0.1.0" }
 mcsapi-ui = { path = "crates/mcsapi-ui", version = "0.1.0" }
 mcsapi-theme = { path = "crates/mcsapi-theme", version = "0.1.0" }
-mcsapi-runtime = { path = "crates/mcsapi-runtime", version = "0.1.0" }
 mcsapi-components-gpui = { path = "crates/mcsapi-components-gpui", version = "0.1.0" }
 smithay-gpui = { path = "crates/smithay-gpui", version = "0.1.0" }
 mcsapi-a11y = { path = "crates/mcsapi-a11y", version = "0.1.0" }
 mcsapi-canvas = { path = "crates/mcsapi-canvas", version = "0.1.0" }
-mcsapi-compositor = { path = "crates/mcsapi-compositor", version = "0.1.0" }
 mcsapi-global-menu = { path = "crates/mcsapi-global-menu", version = "0.1.0" }
 mcsapi-nearest = { path = "crates/mcsapi-nearest", version = "0.1.0" }
 mcsapi-kms = { path = "crates/mcsapi-kms", version = "0.1.0" }
@@ -30,7 +32,6 @@ mcsapi-scene = { path = "crates/mcsapi-scene", version = "0.1.0" }
 mcsapi-shell = { path = "crates/mcsapi-shell", version = "0.1.0" }
 mcsapi-gl = { path = "crates/mcsapi-gl", version = "0.1.0" }
 mcsapi-client-memory = { path = "crates/mcsapi-client-memory", version = "0.1.0" }
-mcsapi-hardened-malloc = { path = "crates/mcsapi-hardened-malloc", version = "0.1.0" }
 serde_json = "1"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # GPUI from its own repository, which it moved to from Zed's in December 2026,
