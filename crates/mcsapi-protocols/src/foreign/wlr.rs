@@ -2,6 +2,7 @@
 //! each, and what taskbars ask through them.
 
 use super::{Ask, Foreign, ForeignHandler};
+use mcsapi_shell::Extent;
 use smithay::reexports::{
     wayland_protocols_wlr::foreign_toplevel::v1::server::{
         zwlr_foreign_toplevel_handle_v1::{self, ZwlrForeignToplevelHandleV1},
@@ -81,15 +82,16 @@ impl<D: ForeignHandler> Dispatch<ZwlrForeignToplevelHandleV1, HandleData, D> for
             .foreign()
             .windows
             .get(&window)
-            .is_some_and(|e| e.info.maximized);
+            .is_some_and(|e| e.info.extent == Extent::Maximized);
         match request {
             Request::Activate { .. } | Request::UnsetMinimized => host.asked(window, Ask::Activate),
             Request::Close => host.asked(window, Ask::Close),
             Request::SetMaximized if !maximized => host.asked(window, Ask::Maximize),
             Request::UnsetMaximized if maximized => host.asked(window, Ask::Maximize),
             Request::SetMinimized => host.asked(window, Ask::Minimize),
-            // Fullscreen is not something the shell offers, and the
-            // rectangle only aims a minimize animation.
+            Request::SetFullscreen { .. } => host.asked(window, Ask::Fullscreen(true)),
+            Request::UnsetFullscreen => host.asked(window, Ask::Fullscreen(false)),
+            // The rectangle only aims a minimize animation.
             _ => {}
         }
     }

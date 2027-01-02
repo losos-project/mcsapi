@@ -169,7 +169,11 @@ impl<S: Shell> Host<S> {
             panels,
             overlays,
             wlr_below,
-            wlr_top: layer_shell::wlr_elements(&self.output, renderer, WlrLayer::Top),
+            wlr_top: if self.panels.are_hidden() {
+                Vec::new()
+            } else {
+                layer_shell::wlr_elements(&self.output, renderer, WlrLayer::Top)
+            },
             wlr_overlay: layer_shell::wlr_elements(&self.output, renderer, WlrLayer::Overlay),
             lock: self.lock.elements(renderer),
             input_popups: self.input_method.elements(renderer, scale),

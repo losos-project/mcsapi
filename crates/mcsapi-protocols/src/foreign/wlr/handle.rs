@@ -1,6 +1,7 @@
 //! A taskbar's handle on one window, and what it is told about it.
 
 use super::super::ForeignHandler;
+use mcsapi_shell::Extent;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mcsapi::WindowId;
@@ -62,11 +63,13 @@ impl Foreign {
         if old.is_none_or(|o| o.app_id != info.app_id) {
             handle.app_id(info.app_id.clone());
         }
-        if old.is_none_or(|o| (o.activated, o.maximized) != (info.activated, info.maximized)) {
+        if old.is_none_or(|o| (o.activated, o.extent) != (info.activated, info.extent)) {
             let mut state = Vec::new();
+            let fullscreen = info.extent == Extent::Fullscreen && handle.version() >= 2;
             for (on, s) in [
-                (info.maximized, State::Maximized),
+                (info.extent == Extent::Maximized, State::Maximized),
                 (info.activated, State::Activated),
+                (fullscreen, State::Fullscreen),
             ] {
                 if on {
                     state.extend_from_slice(&(s as u32).to_ne_bytes());

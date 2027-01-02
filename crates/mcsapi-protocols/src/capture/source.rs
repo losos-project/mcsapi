@@ -1,6 +1,7 @@
 //! What a client may capture: a display, or one window by its handle.
 
 use super::{CaptureHandler, Captures};
+use mcsapi::WindowId;
 use smithay::{
     output::Output,
     reexports::{
@@ -13,12 +14,25 @@ use smithay::{
                 self, ExtOutputImageCaptureSourceManagerV1,
             },
         },
-        wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New},
+        wayland_server::{
+            Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource as _,
+        },
     },
     wayland::foreign_toplevel_list::ForeignToplevelHandle,
 };
 
-use super::Source;
+use super::{Source, session::SessionData};
+
+impl Captures {
+    /// Whether someone captures window `id` on its own.
+    #[must_use]
+    pub fn films(&self, id: WindowId) -> bool {
+        self.sessions.iter().any(|session| {
+            let data = session.data::<SessionData>();
+            data.is_some_and(|data| matches!(data.source, Source::Window(window) if window == id))
+        })
+    }
+}
 
 impl<D: CaptureHandler> GlobalDispatch<ExtOutputImageCaptureSourceManagerV1, (), D> for Captures {
     fn bind(

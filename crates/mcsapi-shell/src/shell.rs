@@ -164,8 +164,7 @@ pub trait Shell: 'static {
     /// Shows the chrome above all windows. `elapsed_ms` counts from start.
     fn chrome(&mut self, _canvas: &Canvas, _elapsed_ms: u32) {}
 
-    /// Paints what the agent says it is doing beside its cursor, whose tip
-    /// is `at`.
+    /// Paints what the agent says it does beside its cursor, whose tip is `at`.
     fn paint_agent_label(&mut self, _painter: &Painter, _at: Pos2, _label: &str) {}
 
     /// Areas to blur under the chrome, bottom to top, asked after [`Shell::chrome`].
@@ -173,9 +172,8 @@ pub trait Shell: 'static {
         Vec::new()
     }
 
-    /// Time until the next frame, given how the output refreshes; for
-    /// example longer in a low power mode (see [`OutputTiming::interval_for`]).
-    /// Clamped to 4 ms–1 s. The default renders once per refresh.
+    /// Time until the next frame, clamped to 4 ms–1 s: longer in a low power
+    /// mode, say ([`OutputTiming::interval_for`]), and one refresh by default.
     fn frame_interval(&self, timing: &OutputTiming) -> Duration {
         timing.refresh_interval()
     }
@@ -236,8 +234,7 @@ pub trait Shell: 'static {
     /// A client said something new about one of its windows.
     fn window_hint(&mut self, _window: WindowId, _hint: WindowHint) {}
 
-    /// A client rang the system bell (`xdg_system_bell_v1`), from one of
-    /// its windows or from none, as a terminal does on `\a`.
+    /// A client rang the bell (`xdg_system_bell_v1`), from a window or none.
     fn bell(&mut self, _window: Option<WindowId>) {}
 
     /// Whether the person just asked something of `process` outside its
@@ -274,12 +271,16 @@ pub trait Shell: 'static {
     /// A pager asked to show the workspace with this [`WorkspaceInfo::id`].
     fn activate_workspace(&mut self, _id: &str) {}
 
-    /// Whether `window` may take the keys the shell otherwise takes
-    /// (`zwp_keyboard_shortcuts_inhibit_manager_v1`) while it has the
-    /// keyboard, as a virtual machine's viewer wants Super and Alt+Tab. Asked
-    /// when it asks. Clicking another window always gets out.
+    /// Whether `window` may take the shell's keys while it has the keyboard
+    /// (`zwp_keyboard_shortcuts_inhibit_manager_v1`), as a machine's viewer
+    /// does. Asked when it asks. Clicking another window always gets out.
     fn inhibit_shortcuts(&mut self, _window: WindowId) -> bool {
         true
+    }
+
+    /// Whether the shell gets `key` even from a window that took its keys.
+    fn keeps_key(&self, _key: &KeyInput) -> bool {
+        false
     }
 
     /// Windows drawn by the topmost Enhanced Assistance overlay GPUI app started with

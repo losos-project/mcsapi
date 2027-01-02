@@ -92,8 +92,9 @@ impl<S: Shell + 'static> Host<S> {
         }
         // A client holding the shortcuts (a VM viewer, a remote desktop)
         // gets keys the shell would take; releases of presses the shell
-        // took before still go to the shell.
-        let shell_route = if self.shortcuts_inhibited() && !consumed_release {
+        // took before still go to the shell, and so do keys it never gives.
+        let taken = self.shortcuts_inhibited() && !self.shell.keeps_key(&key);
+        let shell_route = if taken && !consumed_release {
             KeyRoute::Client
         } else {
             shell_key_route(&mut self.shell, &key, consumed_release)

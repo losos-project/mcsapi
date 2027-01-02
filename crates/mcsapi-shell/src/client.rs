@@ -38,6 +38,8 @@ pub enum ClientRequest {
     Maximize,
     /// Minimize.
     Minimize,
+    /// Have its whole display to itself (`true`), or go back.
+    Fullscreen(bool),
 }
 
 /// Something a client says about one of its windows besides its title and

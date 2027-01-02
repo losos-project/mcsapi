@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use mcsapi::{Geometry, WindowId};
 use mcsapi_compositor::canvas::{self, Canvas, Color32, Order, Pos2, Rect};
 use mcsapi_compositor::smithay_gpui::{Button, Handle, Input, Request};
-use mcsapi_compositor::{Compositor, Edges, GpuiPicture, GpuiPictures, Placement, Shell};
+use mcsapi_compositor::{Compositor, Edges, Extent, GpuiPicture, GpuiPictures, Placement, Shell};
 use mcsapi_nearest::Nearest as _;
 
 mod bar;
@@ -75,7 +75,7 @@ impl Shell for Shelf {
                     client: frame,
                     focused: Some(window) == self.focused(),
                     tiled: Edges::ALL,
-                    maximized: false,
+                    extent: Extent::Usual,
                     motion: None,
                     keeps_awake: true,
                 }

@@ -53,6 +53,7 @@ mod enhanced_assistance;
 mod events;
 mod foreign;
 mod frame_timer;
+mod fullscreen;
 mod gestures;
 mod global_menu;
 mod globals;

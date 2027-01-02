@@ -6,7 +6,7 @@ use smithay::{
     desktop::{PopupKind, Window},
     reexports::{
         wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
-        wayland_server::protocol::wl_seat,
+        wayland_server::protocol::{wl_output::WlOutput, wl_seat},
     },
     utils::{SERIAL_COUNTER, Serial},
     wayland::{
@@ -140,6 +140,15 @@ impl<S: Shell + 'static> XdgShellHandler for Host<S> {
         if let Some((id, _)) = self.wayland_window_of(surface.wl_surface()) {
             self.shell.client_request(id, ClientRequest::Minimize);
         }
+    }
+
+    /// The shell picks the display, whichever one the client asked for.
+    fn fullscreen_request(&mut self, surface: ToplevelSurface, _output: Option<WlOutput>) {
+        self.fullscreen_asked(&surface, true);
+    }
+
+    fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
+        self.fullscreen_asked(&surface, false);
     }
 }
 
