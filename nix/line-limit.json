@@ -13,7 +13,7 @@
     ".github/release": 205,
     ".github/workflows/ci.yml": 250,
     "bindings/node/index.js": 783,
-    "crates/mcsapi-shell/src/shell.rs": 304,
+    "crates/mcsapi-shell/src/shell.rs": 303,
     "crates/mcsapi-zed-icons/src/icons.rs": 323,
     "crates/mcsapi-zed-theme/src/styles/colors.rs": 351
   }

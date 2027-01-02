@@ -1,5 +1,7 @@
 //! What the compositor asks of a window.
 
+use std::time::Instant;
+
 use gpui::{
     DispatchEventResult, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent,
     Pixels, PlatformInput, RequestFrameOptions, Scene, ScrollDelta, ScrollEvent, ScrollSource,
@@ -166,10 +168,12 @@ impl WindowState {
         let geometry = self.geometry.get();
         let device = geometry.size.to_device_pixels(geometry.scale);
         let mut surface = self.surface.borrow_mut();
+        let since = Instant::now();
         let drawn = match self.background.get() {
             WindowBackgroundAppearance::Opaque => surface.draw(scene, device, geometry.scale),
             _ => surface.draw_see_through(scene, device, geometry.scale),
         };
+        self.link.emit(Event::Drew(since.elapsed()));
         match drawn {
             Ok(frame) => self.link.emit(Event::Frame {
                 window: self.id,

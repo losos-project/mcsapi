@@ -62,18 +62,20 @@ impl<S: Shell> Host<S> {
     /// Hands the painter the pictures that changed since the last frame,
     /// making it the first time.
     pub(super) fn update_painter(&mut self, gl: &Gl) -> Result {
+        self.update_helper();
         let gl = gl.outside_frame(self.backend.renderer())?;
         let painter = match &mut self.graphics.painter {
             Some(painter) => painter,
             none => none.insert(Painter::new(&gl)?),
         };
-        painter.update(&gl, self.graphics.textures.drain(..));
+        painter.update(&gl, &std::mem::take(&mut self.graphics.textures));
         #[cfg(feature = "gpui")]
         for layer in [&mut self.gpui, &mut self.enhanced_assistance.overlay]
             .into_iter()
             .flatten()
         {
             self.redraw.dirty |= layer.upload(&gl, painter);
+            self.sharing.add(layer.take_drew());
         }
         Ok(())
     }

@@ -23,7 +23,7 @@ use mcsapi_shell::DisplayLayout;
 
 impl Kms {
     /// Takes the seat, the GPU and its connected displays, drawing the way
-    /// [`Rendering`] says, or on the GPU where software cannot be had.
+    /// [`Rendering`] says, or as [`Rendering::otherwise`] does.
     /// # Errors
     /// When any of them cannot be taken, or no display is connected.
     pub fn open(requested: Option<Rendering>) -> Result<(Self, Sources)> {
@@ -32,17 +32,22 @@ impl Kms {
             && from_env.is_none()
             && let Some(value) = std::env::var_os("MCSAPI_RENDERER").filter(|v| !v.is_empty())
         {
-            warn!(?value, "MCSAPI_RENDERER is neither `software` nor `gpu`");
+            warn!(
+                ?value,
+                "MCSAPI_RENDERER is none of `both`, `software` and `gpu`"
+            );
         }
-        let wanted = requested.or(from_env).unwrap_or_default();
-        match Self::open_with(wanted) {
-            // A Mesa without llvmpipe, or a card whose scanout will not take
-            // what it draws.
-            Err(e) if wanted == Rendering::Software => {
-                warn!(error = %e, "cannot draw in software, drawing on the GPU");
-                Self::open_with(Rendering::Gpu)
+        let mut wanted = requested.or(from_env).unwrap_or_default();
+        loop {
+            // A Mesa without llvmpipe, a card that only shows pictures, or
+            // one whose scanout will not take what it draws.
+            match (Self::open_with(wanted), wanted.otherwise()) {
+                (Err(e), Some(next)) => {
+                    warn!(error = %e, ?wanted, ?next, "cannot draw the desktop this way");
+                    wanted = next;
+                }
+                (opened, _) => return opened,
             }
-            opened => opened,
         }
     }
 
@@ -67,12 +72,19 @@ impl Kms {
         let (drm, drm_notifier) = DrmDevice::new(fd.clone(), true)?;
         let (gbm, mut renderer, formats) = open_gl(&fd, rendering)?;
         let name = renderer_name(&mut renderer);
-        if rendering == Rendering::Software && !mcsapi_scene::rasterizer::is_software(&name) {
-            warn!(renderer = %name, "Mesa drew on a GPU although software was asked for");
+        let software = mcsapi_scene::rasterizer::is_software(&name);
+        match rendering {
+            Rendering::Both if software => {
+                return Err(format!("the card draws on the processor ({name})").into());
+            }
+            Rendering::Software if !software => {
+                warn!(renderer = %name, "Mesa drew on a GPU although software was asked for");
+            }
+            _ => {}
         }
         info!(renderer = %name, ?rendering, "drawing");
         let copier = match rendering {
-            Rendering::Gpu => None,
+            Rendering::Both | Rendering::Gpu => None,
             Rendering::Software => Copier::open(node)
                 .inspect_err(|e| info!(reason = %e, "clients draw on the processor too"))
                 .ok(),

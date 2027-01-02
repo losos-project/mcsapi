@@ -71,9 +71,9 @@ impl Texture {
     /// # Errors
     /// When bytes are missing or the context cannot make a texture.
     pub fn new(gl: &Current<'_>, pixels: Pixels<'_>, past: Edge) -> Result<Self, Error> {
-        pixels.checked()?;
+        let sides = pixels.checked()?;
         let texture = Self::bound(gl, past)?;
-        gl.store(pixels.size, Some(pixels.rgba))?;
+        gl.store(sides, glow::RGBA, Some(pixels.rgba))?;
         gl.bind(None);
         Ok(texture)
     }
@@ -82,9 +82,20 @@ impl Texture {
     /// # Errors
     /// When the context cannot make a texture.
     pub fn opaque(gl: &Current<'_>, size: [u32; 2], past: Edge) -> Result<Self, Error> {
-        signed(size)?;
+        Self::empty(gl, size, past, glow::RGB)
+    }
+
+    /// An empty texture with alpha.
+    /// # Errors
+    /// When the context cannot make a texture.
+    pub fn transparent(gl: &Current<'_>, size: [u32; 2], past: Edge) -> Result<Self, Error> {
+        Self::empty(gl, size, past, glow::RGBA)
+    }
+
+    fn empty(gl: &Current<'_>, size: [u32; 2], past: Edge, format: u32) -> Result<Self, Error> {
+        let sides = signed(size)?;
         let texture = Self::bound(gl, past)?;
-        gl.store(size, None)?;
+        gl.store(sides, format, None)?;
         gl.bind(None);
         Ok(texture)
     }
@@ -152,18 +163,14 @@ impl Current<'_> {
         unsafe { gl.bind_texture(glow::TEXTURE_2D, name) };
     }
 
-    /// Gives the bound texture `size`, and the picture `rgba`, or else room
-    /// for one without alpha.
-    fn store(&self, size: [u32; 2], rgba: Option<&[u8]>) -> Result<(), Error> {
+    /// Gives the bound texture its size and the picture `rgba`, which the
+    /// caller has checked to have all its bytes, or else room for one.
+    fn store(&self, [w, h]: [i32; 2], format: u32, rgba: Option<&[u8]>) -> Result<(), Error> {
         let gl = self.gl()?;
-        let ([w, h], format) = match rgba {
-            Some(rgba) => (Pixels { size, rgba }.checked()?, glow::RGBA),
-            None => (signed(size)?, glow::RGB),
-        };
         let data = glow::PixelUnpackData::Slice(rgba);
         let inside = format.cast_signed();
         let (target, kind) = (glow::TEXTURE_2D, glow::UNSIGNED_BYTE);
-        // SAFETY: the context is current, and `checked` found all the bytes
+        // SAFETY: the context is current, and the caller found all the bytes
         // GL reads. It reads them without gaps, as in `Texture::fill`.
         unsafe { gl.tex_image_2d(target, 0, inside, w, h, 0, format, kind, data) };
         Ok(())

@@ -1,7 +1,7 @@
 //! Telling a software rasterizer from a GPU by the name GL gives it.
 //!
-//! Where the processor draws (Mesa's llvmpipe, which is what the desktop runs
-//! on by default and wherever a machine has no 3D), cost follows the pixels
+//! Where the processor draws (Mesa's llvmpipe, which draws its part of the
+//! desktop, and all of it where a machine has no 3D), cost follows the pixels
 //! shaded and the texture taps taken per pixel, which a GPU takes in its
 //! stride. A few passes are drawn in a cheaper way there, with the same
 //! picture to the eye.

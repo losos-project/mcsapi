@@ -62,7 +62,7 @@ impl Kms {
     /// `dev_t`; none in software, whose captures go into shared memory.
     #[must_use]
     pub fn capture_device(&self) -> Option<u64> {
-        (self.rendering == Rendering::Gpu).then(|| self.node.dev_id())
+        (self.rendering != Rendering::Software).then(|| self.node.dev_id())
     }
 
     /// The `zwp_linux_dmabuf_v1` feedback for every surface: the buffers
@@ -72,7 +72,7 @@ impl Kms {
     /// When there is no GPU to draw on, or the table of formats cannot be made.
     pub fn dmabuf_feedback(&self) -> io::Result<DmabufFeedback> {
         let formats = match (self.rendering, &self.copier) {
-            (Rendering::Gpu, _) => self.renderer.dmabuf_formats(),
+            (Rendering::Both | Rendering::Gpu, _) => self.renderer.dmabuf_formats(),
             (Rendering::Software, Some(copier)) => copier.formats(),
             (Rendering::Software, None) => {
                 return Err(io::Error::new(

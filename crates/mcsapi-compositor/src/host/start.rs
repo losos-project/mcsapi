@@ -29,7 +29,9 @@ use super::{
     responding,
     routing::Routing,
     run::Setup,
-    security, timing, toplevel,
+    security,
+    sharing::Sharing,
+    timing, toplevel,
 };
 use crate::frames::FrameStats;
 use mcsapi_protocols::{
@@ -111,6 +113,7 @@ impl<S: Shell + 'static> Host<S> {
             backend: setup.backend,
             last_frame: LastFrame::default(),
             graphics: Graphics::default(),
+            sharing: Sharing::default(),
             #[cfg(feature = "gpui")]
             gpui: setup.gpui,
             enhanced_assistance: enhanced_assistance::Session {

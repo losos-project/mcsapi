@@ -14,7 +14,6 @@ mod context;
 mod error;
 mod framebuffer;
 mod mesh;
-#[cfg(feature = "gbm")]
 mod open;
 mod program;
 mod quad;
@@ -22,12 +21,14 @@ mod smithay_texture;
 mod software;
 mod state;
 mod texture;
+mod timer;
 mod vertices;
 
 pub use context::{Current, Gl, renderer_name};
 pub use error::Error;
 pub use framebuffer::{Framebuffer, Target};
 pub use mesh::{Mesh, Part};
+pub use open::Llvmpipe;
 #[cfg(feature = "gbm")]
 pub use open::open;
 pub use program::{Given, Program, Uniform};
@@ -36,4 +37,5 @@ pub use smithay_texture::write_part;
 pub use software::{NotSafeHere, in_software};
 pub use state::Blend;
 pub use texture::{Edge, Pixels, Texture};
+pub use timer::Timer;
 pub use vertices::{Attribute, Numbers};

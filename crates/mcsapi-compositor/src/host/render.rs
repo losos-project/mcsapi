@@ -11,6 +11,7 @@ use super::{
     Host,
     frame_timer::Tick,
     scene::{Extent, Scene},
+    sharing::Clock,
 };
 use mcsapi_protocols::capture::CaptureHandler as _;
 use mcsapi_scene::cursor;
@@ -44,6 +45,7 @@ impl<S: Shell> Host<S> {
         self.copy_the_rest();
         let size = self.backend.size();
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.w.nearest(), size.h.nearest()));
+        let clock = Clock::start();
         let painted = self.paint_frame(screen);
         let on_client = self
             .seat
@@ -74,7 +76,11 @@ impl<S: Shell> Host<S> {
             _ => Extent::Everything,
         };
         self.take_presentation_feedback();
-        let drawn = self.draw(size, painted, cursor_drawn, in_scene, extent);
+        let drawn = self
+            .time_card(true)
+            .and_then(|()| self.draw(size, painted, cursor_drawn, in_scene, extent));
+        let drawn = self.time_card(false).and(drawn);
+        self.note_shares(&clock);
         self.last_frame.fingerprint = fingerprint.filter(|_| drawn.is_ok());
         let outcome = drawn.as_ref().map_or(Scene::Drawn, |(_, outcome)| *outcome);
         if outcome == Scene::Unchanged {

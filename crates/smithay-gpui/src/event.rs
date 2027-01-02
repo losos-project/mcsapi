@@ -1,5 +1,7 @@
 //! What the app tells the compositor.
 
+use std::time::Duration;
+
 use gpui::{CursorStyle, accesskit::TreeUpdate};
 
 use crate::Popup;
@@ -105,6 +107,8 @@ pub enum Event {
     },
     /// The window changed and wants a [`Request::Tick`](crate::Request::Tick) to draw it.
     FrameWanted(WindowId),
+    /// How long drawing the picture that follows took.
+    Drew(Duration),
     /// A new picture of the window.
     Frame {
         /// The window drawn.

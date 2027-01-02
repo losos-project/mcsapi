@@ -119,13 +119,36 @@ impl Current<'_> {
     /// # Errors
     /// When there are too many, or the context is not current any more.
     pub fn read_pixels(&self, size: [u32; 2]) -> Result<Vec<u8>, Error> {
-        let gl = self.gl()?;
         let [w, h] = signed(size)?;
-        let mut rgba = vec![0; bytes(size)?];
+        self.read_part(Rectangle::from_size((w, h).into()))
+    }
+
+    /// Reads `area` of the target, counted from its bottom left corner, as
+    /// [`Current::read_pixels`] does.
+    /// # Errors
+    /// When it is too large, or the context is not current any more.
+    pub fn read_part(&self, area: Rectangle<i32, Physical>) -> Result<Vec<u8>, Error> {
+        let gl = self.gl()?;
+        let (at, size) = (area.loc, area.size);
+        let sides = [size.w, size.h].map(|side| u32::try_from(side).unwrap_or(0));
+        let mut rgba = vec![0; bytes(sides)?];
         let into = glow::PixelPackData::Slice(Some(&mut rgba));
+        let (w, h) = (size.w.max(0), size.h.max(0));
         // SAFETY: the context is current, and `rgba` has four bytes for each
         // pixel. GL writes rows without gaps, as nothing sets it otherwise.
-        unsafe { gl.read_pixels(0, 0, w, h, glow::RGBA, glow::UNSIGNED_BYTE, into) };
+        unsafe { gl.read_pixels(at.x, at.y, w, h, glow::RGBA, glow::UNSIGNED_BYTE, into) };
         Ok(rgba)
+    }
+
+    /// Makes what is drawn into see-through within `area`, counted from the
+    /// bottom left.
+    pub fn clear(&self, area: Rectangle<i32, Physical>) {
+        self.scissor(Some(area));
+        let Ok(gl) = self.gl() else { return };
+        // SAFETY: the context is current.
+        unsafe {
+            gl.clear_color(0.0, 0.0, 0.0, 0.0);
+            gl.clear(glow::COLOR_BUFFER_BIT);
+        }
     }
 }

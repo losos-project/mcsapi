@@ -59,11 +59,12 @@ impl Backend {
         }
     }
 
-    /// What draws the desktop's own pictures. Never the GPU in a window,
-    /// whose frame is drawn as the parent session wants.
+    /// What draws the desktop's own pictures. In a window, whose frame is
+    /// drawn as the parent session wants, `MCSAPI_RENDERER` decides, and the
+    /// rest is the processor's without it.
     pub(super) fn rendering(&self) -> Renderer {
         match self {
-            Self::Winit(_) => Renderer::Software,
+            Self::Winit(_) => Renderer::from_env().unwrap_or(Renderer::Software),
             #[cfg(feature = "kms")]
             Self::Kms(k) => k.rendering(),
         }

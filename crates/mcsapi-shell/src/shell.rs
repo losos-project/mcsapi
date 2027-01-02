@@ -21,8 +21,7 @@ use crate::GpuiPictures;
 ///
 /// Only window bookkeeping and [`Shell::placements`] are required.
 pub trait Shell: 'static {
-    /// Starts managing a new window (on its first commit, when its app ID and
-    /// title are known) and returns its ID.
+    /// Manages a new window, from its first commit on, and returns its ID.
     fn map_window(&mut self, app_id: &str, title: &str) -> WindowId;
 
     /// Stops managing a destroyed window.

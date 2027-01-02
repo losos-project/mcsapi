@@ -10,21 +10,34 @@ use mcsapi_gl::NotSafeHere;
 /// What draws the frame on the bare seat (the nested window draws with
 /// whatever GL its parent session gives).
 ///
-/// Software is the default: the processor draws with Mesa's llvmpipe, and
-/// the GPU only scans out what it drew, so its 3D engine stays free for a
-/// virtual machine, a game or an idle clock. Clients draw on the GPU either
-/// way, where there is one.
+/// Both is the default, each doing what it does best (see
+/// [`crate::shares`]). Where the GPU cannot draw, the processor draws all of
+/// it. Clients draw on the GPU either way, where there is one.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Renderer {
-    /// Mesa's llvmpipe, on the processor.
+    /// The processor and the GPU, each for about half of the time it takes.
     #[default]
+    Both,
+    /// Mesa's llvmpipe, on the processor. The GPU only scans out what it
+    /// drew.
     Software,
     /// The GPU's own driver.
     Gpu,
 }
 
 impl Renderer {
-    /// What `MCSAPI_RENDERER` says: `gpu` (or `hardware`, `hw`), or
+    /// What to draw with where this one cannot be had, if there is anything.
+    #[must_use]
+    pub fn otherwise(self) -> Option<Self> {
+        match self {
+            Self::Both => Some(Self::Software),
+            // A Mesa without llvmpipe.
+            Self::Software => Some(Self::Gpu),
+            Self::Gpu => None,
+        }
+    }
+
+    /// What `MCSAPI_RENDERER` says: `both`, `gpu` (or `hardware`, `hw`), or
     /// `software` (or `cpu`, `llvmpipe`); `None` when it is not set or says
     /// neither.
     #[must_use]
@@ -34,14 +47,16 @@ impl Renderer {
 
     fn parse(value: Option<&str>) -> Option<Self> {
         match value?.trim() {
+            "both" | "shared" => Some(Self::Both),
             "software" | "cpu" | "llvmpipe" => Some(Self::Software),
             "gpu" | "hardware" | "hw" => Some(Self::Gpu),
             _ => None,
         }
     }
 
-    /// What tells OpenGL and Vulkan in a program to draw this way: nothing
-    /// for the GPU, which they find by themselves.
+    /// What tells OpenGL and Vulkan in a part of the desktop to draw this
+    /// way: nothing for the GPU, which they find by themselves. Text and
+    /// widgets are the processor's where both draw.
     pub fn environment(self) -> impl Iterator<Item = (&'static str, OsString)> {
         let mesa = Self::mesa().map(PathBuf::into_os_string);
         let software = [
@@ -54,13 +69,13 @@ impl Renderer {
         ];
         software
             .into_iter()
-            .filter(move |_| self == Self::Software)
+            .filter(move |_| self != Self::Gpu)
             .filter_map(|(name, value)| Some((name, value?)))
     }
 
-    /// Runs `load`, which loads drivers into this process, so that they draw
-    /// this way. Programs started later and the GPU's copier in `mcsapi-kms`
-    /// choose their own drivers.
+    /// Runs `load`, which loads drivers for text and widgets into this
+    /// process, so that they draw this way. Programs started later and the
+    /// GPU's copier in `mcsapi-kms` choose their own drivers.
     ///
     /// # Errors
     ///
@@ -68,7 +83,7 @@ impl Renderer {
     pub fn loading<T>(self, load: impl FnOnce() -> T) -> Result<T, NotSafeHere> {
         match self {
             Self::Gpu => Ok(load()),
-            Self::Software => mcsapi_gl::in_software(load),
+            Self::Both | Self::Software => mcsapi_gl::in_software(load),
         }
     }
 
@@ -82,37 +97,4 @@ impl Renderer {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_renderer_is_named_by_its_variable_and_software_is_the_default() {
-        assert_eq!(Renderer::default(), Renderer::Software);
-        assert_eq!(Renderer::parse(None), None);
-        assert_eq!(Renderer::parse(Some("")), None);
-        assert_eq!(Renderer::parse(Some("cpu")), Some(Renderer::Software));
-        assert_eq!(Renderer::parse(Some("llvmpipe")), Some(Renderer::Software));
-        assert_eq!(Renderer::parse(Some("gpu")), Some(Renderer::Gpu));
-        assert_eq!(Renderer::parse(Some(" hardware\n")), Some(Renderer::Gpu));
-        assert_eq!(Renderer::parse(Some("vulkan")), None);
-    }
-
-    #[test]
-    fn only_software_changes_what_a_program_draws_with() {
-        assert_eq!(Renderer::Gpu.environment().count(), 0);
-        let software: Vec<_> = Renderer::Software.environment().collect();
-        assert!(software.contains(&("LIBGL_ALWAYS_SOFTWARE", "1".into())));
-        assert!(software.contains(&("VK_LOADER_DRIVERS_SELECT", "lvp_icd*".into())));
-    }
-
-    #[test]
-    fn the_variables_are_put_back_after_loading() {
-        let select = || std::env::var("VK_LOADER_DRIVERS_SELECT").ok();
-        let before = select();
-        assert_eq!(Renderer::Gpu.loading(select), Ok(before.clone()));
-        if let Ok(during) = Renderer::Software.loading(select) {
-            assert_eq!(during.as_deref(), Some("lvp_icd*"));
-        }
-        assert_eq!(select(), before);
-    }
-}
+mod tests;
