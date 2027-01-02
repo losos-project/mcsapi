@@ -37,8 +37,11 @@ jobs:
     concurrency:
       group: nightly-${{ github.event.workflow_run.head_sha }}
       cancel-in-progress: false
+    # attestations and id-token are for what it says about the files.
     permissions:
+      attestations: write
       contents: write
+      id-token: write
     steps:
       # The default branch, which is where this workflow and the release
       # script are read from, with its history, which holds the commit
@@ -47,9 +50,8 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - name: Install GitHub CLI and jq
         run: nix profile add nixpkgs#gh nixpkgs#jq
-      - name: Publish the nightly
+      - name: Collect the files and list what to attest
         env:
-          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
@@ -57,7 +59,25 @@ jobs:
           mkdir "$RUNNER_TEMP/files"
           git archive --format=tar.gz --prefix="${GH_REPO#*/}-$version/" \
             -o "$RUNNER_TEMP/files/${GH_REPO#*/}-$version.tar.gz" "$SHA"
-          .github/release nightly "$SHA" "$RUNNER_TEMP/files"
+          cd "$RUNNER_TEMP/files"
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" .
+          sha256sum -- * > "$GITHUB_WORKSPACE/subjects.txt"
+      # The attestation names the default branch's newest commit, because that
+      # is what a workflow_run event runs on. The release's tag names the
+      # commit the files were built from. The slower cadences release the same
+      # files, so this covers them too. It never holds a release back.
+      - name: Attest the release's files
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/attest
+        with: { checksums: "subjects.txt" }
+      - name: Publish the nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: .github/release nightly "$SHA" "$RUNNER_TEMP/files"
 
   cadences:
     if: github.event_name != 'workflow_run'
