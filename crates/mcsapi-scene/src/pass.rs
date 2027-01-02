@@ -42,6 +42,19 @@ impl Pass {
         }
     }
 
+    /// The pixels a box covers, rounded out, or none if it holds no pixel.
+    pub(crate) fn pixels(rect: Rect) -> Option<Rectangle<i32, Physical>> {
+        if !rect.is_positive() {
+            return None;
+        }
+        let [x0, y0] = [rect.min.x, rect.min.y].map(|v| Nearest::<i32>::nearest(v.floor()));
+        let [x1, y1] = [rect.max.x, rect.max.y].map(|v| Nearest::<i32>::nearest(v.ceil()));
+        Some(Rectangle::new(
+            (x0, y0).into(),
+            ((x1 - x0).max(1), (y1 - y0).max(1)).into(),
+        ))
+    }
+
     /// Keeps it to `areas`: each mesh is drawn once for every area it
     /// overlaps, scissored to it, and not at all outside them.
     pub fn keep(&mut self, areas: &[Rectangle<i32, Physical>]) {

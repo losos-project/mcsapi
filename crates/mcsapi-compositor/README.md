@@ -25,28 +25,40 @@ firmware started on, or by the one `MCSAPI_DRM_DEVICE` names
 GPU on a bus, usually the one built into the CPU, before the firmware's
 framebuffer.
 
-By default the bare seat draws on the processor, with Mesa's llvmpipe, and the
-card only scans out what it drew (`GBM_ALWAYS_SOFTWARE`, set for the one
-moment Mesa loads and put back, so clients choose their own drivers). The
-GPU's 3D engine stays free for a virtual machine, a game or an idle clock.
-The rest of the desktop draws there too: the shell's GPUI windows, which are
-drawn in the compositor, load Mesa's lavapipe instead of the GPU's Vulkan
-driver, and runtime clients (panels, a lock screen) start with the variables
-of `Renderer::environment`, which say the same to their drivers. A shell can
-give those to any app it starts that is not to use the GPU.
+By default the bare seat draws on the processor and on the GPU, as evenly by the
+time each takes as what can move between them allows (`Renderer::Both`). The GPU
+has what it is good at: the clients' windows, which it takes as they are, blurs, and the copy to
+the screen. The processor has text and widgets: the shell's GPUI windows, which
+are drawn in the compositor with Mesa's lavapipe, and the runtime clients
+(panels, a lock screen), which start with the variables of
+`Renderer::environment`. Layers of the canvas that either can draw, such as the
+wallpaper and the decorations, go to the one that was busy for less time lately,
+and a large one is divided between the two:
+the GPU says how long it took by its own clock (`GL_EXT_disjoint_timer_query`),
+the processor's time is the compositor thread's and the GPUI windows'. What the
+processor draws of them it draws with llvmpipe, and the GPU shows it as a
+picture. The processor never takes more than half of the time between two
+frames, so a slow one makes no frame late. Text and widgets stay with it even
+when it is the busier one: GPUI has one device for the whole process. Beside a
+fast GPU the processor then draws for longer than half of the time.
 
-Clients still draw on the GPU. They hand over dma-bufs as they would to a
-compositor that draws on it, and once the GPU has finished one, it copies what
-changed to memory, where the processor takes it from. The GPU works for no
-longer than clients draw, and only its render node is used for this. Where
-there is no GPU that draws (a virtual machine's plain card, a firmware's
-framebuffer, a card that a virtual machine was given), no
-`zwp_linux_dmabuf_v1` is offered and clients draw into shared memory.
-`MCSAPI_RENDERER=gpu` or `Compositor::renderer(Renderer::Gpu)` (which wins over the
-variable) draws the frame on the GPU too; a Mesa
-without llvmpipe falls back to it by itself, with a warning. The log names
-what drew (`drawing renderer=… rendering=…`), and what clients may draw on
-(`clients may draw on the GPU gpu=…`).
+Where the GPU cannot draw (a virtual machine's plain card, a firmware's
+framebuffer, a card that a virtual machine was given), the processor draws all
+of it with llvmpipe and the card only scans out what it drew. A GPU that tells
+no times draws every layer of the canvas.
+
+`MCSAPI_RENDERER=software`, `=gpu` or `Compositor::renderer` (which wins over
+the variable) gives the whole frame to one of the two, to compare them. Clients
+draw on the GPU either way, where there is one: with `software` the GPU copies
+what changed in their dma-bufs to memory, where the processor takes it from.
+Where there is no GPU that draws, no `zwp_linux_dmabuf_v1` is offered and
+clients draw into shared memory. A nested session draws on the processor unless
+the variable says otherwise.
+
+The log names what drew (`drawing renderer=… rendering=…`), what clients may
+draw on (`clients may draw on the GPU gpu=…`), and once an hour how long each of
+the two took (`who drew: processor 49 %, card 51 %; …`), every five seconds with
+`RUST_LOG=mcsapi_compositor::frames=debug`.
 
 Drawing only what changed: nothing is drawn while nothing on screen changes,
 and the cursor is drawn over the offscreen frame as it is copied, not into it.
@@ -63,7 +75,7 @@ cursor-sized copies, and a keystroke in a terminal redraws the few cells it
 changed. A blur within reach of the change redraws the whole blur; a window
 that moves or changes size, or a picture that is new
 redraws the whole frame. This matters most where
-the CPU draws (Mesa's llvmpipe), which is the bare seat's default.
+the CPU draws (Mesa's llvmpipe).
 `RUST_LOG=mcsapi_compositor::frames=debug` counts the frames that only moved
 the cursor as `cursor_only`, and with `MCSAPI_PASS_TIMES=1` also prints where
 each frame's time went, pass by pass (it waits for the drawing to finish after

@@ -99,7 +99,7 @@ impl<S: Shell> Host<S> {
     }
 
     /// The time until the next tick, as the shell asks for it.
-    fn frame_interval(&self) -> Duration {
+    pub(super) fn frame_interval(&self) -> Duration {
         self.shell
             .frame_interval(&self.timing())
             .clamp(Duration::from_millis(4), Duration::from_secs(1))

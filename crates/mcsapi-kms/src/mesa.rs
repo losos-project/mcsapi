@@ -23,10 +23,13 @@ pub(super) fn open_gl(
     fd: &DrmDeviceFd,
     rendering: Rendering,
 ) -> Result<(GbmDevice<DrmDeviceFd>, GlesRenderer, FormatSet)> {
-    let open = || {
+    let open = || -> Result<_> {
         let gbm = GbmDevice::new(fd.clone())?;
         let (renderer, formats) = mcsapi_gl::open(gbm.clone())?;
         Ok((gbm, renderer, formats))
     };
-    rendering.loading(open)?
+    match rendering {
+        Rendering::Software => rendering.loading(open)?,
+        Rendering::Both | Rendering::Gpu => open(),
+    }
 }

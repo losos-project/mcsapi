@@ -90,6 +90,7 @@ mod runtime_process;
 mod scene;
 mod seat;
 mod security;
+mod sharing;
 mod shortcuts;
 mod sources;
 mod stage;
@@ -132,8 +133,7 @@ pub(crate) struct Host<S: Shell> {
     /// `Kms::syncobj_device`).
     #[cfg(feature = "kms")]
     syncobj_state: Option<DrmSyncobjState>,
-    /// For the sources that wake a commit waiting on its buffer's fences, and
-    /// what is done once the current event is.
+    /// Wakes commits that wait for fences, and runs what follows an event.
     loop_handle: LoopHandle<'static, Self>,
     _hints: hints::Hints,
     toplevels: toplevel::Toplevels,
@@ -162,6 +162,7 @@ pub(crate) struct Host<S: Shell> {
     backend: Backend,
     last_frame: last_frame::LastFrame,
     graphics: graphics::Graphics,
+    sharing: sharing::Sharing,
     /// The GPUI app's windows, when [`Compositor::gpui`] started one.
     #[cfg(feature = "gpui")]
     gpui: Option<gpui::Layer>,

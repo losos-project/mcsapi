@@ -3,6 +3,7 @@
 
 mod boundary;
 mod pictures;
+mod times;
 
 use mcsapi_gl::{Current, Edge, Framebuffer, Gl, Texture};
 use smithay::backend::{

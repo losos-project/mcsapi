@@ -25,9 +25,6 @@
   "crates/mcsapi-scene/src/rasterizer.rs": {
     "inline-test": 1
   },
-  "crates/mcsapi-scene/src/renderer.rs": {
-    "inline-test": 1
-  },
   "crates/mcsapi-scene/src/surfaces.rs": {
     "inline-test": 1
   }

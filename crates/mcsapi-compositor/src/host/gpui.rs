@@ -1,11 +1,13 @@
 //! The GPUI app's windows, uploaded as textures for the chrome's painter.
 
 mod access;
+mod drew;
 mod place;
 mod told;
 
 use std::collections::HashMap;
 use std::io;
+use std::time::Duration;
 
 use smithay::reexports::calloop::{LoopHandle, ping};
 use smithay_gpui::{Config, Event, Frame, Popup, Request, Runtime, WindowId};
@@ -27,6 +29,7 @@ pub(super) struct Layer {
     titles: HashMap<WindowId, String>,
     copied: Option<String>,
     access: Access,
+    drew: Duration,
 }
 
 struct Picture {
@@ -58,6 +61,7 @@ impl Layer {
             titles: HashMap::new(),
             copied: None,
             access: Access::default(),
+            drew: Duration::ZERO,
         })
     }
 
@@ -122,6 +126,7 @@ impl Layer {
                     self.titles.insert(window, title);
                     changed = true;
                 }
+                Event::Drew(took) => self.drew += took,
                 Event::Frame { window, frame } => {
                     changed |= self.store(gl, painter, window, &frame);
                 }

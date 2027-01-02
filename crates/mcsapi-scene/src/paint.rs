@@ -40,12 +40,12 @@ impl Painter {
 
     /// Brings pictures up to date, before anything of the frame is drawn.
     /// The ones to forget stay until [`Painter::forget`].
-    pub fn update(&mut self, gl: &Current<'_>, changes: impl IntoIterator<Item = TextureChange>) {
+    pub fn update(&mut self, gl: &Current<'_>, changes: &[TextureChange]) {
         for change in changes {
             let (id, image, filter) = match change {
-                TextureChange::Set { id, image, filter } => (id, image, filter),
+                TextureChange::Set { id, image, filter } => (*id, image, filter),
                 TextureChange::Free(id) => {
-                    self.gone.push(id);
+                    self.gone.push(*id);
                     continue;
                 }
             };
@@ -120,6 +120,12 @@ impl Painter {
         }
         let meshes = shown.iter().map(|(_, mesh)| &mesh.what);
         self.program.draw(gl, screen, meshes, &parts)
+    }
+
+    /// Whether it has what `mesh` shows.
+    #[must_use]
+    pub fn can_draw(&self, mesh: &Mesh) -> bool {
+        self.texture(mesh).is_some()
     }
 
     /// The mesh's picture, unless that is gone or was never made.

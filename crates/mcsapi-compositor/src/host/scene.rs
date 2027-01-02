@@ -83,6 +83,8 @@ impl<S: Shell> Host<S> {
         // Where this frame draws, and where the screen changes: all of it,
         // or the area the surfaces and the blurs they reach changed.
         let clip = area.unwrap_or(full);
+        elements.hide_covered(&mut painted, full);
+        self.share_layers(&gl, &mut painted, (screen_px, clip))?;
         // The scene is bound only once this frame is known to draw: on
         // llvmpipe binding it cost a cursor-only frame some 7 ms, five
         // times what the rest of it took.
@@ -96,8 +98,6 @@ impl<S: Shell> Host<S> {
             #[cfg(feature = "kms")]
             (Backend::Kms(_), _) => unreachable!("the bare seat always draws offscreen"),
         };
-
-        elements.hide_covered(&mut painted, full);
 
         let mut frame = renderer.render(&mut framebuffer, size, Transform::Flipped180)?;
         let mut stage = Stage::new(&gl, &mut frame, screen_px, area, &mut self.graphics)?;

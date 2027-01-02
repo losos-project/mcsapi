@@ -6,6 +6,8 @@
 //! - [`surfaces`] draws what clients show, and [`cursor`] the pointer.
 //! - [`damage`] tells what changed since the last frame.
 //! - [`rasterizer`] and [`Renderer`] tell the processor from the GPU.
+//! - [`shares`] gives layers to the one or the other, and [`helper`] draws
+//!   the processor's.
 
 #![deny(missing_docs)]
 
@@ -13,6 +15,7 @@ pub mod blurrer;
 pub mod cursor;
 pub mod damage;
 pub mod held;
+pub mod helper;
 pub mod paint;
 pub mod pass;
 pub mod pictures;
@@ -20,6 +23,7 @@ pub mod rasterizer;
 pub mod readback;
 pub mod refresh;
 mod renderer;
+pub mod shares;
 pub mod surfaces;
 
 pub use renderer::Renderer;
